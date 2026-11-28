@@ -37,6 +37,53 @@ type clientResponse struct {
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 }
 
+func (s *Server) handleDeleteClient(w http.ResponseWriter, r *http.Request) {
+	var affected int64
+
+	claims := claimsFrom(r)
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		return
+	}
+
+	id := r.PathValue("id")
+
+	ctx := r.Context()
+
+	err := database.WithTenant(ctx, s.db, claims.CompanyID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `
+			DELETE FROM customers WHERE id = $1
+		`, id)
+		if err != nil {
+			return err
+		}
+
+		affected = tag.RowsAffected()
+		return nil
+	})
+
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		if pgErr.Code == "22P02" {
+			writeError(w, http.StatusNotFound, "Client not found")
+			return
+		}
+	}
+
+	if err != nil {
+		s.logger.Error("client: delete client", "err", err)
+		writeError(w, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+
+	if affected == 0 {
+		writeError(w, http.StatusNotFound, "Client not found")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
@@ -75,7 +122,7 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Status != "ACTIVE" && req.Status != "INACTIVE" {
-		writeError(w, http.StatusBadRequest, "Invalid body request")
+		writeError(w, http.StatusBadRequest, "Invalid status")
 		return
 	}
 
@@ -115,7 +162,7 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
-		s.logger.Error("update client", "err", err)
+		s.logger.Error("client: update client", "err", err)
 		writeError(w, http.StatusInternalServerError, "Internal server error")
 		return
 	}

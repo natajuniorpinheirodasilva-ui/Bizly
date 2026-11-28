@@ -29,6 +29,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/clients", s.requireAuth(s.handleListClients))
 	mux.HandleFunc("POST /api/v1/clients", s.requireAuth(s.handleCreateClient))
 	mux.HandleFunc("PUT /api/v1/clients/{id}", s.requireAuth(s.handleUpdateClient))
+	mux.HandleFunc("DELETE /api/v1/clients/{id}", s.requireAuth(s.handleDeleteClient))
 	return s.logRequests(cors(mux))
 }
 
