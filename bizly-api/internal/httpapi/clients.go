@@ -14,17 +14,15 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-type updateClient struct {
-	Name   string `json:"name"`
-	Email  string `json:"email"`
-	Phone  string `json:"phone"`
-	Status string `json:"status"`
-}
-
-type createClient struct {
+type clientInput struct {
 	Name  string `json:"name"`
 	Email string `json:"email"`
 	Phone string `json:"phone"`
+}
+
+type updateClient struct {
+	clientInput
+	Status string `json:"status"`
 }
 
 // json tags: what the frontend reads; db tags: column names for pgx.RowToStructByName
@@ -121,6 +119,11 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if req.Email == "" && req.Phone == "" {
+		writeError(w, http.StatusBadRequest, "Please, keep at least one contact method")
+		return
+	}
+
 	if req.Status != "ACTIVE" && req.Status != "INACTIVE" {
 		writeError(w, http.StatusBadRequest, "Invalid status")
 		return
@@ -177,7 +180,7 @@ func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req createClient
+	var req clientInput
 
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid body request")
@@ -203,6 +206,11 @@ func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "Invalid email")
 			return
 		}
+	}
+
+	if req.Email == "" && req.Phone == "" {
+		writeError(w, http.StatusBadRequest, "Please, insert at least one contact method")
+		return
 	}
 
 	ctx := r.Context()

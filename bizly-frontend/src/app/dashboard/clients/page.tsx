@@ -61,6 +61,21 @@ export default function ClientsPage() {
 
     async function handleAddClient(e: React.FormEvent) {
         e.preventDefault()
+        if (formData.name.trim() === "" && formData.email.trim() === "" && formData.phone.trim() === "") {
+            toast.error("Fill out the fields")
+            return
+        }
+
+        if (formData.name.trim() === "") {
+            toast.error("Please, insert a name")
+            return
+        }
+
+        if (formData.phone.trim() === "" && formData.email.trim() === "") {
+            toast.error("Please insert at least one contact method.")
+            return
+        }
+
         setIsSubmitting(true)
 
         try {
@@ -109,7 +124,7 @@ export default function ClientsPage() {
             return
         }
 
-        if (editFormData.phone === "" && editFormData.email === "") {
+        if (editFormData.phone.trim() === "" && editFormData.email.trim() === "") {
             toast.error("Please keep at least one contact method.")
             return
         }
@@ -123,7 +138,7 @@ export default function ClientsPage() {
             const data = await response.json()
 
             if (!response.ok) {
-                toast.error("Unexpected error. Try again later.")
+                toast.error(data.detail || "Unexpected error. Try again later.")
                 return
             }
 
@@ -303,6 +318,8 @@ export default function ClientsPage() {
                                         <tr key={client.id} className="bg-background/50">
                                             <td className="px-6 py-4">
                                                 <input
+                                                    type="text"
+                                                    placeholder="Name"
                                                     value={editFormData.name}
                                                     onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
                                                     className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
@@ -311,11 +328,15 @@ export default function ClientsPage() {
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col gap-2">
                                                     <input
+                                                        type="email"
+                                                        placeholder="E-mail address"
                                                         value={editFormData.email}
                                                         onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
                                                         className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
                                                     />
                                                     <input
+                                                        type="tel"
+                                                        placeholder="Phone Number"
                                                         value={editFormData.phone}
                                                         onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
                                                         className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
@@ -438,7 +459,6 @@ export default function ClientsPage() {
                                     <input
                                         id="name"
                                         type="text"
-                                        required
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                         className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -452,7 +472,6 @@ export default function ClientsPage() {
                                     <input
                                         id="email"
                                         type="email"
-                                        required
                                         value={formData.email}
                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                         className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -466,7 +485,6 @@ export default function ClientsPage() {
                                     <input
                                         id="phone"
                                         type="tel"
-                                        required
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                         className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
