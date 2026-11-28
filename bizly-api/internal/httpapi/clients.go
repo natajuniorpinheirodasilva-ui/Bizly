@@ -20,6 +20,34 @@ type clientInput struct {
 	Phone string `json:"phone"`
 }
 
+func (in *clientInput) normalize() {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Email = strings.TrimSpace(strings.ToLower(in.Email))
+	in.Phone = strings.TrimSpace(in.Phone)
+}
+
+func (in clientInput) validate() error {
+	if in.Name == "" {
+		return errors.New("Name cannot be empty")
+	}
+
+	if utf8.RuneCountInString(in.Name) > 120 {
+		return errors.New("Please, insert a shorter name")
+	}
+
+	if in.Email != "" {
+		if addr, err := mail.ParseAddress(in.Email); err != nil || addr.Address != in.Email {
+			return errors.New("Invalid email")
+		}
+	}
+
+	if in.Email == "" && in.Phone == "" {
+		return errors.New("Please, provide at least one contact method")
+	}
+
+	return nil
+}
+
 type updateClient struct {
 	clientInput
 	Status string `json:"status"`
@@ -98,29 +126,9 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	req.Name = strings.TrimSpace(req.Name)
-	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
-	req.Phone = strings.TrimSpace(req.Phone)
-
-	if req.Name == "" {
-		writeError(w, http.StatusBadRequest, "Name cannot be empty")
-		return
-	}
-
-	if utf8.RuneCountInString(req.Name) > 120 {
-		writeError(w, http.StatusBadRequest, "Please, insert a shorter name")
-		return
-	}
-
-	if req.Email != "" {
-		if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email {
-			writeError(w, http.StatusBadRequest, "Invalid email")
-			return
-		}
-	}
-
-	if req.Email == "" && req.Phone == "" {
-		writeError(w, http.StatusBadRequest, "Please, keep at least one contact method")
+	req.normalize()
+	if err := req.validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -159,7 +167,7 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case "23505":
-			writeError(w, http.StatusBadRequest, "E-mail already registered")
+			writeError(w, http.StatusBadRequest, "A client with this email already exists")
 			return
 		}
 	}
@@ -187,29 +195,9 @@ func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	req.Name = strings.TrimSpace(req.Name)
-	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
-	req.Phone = strings.TrimSpace(req.Phone)
-
-	if req.Name == "" {
-		writeError(w, http.StatusBadRequest, "Name cannot be empty")
-		return
-	}
-
-	if utf8.RuneCountInString(req.Name) > 120 {
-		writeError(w, http.StatusBadRequest, "Please, insert a shorter name")
-		return
-	}
-
-	if req.Email != "" {
-		if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email {
-			writeError(w, http.StatusBadRequest, "Invalid email")
-			return
-		}
-	}
-
-	if req.Email == "" && req.Phone == "" {
-		writeError(w, http.StatusBadRequest, "Please, insert at least one contact method")
+	req.normalize()
+	if err := req.validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
