@@ -35,14 +35,6 @@
             "type": "shell",
             "command": "go mod tidy",
             "problemMatcher": []
-        },
-        {
-            "label": "python: backend antigo (referência)",
-            "type": "shell",
-            "command": "./venv/Scripts/uvicorn app.main:app --reload",
-            "options": { "cwd": "${workspaceFolder}/bizly-backend" },
-            "isBackground": true,
-            "problemMatcher": []
         }
     ]
 }

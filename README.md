@@ -43,15 +43,17 @@
 
 ### Backend
 
+The backend is being rewritten from Python/FastAPI to Go. The last version with the Python backend is tagged [`python-backend-final`](https://github.com/natajuniorpinheirodasilva-ui/Bizly/tree/python-backend-final).
+
 | Technology | Version | Purpose |
 |---|---|---|
-| [FastAPI](https://fastapi.tiangolo.com/) | 0.141 | Async Python web framework with OpenAPI docs built-in |
-| [Uvicorn](https://www.uvicorn.org/) | 0.53 | ASGI server to run FastAPI |
-| [Prisma Client Python](https://prisma-client-py.readthedocs.io/) | 0.15 | Type-safe ORM for Python, schema-first approach |
-| [SQLite](https://www.sqlite.org/) | — | Lightweight database for development (easily swappable) |
-| [PyJWT](https://pyjwt.readthedocs.io/) | 2.15 | JWT generation and verification for auth |
-| [Passlib + bcrypt](https://passlib.readthedocs.io/) | 1.7 / 3.2 | Secure password hashing |
-| [Pydantic](https://docs.pydantic.dev/) | 2.13 | Request/response validation and data modeling |
+| [Go](https://go.dev/) | 1.27 | Language; HTTP routing with the standard library `net/http` |
+| [PostgreSQL](https://www.postgresql.org/) | 17 | Database, with Row Level Security isolating each company's data |
+| [pgx](https://github.com/jackc/pgx) | 5 | PostgreSQL driver and connection pool |
+| [goose](https://github.com/pressly/goose) | 3 | SQL migrations, embedded in the binary |
+| [embedded-postgres](https://github.com/fergusstrange/embedded-postgres) | 1.34 | Runs Postgres alongside the API in development, no install needed |
+| [golang-jwt](https://github.com/golang-jwt/jwt) | 5 | JWT generation and verification for auth |
+| [x/crypto/bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt) | — | Secure password hashing |
 
 ---
 
@@ -86,19 +88,14 @@ Bizly/
 │   ├── src/components/      # Shared UI components
 │   └── src/lib/api.ts       # Centralized fetch wrapper with auto auth header
 │
-└── bizly-backend/           # FastAPI application
-    ├── app/
-    │   ├── api/             # Route handlers
-    │   │   ├── auth.py      # Register & Login
-    │   │   ├── clients.py   # Client CRUD
-    │   │   ├── appointments.py  # Appointment CRUD
-    │   │   └── dashboard.py # Stats endpoint
-    │   ├── core/
-    │   │   ├── security.py  # JWT creation
-    │   │   └── deps.py      # Auth dependency injection
-    │   └── main.py          # App bootstrap, CORS, router registration
-    └── prisma/
-        └── schema.prisma    # Database schema
+└── bizly-api/               # Go API
+    ├── cmd/api/             # Entrypoint
+    ├── internal/
+    │   ├── auth/            # Password hashing and JWT
+    │   ├── config/          # Environment configuration
+    │   ├── database/        # Embedded Postgres, migrations, tenant transactions
+    │   └── httpapi/         # Routes, middleware (CORS, auth, logging), handlers
+    └── db/migrations/       # SQL schema and RLS policies
 ```
 
 ---
@@ -108,23 +105,16 @@ Bizly/
 ### Backend
 
 ```bash
-cd bizly-backend
+cd bizly-api
 
-# Create and activate virtual environment
-python -m venv venv
-.\venv\Scripts\activate       # Windows
-source venv/bin/activate      # macOS/Linux
+# First time: create .env and fill in the passwords and JWT_SECRET
+cp .env.example .env
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Generate Prisma client and apply schema
-prisma generate
-prisma db push
-
-# Start the server
-uvicorn app.main:app --reload
+# Start the API (an embedded Postgres starts with it)
+go run ./cmd/api
 ```
+
+See [bizly-api/README.md](bizly-api/README.md) for details.
 
 ### Frontend
 
@@ -135,7 +125,7 @@ cd bizly-frontend
 npm install
 
 # Create .env.local
-echo "NEXT_PUBLIC_API_URL=http://127.0.0.1:8000" > .env.local
+echo "NEXT_PUBLIC_API_URL=http://127.0.0.1:8080" > .env.local
 
 # Start the dev server
 npm run dev
