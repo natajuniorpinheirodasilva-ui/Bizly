@@ -1,21 +1,15 @@
 // Package auth handles password hashing and JWT tokens
 package auth
 
-import "golang.org/x/crypto/bcrypt"
+import "github.com/alexedwards/argon2id"
 
-// HashPassword generates the password hash
+// HashPassword generates the password hash using Argon2id
 func HashPassword(plain string) (string, error) {
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(plain), bcrypt.DefaultCost)
-	if err != nil {
-		return "", err
-	}
-
-	return string(hashedPassword), nil
+	return argon2id.CreateHash(plain, argon2id.DefaultParams)
 }
 
-// CheckPassword reports whether plain matches the stored bcrypt hash
+// CheckPassword reports whether plain matches the stored Argon2id hash
 func CheckPassword(hash, plain string) bool {
-	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(plain))
-
-	return err == nil
+	match, err := argon2id.ComparePasswordAndHash(plain, hash)
+	return err == nil && match
 }
