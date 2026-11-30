@@ -63,6 +63,13 @@ type clientResponse struct {
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 }
 
+func nullIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 func (s *Server) handleDeleteClient(w http.ResponseWriter, r *http.Request) {
 	var affected int64
 
@@ -231,13 +238,6 @@ func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, created)
 }
 
-func nullIfEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
 func (s *Server) handleListClients(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
@@ -247,13 +247,28 @@ func (s *Server) handleListClients(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	clients := []clientResponse{} // empty slice, so no clients encodes as [] instead of null
+	page, limit := parsePagination(r)
+	pattern := searchPattern(r)
+	offset := (page - 1) * limit
 
 	// RLS limits every query in here to the caller's company
+	var total int
 	err := database.WithTenant(ctx, s.db, claims.CompanyID, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			SELECT count(*) FROM customers
+			WHERE name ILIKE $1 OR email ILIKE $1
+		`, pattern).Scan(&total)
+		if err != nil {
+			return err
+		}
+
 		rows, err := tx.Query(ctx, `
 			SELECT id, name, email, phone, status, created_at
 			FROM customers
-			ORDER BY created_at DESC`)
+			WHERE name ILIKE $1 OR email ILIKE $1
+			ORDER BY created_at DESC, id DESC
+			LIMIT $2 OFFSET $3`,
+			pattern, limit, offset)
 		if err != nil {
 			return err
 		}
@@ -268,5 +283,10 @@ func (s *Server) handleListClients(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, clients)
+	writeJSON(w, http.StatusOK, pageResponse[clientResponse]{
+		Items: clients,
+		Total: total,
+		Page:  page,
+		Limit: limit,
+	})
 }
