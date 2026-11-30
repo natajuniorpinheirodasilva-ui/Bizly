@@ -35,6 +35,12 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/clients", s.requireAuth(s.requireWriteAccess(s.handleCreateClient)))
 	mux.HandleFunc("PUT /api/v1/clients/{id}", s.requireAuth(s.requireWriteAccess(s.handleUpdateClient)))
 	mux.HandleFunc("DELETE /api/v1/clients/{id}", s.requireAuth(s.requireWriteAccess(s.handleDeleteClient)))
+
+	// everyone in the company reads the catalog; only OWNER/ADMIN change it
+	mux.HandleFunc("GET /api/v1/services", s.requireAuth(s.handleListServices))
+	mux.HandleFunc("POST /api/v1/services", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleCreateService))))
+	mux.HandleFunc("PUT /api/v1/services/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleUpdateService))))
+	mux.HandleFunc("DELETE /api/v1/services/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleDeleteService))))
 	return s.logRequests(cors(mux))
 }
 

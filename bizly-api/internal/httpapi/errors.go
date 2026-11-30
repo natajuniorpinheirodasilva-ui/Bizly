@@ -19,6 +19,7 @@ var (
 	errInvalidEmail     = apiError{"invalid_email", "Invalid email"}
 	errInvalidCurrency  = apiError{"invalid_currency", "Invalid currency"}
 	errInvalidLocale    = apiError{"invalid_locale", "Invalid language"}
+	errForbidden        = apiError{"forbidden", "Only the owner or an admin can do this"}
 
 	errInvalidCredentials = apiError{"auth.invalid_credentials", "Invalid credentials"}
 	errUserEmailTaken     = apiError{"auth.email_taken", "User with this email already exists"}
@@ -34,6 +35,13 @@ var (
 	errClientNameTooLong     = apiError{"client.name_too_long", "Please, insert a shorter name"}
 	errClientContactRequired = apiError{"client.contact_required", "Please, provide at least one contact method"}
 	errClientInvalidStatus   = apiError{"client.invalid_status", "Invalid status"}
+
+	errServiceNotFound           = apiError{"service.not_found", "Service not found"}
+	errServiceNameRequired       = apiError{"service.name_required", "Service name is required"}
+	errServiceNameTooLong        = apiError{"service.name_too_long", "Service name must have at most 120 characters"}
+	errServiceDescriptionTooLong = apiError{"service.description_too_long", "Description must have at most 500 characters"}
+	errServiceInvalidDuration    = apiError{"service.invalid_duration", "Duration must be between 5 and 480 minutes"}
+	errServiceInvalidPrice       = apiError{"service.invalid_price", "Price must be between 0 and 1,000,000"}
 
 	errSubscriptionInactive = apiError{"subscription.inactive", "Your subscription is inactive. Choose a plan to keep making changes."}
 	errSubscriptionNotFound = apiError{"subscription.not_found", "Subscription not found"}
