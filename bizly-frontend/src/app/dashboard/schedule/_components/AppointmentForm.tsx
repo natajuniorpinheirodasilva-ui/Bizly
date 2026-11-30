@@ -261,7 +261,7 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                             ) : (
                                 <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-foreground-muted">
                                     No services yet, a general appointment will be used.{" "}
-                                    <Link href="/dashboard/settings" className="font-medium text-primary hover:underline">Add services in Settings</Link>
+                                    <Link href="/dashboard/services" className="font-medium text-primary hover:underline">Add services</Link>
                                 </p>
                             )}
                         </div>

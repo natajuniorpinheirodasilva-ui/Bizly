@@ -1,22 +1,23 @@
 'use client'
 
 import { useState } from "react"
-import { Building2, Clock, Briefcase, UserCircle } from "lucide-react"
+import { useTranslations } from "next-intl"
+import { Building2, Clock, UserCircle } from "lucide-react"
 import BusinessTab from "./_components/BusinessTab"
 import HoursTab from "./_components/HoursTab"
-import ServicesTab from "./_components/ServicesTab"
 import AccountTab from "./_components/AccountTab"
 
+// labels come from settings.tabs.<id>
 const TABS = [
-    { id: "business", label: "Business", icon: Building2, component: BusinessTab },
-    { id: "hours", label: "Business Hours", icon: Clock, component: HoursTab },
-    { id: "services", label: "Services", icon: Briefcase, component: ServicesTab },
-    { id: "account", label: "Account", icon: UserCircle, component: AccountTab },
+    { id: "business", icon: Building2, component: BusinessTab },
+    { id: "hours", icon: Clock, component: HoursTab },
+    { id: "account", icon: UserCircle, component: AccountTab },
 ] as const
 
 type TabId = (typeof TABS)[number]["id"]
 
 export default function Settings() {
+    const t = useTranslations("settings")
     const [activeTab, setActiveTab] = useState<TabId>("business")
     const ActiveComponent = TABS.find(t => t.id === activeTab)!.component
 
@@ -25,21 +26,21 @@ export default function Settings() {
             <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        Settings
+                        {t("title")}
                     </h1>
 
                     <p className="mt-1 text-sm text-foreground-muted">
-                        Manage your business, services and account preferences.
+                        {t("subtitle")}
                     </p>
                 </div>
             </section>
 
             <nav
                 role="tablist"
-                aria-label="Settings sections"
+                aria-label={t("sections")}
                 className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1 shadow-sm"
             >
-                {TABS.map(({ id, label, icon: Icon }) => (
+                {TABS.map(({ id, icon: Icon }) => (
                     <button
                         key={id}
                         role="tab"
@@ -51,7 +52,7 @@ export default function Settings() {
                             }`}
                     >
                         <Icon className="h-4 w-4" />
-                        {label}
+                        {t(`tabs.${id}`)}
                     </button>
                 ))}
             </nav>

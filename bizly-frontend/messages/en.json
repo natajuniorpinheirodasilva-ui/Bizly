@@ -19,6 +19,7 @@
   "nav": {
     "overview": "Overview",
     "clients": "Clients",
+    "services": "Services",
     "schedule": "Schedule",
     "analytics": "Analytics",
     "settings": "Settings",
@@ -92,6 +93,56 @@
       "status": "Status"
     }
   },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Manage your business details, hours and account preferences.",
+    "sections": "Settings sections",
+    "tabs": {
+      "business": "Business",
+      "hours": "Business hours",
+      "account": "Account"
+    }
+  },
+  "services": {
+    "title": "Services",
+    "description": "The services you offer, with their duration and price.",
+    "add": "Add service",
+    "empty": "No services yet. Click \"Add service\" to create your first one.",
+    "minutes": "{minutes} min",
+    "inactive": "Inactive",
+    "inactiveHint": "Not offered in new appointments. Past appointments keep it.",
+    "reactivate": "Reactivate",
+    "editLabel": "Edit {name}",
+    "deleteLabel": "Delete {name}",
+    "reactivateLabel": "Reactivate {name}",
+    "newTitle": "New service",
+    "editTitle": "Edit service",
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "Haircut",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional",
+      "duration": "Duration (min)",
+      "price": "Price ({currency})"
+    },
+    "validation": {
+      "nameRequired": "Service name is required.",
+      "invalidPrice": "Enter a valid price."
+    },
+    "confirmDelete": {
+      "title": "Delete \"{name}\"?",
+      "body": "If this service was already used in appointments, it will be deactivated instead, so the history stays intact.",
+      "confirm": "Delete"
+    },
+    "toasts": {
+      "loadFailed": "Failed to load services.",
+      "created": "Service created.",
+      "updated": "Service updated.",
+      "deleted": "Service deleted.",
+      "deactivated": "This service has appointments, so it was deactivated instead of deleted.",
+      "reactivated": "Service reactivated."
+    }
+  },
   "clients": {
     "title": "Clients",
     "subtitle": "Manage your clients and their information.",
@@ -157,6 +208,15 @@
     "invalid_email": "Invalid email.",
     "invalid_currency": "Invalid currency.",
     "invalid_locale": "Invalid language.",
+    "forbidden": "Only the owner or an admin can do this.",
+    "service": {
+      "not_found": "Service not found.",
+      "name_required": "Service name is required.",
+      "name_too_long": "The service name must have at most 120 characters.",
+      "description_too_long": "The description must have at most 500 characters.",
+      "invalid_duration": "The duration must be between 5 and 480 minutes.",
+      "invalid_price": "The price must be between 0 and 1,000,000."
+    },
     "auth": {
       "invalid_credentials": "Invalid email or password.",
       "email_taken": "An account with this email already exists.",

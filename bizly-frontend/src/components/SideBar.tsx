@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Users, Calendar, Settings, X, BarChart3 } from "lucide-react"
+import { LayoutDashboard, Users, Scissors, Calendar, Settings, X, BarChart3 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 type SidebarProps = {
@@ -12,6 +12,7 @@ type SidebarProps = {
 const navItems = [
     { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard },
     { labelKey: "clients", href: "/dashboard/clients", icon: Users },
+    { labelKey: "services", href: "/dashboard/services", icon: Scissors },
     { labelKey: "schedule", href: "/dashboard/schedule", icon: Calendar },
     { labelKey: "analytics", href: "/dashboard/analytics", icon: BarChart3 },
     { labelKey: "settings", href: "/dashboard/settings", icon: Settings },

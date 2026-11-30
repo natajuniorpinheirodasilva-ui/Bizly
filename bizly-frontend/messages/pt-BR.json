@@ -19,6 +19,7 @@
   "nav": {
     "overview": "Visão geral",
     "clients": "Clientes",
+    "services": "Serviços",
     "schedule": "Agenda",
     "analytics": "Relatórios",
     "settings": "Configurações",
@@ -92,6 +93,56 @@
       "status": "Status"
     }
   },
+  "settings": {
+    "title": "Configurações",
+    "subtitle": "Gerencie os dados do seu negócio, o horário de funcionamento e as preferências da conta.",
+    "sections": "Seções das configurações",
+    "tabs": {
+      "business": "Negócio",
+      "hours": "Horário de funcionamento",
+      "account": "Conta"
+    }
+  },
+  "services": {
+    "title": "Serviços",
+    "description": "Os serviços que você oferece, com duração e preço.",
+    "add": "Adicionar serviço",
+    "empty": "Nenhum serviço ainda. Clique em \"Adicionar serviço\" para criar o primeiro.",
+    "minutes": "{minutes} min",
+    "inactive": "Inativo",
+    "inactiveHint": "Não aparece em novos agendamentos. Os agendamentos antigos continuam com ele.",
+    "reactivate": "Reativar",
+    "editLabel": "Editar {name}",
+    "deleteLabel": "Excluir {name}",
+    "reactivateLabel": "Reativar {name}",
+    "newTitle": "Novo serviço",
+    "editTitle": "Editar serviço",
+    "fields": {
+      "name": "Nome",
+      "namePlaceholder": "Corte de cabelo",
+      "description": "Descrição",
+      "descriptionPlaceholder": "Opcional",
+      "duration": "Duração (min)",
+      "price": "Preço ({currency})"
+    },
+    "validation": {
+      "nameRequired": "Informe o nome do serviço.",
+      "invalidPrice": "Informe um preço válido."
+    },
+    "confirmDelete": {
+      "title": "Excluir \"{name}\"?",
+      "body": "Se este serviço já foi usado em agendamentos, ele será desativado em vez de excluído, para manter o histórico.",
+      "confirm": "Excluir"
+    },
+    "toasts": {
+      "loadFailed": "Não foi possível carregar os serviços.",
+      "created": "Serviço criado.",
+      "updated": "Serviço atualizado.",
+      "deleted": "Serviço excluído.",
+      "deactivated": "Este serviço tem agendamentos, então foi desativado em vez de excluído.",
+      "reactivated": "Serviço reativado."
+    }
+  },
   "clients": {
     "title": "Clientes",
     "subtitle": "Gerencie seus clientes e as informações deles.",
@@ -157,6 +208,15 @@
     "invalid_email": "Email inválido.",
     "invalid_currency": "Moeda inválida.",
     "invalid_locale": "Idioma inválido.",
+    "forbidden": "Só o dono ou um administrador pode fazer isso.",
+    "service": {
+      "not_found": "Serviço não encontrado.",
+      "name_required": "Informe o nome do serviço.",
+      "name_too_long": "O nome do serviço pode ter no máximo 120 caracteres.",
+      "description_too_long": "A descrição pode ter no máximo 500 caracteres.",
+      "invalid_duration": "A duração precisa ser entre 5 e 480 minutos.",
+      "invalid_price": "O preço precisa ser entre 0 e 1.000.000."
+    },
     "auth": {
       "invalid_credentials": "Email ou senha inválidos.",
       "email_taken": "Já existe uma conta com este email.",
