@@ -3,7 +3,6 @@ package httpapi
 import (
 	"errors"
 	"net/http"
-	"net/mail"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -35,10 +34,8 @@ func (in clientInput) validate() error {
 		return errors.New("Please, insert a shorter name")
 	}
 
-	if in.Email != "" {
-		if addr, err := mail.ParseAddress(in.Email); err != nil || addr.Address != in.Email {
-			return errors.New("Invalid email")
-		}
+	if in.Email != "" && !validEmail(in.Email) {
+		return errors.New("Invalid email")
 	}
 
 	if in.Email == "" && in.Phone == "" {

@@ -3,7 +3,6 @@ package httpapi
 import (
 	"errors"
 	"net/http"
-	"net/mail"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -91,7 +90,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email {
+	if !validEmail(req.Email) {
 		writeError(w, http.StatusBadRequest, "Invalid email")
 		return
 	}
