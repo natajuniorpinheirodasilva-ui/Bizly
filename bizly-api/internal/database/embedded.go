@@ -34,6 +34,7 @@ func StartEmbedded(cfg config.Config) (stop func() error, err error) {
 	pg := embeddedpostgres.NewDatabase(
 		embeddedpostgres.DefaultConfig().
 			Version(embeddedpostgres.V17).
+			Encoding("UTF8").
 			Port(cfg.EmbeddedPGPort).
 			Database(cfg.DBName).
 			Username(cfg.OwnerUser).
