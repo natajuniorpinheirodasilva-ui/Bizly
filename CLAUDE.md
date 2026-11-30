@@ -9,6 +9,10 @@ e [bizly-api/TODO.md](bizly-api/TODO.md).
   (API, frontend e testes) e verifique antes de dizer que está pronto (`go vet`, testes, teste de ponta a ponta quando fizer sentido).
   Até o commit da tag `before-claude` o código foi escrito à mão, enquanto eu aprendia Go.
 - Siga os padrões de código descritos em [docs/CONTEXTO.md](docs/CONTEXTO.md).
+- **Ao terminar cada mudança**, adicione uma entrada no topo de [docs/PROGRESSO.md](docs/PROGRESSO.md):
+  data, commit, o que mudou, como foi feito (arquivos, decisões) e como foi verificado.
+  Decisões tomadas sem minha confirmação ficam marcadas para eu revisar.
+  Atualize também o "Onde paramos" do CONTEXTO.md e o TODO quando mudarem.
 - Cuidado redobrado com isolamento entre empresas (RLS), autenticação e pagamentos.
 - Explicações em português e curtas. Comentários no código em inglês e curtos.
 

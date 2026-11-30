@@ -5,6 +5,7 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 - Requisitos completos (funcionais, regras de negócio, não funcionais, restrições):
   [Bizly — Requisitos do Produto](https://claude.ai/artifact/51wSdG644krroFyXh6E7sD)
 - Tarefas: [bizly-api/TODO.md](../bizly-api/TODO.md)
+- Histórico do que foi feito e como: [PROGRESSO.md](PROGRESSO.md)
 
 ## Onde paramos
 
