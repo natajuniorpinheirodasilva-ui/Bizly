@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Users, Calendar, TrendingUp } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { apiFetch } from "@/lib/api"
+import { useSession } from "@/components/Session"
 import { toast } from "sonner"
 import StatusBadge from "./schedule/_components/StatusBadge"
 import type { AppointmentStatus } from "./schedule/_components/types"
@@ -25,6 +26,7 @@ type Appointment = {
 export default function Dashboard() {
     const t = useTranslations("dashboard")
     const locale = useLocale()
+    const { isManager } = useSession()
     const [stats, setStats] = useState<Stats | null>(null)
     const [appointments, setAppointments] = useState<Appointment[]>([])
     const [isLoading, setIsLoading] = useState(true)
@@ -74,8 +76,9 @@ export default function Dashboard() {
             label: t("stats.revenue"),
             value: stats ? amount.format(stats.total_revenue || 0) : "—",
             icon: TrendingUp,
+            managerOnly: true,
         },
-    ]
+    ].filter(card => isManager || !card.managerOnly)
 
     const tableHead = (
         <thead className="border-b border-border bg-background/50">

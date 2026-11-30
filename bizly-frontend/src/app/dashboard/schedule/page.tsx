@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { CalendarDays, ChevronLeft, ChevronRight, Download, List, Plus, Search } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
+import { useSession } from "@/components/Session"
 import type { Appointment, AppointmentStatus, BusinessHour, Client, Member, Service } from "./_components/types"
 import { STATUS_ORDER, isInactive } from "./_components/types"
 import {
@@ -53,6 +54,7 @@ export default function SchedulePage() {
     const tCommon = useTranslations("common")
     const locale = useLocale()
     const apiError = useApiError()
+    const { isManager } = useSession()
     const mounted = useMounted()
 
     const [view, setView] = useState<View>("calendar")
@@ -331,12 +333,15 @@ export default function SchedulePage() {
             {/* period summary */}
             {!isLoading && (
                 <p className="px-1 text-sm text-foreground-muted">
-                    {t.rich("summary", {
-                        count: summary.count,
-                        completed: money(summary.completed),
-                        expected: money(summary.expected),
-                        b: bold,
-                    })}
+                    {/* revenue totals are for owner/admins; staff see only the count */}
+                    {isManager
+                        ? t.rich("summary", {
+                            count: summary.count,
+                            completed: money(summary.completed),
+                            expected: money(summary.expected),
+                            b: bold,
+                        })
+                        : t.rich("summaryCount", { count: summary.count, b: bold })}
                 </p>
             )}
 

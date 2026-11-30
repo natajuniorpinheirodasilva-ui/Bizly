@@ -24,7 +24,8 @@
     "analytics": "Relatórios",
     "settings": "Configurações",
     "openMenu": "Abrir menu",
-    "closeMenu": "Fechar menu"
+    "closeMenu": "Fechar menu",
+    "team": "Equipe"
   },
   "header": {
     "workspace": "Espaço de trabalho",
@@ -224,7 +225,9 @@
       "password_too_long": "A senha pode ter no máximo 72 caracteres.",
       "name_required": "Nome e nome da empresa são obrigatórios.",
       "name_too_long": "Nome e nome da empresa podem ter no máximo 120 caracteres.",
-      "user_not_found": "Usuário não encontrado."
+      "user_not_found": "Usuário não encontrado.",
+      "access_revoked": "Você não tem mais acesso a este negócio.",
+      "no_company": "Sua conta não faz mais parte de nenhum negócio. Peça um novo convite."
     },
     "client": {
       "not_found": "Cliente não encontrado.",
@@ -266,6 +269,19 @@
     },
     "company": {
       "not_found": "Negócio não encontrado."
+    },
+    "team": {
+      "invalid_role": "Escolha Administrador ou Profissional.",
+      "already_member": "Essa pessoa já faz parte da sua equipe.",
+      "email_in_use": "Este email já tem uma conta no Bizly. Convide outro email.",
+      "plan_limit": "Seu plano permite até {max} profissionais. Mude de plano para convidar mais.",
+      "cannot_change_owner": "O dono não pode ser alterado nem removido.",
+      "cannot_change_self": "Você não pode alterar nem remover a si mesmo.",
+      "member_not_found": "Membro da equipe não encontrado.",
+      "invitation_not_found": "Convite não encontrado.",
+      "invitation_invalid": "Este link de convite é inválido, expirou ou já foi usado.",
+      "name_required": "Informe seu nome.",
+      "name_too_long": "O nome pode ter no máximo 120 caracteres."
     }
   },
   "schedule": {
@@ -386,6 +402,73 @@
       "booked": "Agendamento criado.",
       "saveChanges": "Salvar alterações",
       "book": "Agendar"
+    },
+    "summaryCount": "<b>{count}</b> {count, plural, one {agendamento} other {agendamentos}}"
+  },
+  "team": {
+    "title": "Equipe",
+    "subtitle": "Convide seus profissionais. Cada um tem o seu login e vê a própria agenda.",
+    "invite": "Convidar profissional",
+    "seats": "{used} de {max} profissionais do seu plano",
+    "seatsUnlimited": "{used, plural, one {# profissional} other {# profissionais}}",
+    "roles": {
+      "OWNER": "Dono",
+      "ADMIN": "Administrador",
+      "STAFF": "Profissional"
+    },
+    "roleHelp": {
+      "ADMIN": "Gerencia serviços, equipe, configurações e financeiro.",
+      "STAFF": "Usa a agenda e os clientes. Não vê o financeiro nem as configurações."
+    },
+    "you": "Você",
+    "members": "Membros",
+    "pending": "Convites pendentes",
+    "expires": "Expira em {date}",
+    "revoke": "Revogar",
+    "revokeLabel": "Revogar convite de {email}",
+    "remove": "Remover",
+    "removeLabel": "Remover {name}",
+    "roleLabel": "Cargo de {name}",
+    "loadFailed": "Não foi possível carregar a equipe.",
+    "roleChanged": "{name} agora é {role}.",
+    "removed": "{name} foi removido da equipe.",
+    "revoked": "Convite revogado.",
+    "confirmRemove": {
+      "title": "Remover {name} da equipe?",
+      "body": "A pessoa perde o acesso na hora. Os atendimentos antigos continuam com o nome dela.",
+      "confirm": "Remover"
+    },
+    "modal": {
+      "title": "Convidar profissional",
+      "email": "Email",
+      "emailPlaceholder": "profissional@email.com",
+      "role": "Cargo",
+      "submit": "Criar link de convite",
+      "creating": "Criando..."
+    },
+    "created": {
+      "title": "Convite pronto",
+      "body": "Envie este link para {email}. Ele funciona uma vez e vale por 7 dias.",
+      "copy": "Copiar link",
+      "copied": "Link copiado.",
+      "whatsapp": "Enviar pelo WhatsApp",
+      "whatsappMessage": "Oi! Te convidei para a equipe da {company} no Bizly. Crie seu acesso aqui: {link}",
+      "done": "Pronto"
     }
+  },
+  "invite": {
+    "title": "Entre na equipe da {company}",
+    "subtitle": "Você foi convidado como {role}. Crie seu acesso para começar.",
+    "email": "Email",
+    "name": "Seu nome",
+    "namePlaceholder": "João Silva",
+    "password": "Crie uma senha",
+    "passwordHint": "Pelo menos 8 caracteres.",
+    "submit": "ENTRAR NA EQUIPE",
+    "submitting": "ENTRANDO...",
+    "loading": "Verificando seu convite...",
+    "invalidTitle": "Convite indisponível",
+    "invalidBody": "Este link é inválido, expirou ou já foi usado. Peça um novo para quem te convidou.",
+    "goToLogin": "Ir para o login"
   }
 }

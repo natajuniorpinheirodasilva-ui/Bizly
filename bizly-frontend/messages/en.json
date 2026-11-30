@@ -24,7 +24,8 @@
     "analytics": "Analytics",
     "settings": "Settings",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "team": "Team"
   },
   "header": {
     "workspace": "Workspace",
@@ -224,7 +225,9 @@
       "password_too_long": "Your password must have at most 72 characters.",
       "name_required": "Name and company name are required.",
       "name_too_long": "Name and company name must have at most 120 characters.",
-      "user_not_found": "User not found."
+      "user_not_found": "User not found.",
+      "access_revoked": "You no longer have access to this business.",
+      "no_company": "Your account is not part of any business anymore. Ask for a new invitation."
     },
     "client": {
       "not_found": "Client not found.",
@@ -266,6 +269,19 @@
     },
     "company": {
       "not_found": "Business not found."
+    },
+    "team": {
+      "invalid_role": "Choose Admin or Professional.",
+      "already_member": "This person is already part of your team.",
+      "email_in_use": "This email already has a Bizly account. Invite another email.",
+      "plan_limit": "Your plan allows up to {max} professionals. Upgrade your plan to invite more.",
+      "cannot_change_owner": "The owner can't be changed or removed.",
+      "cannot_change_self": "You can't change or remove yourself.",
+      "member_not_found": "Team member not found.",
+      "invitation_not_found": "Invitation not found.",
+      "invitation_invalid": "This invitation link is invalid, expired or was already used.",
+      "name_required": "Enter your name.",
+      "name_too_long": "The name must have at most 120 characters."
     }
   },
   "schedule": {
@@ -386,6 +402,73 @@
       "booked": "Appointment booked.",
       "saveChanges": "Save changes",
       "book": "Book appointment"
+    },
+    "summaryCount": "<b>{count}</b> {count, plural, one {appointment} other {appointments}}"
+  },
+  "team": {
+    "title": "Team",
+    "subtitle": "Invite your professionals. Each one gets their own login and sees their own schedule.",
+    "invite": "Invite professional",
+    "seats": "{used} of {max} professionals in your plan",
+    "seatsUnlimited": "{used, plural, one {# professional} other {# professionals}}",
+    "roles": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin",
+      "STAFF": "Professional"
+    },
+    "roleHelp": {
+      "ADMIN": "Manages services, team, settings and finances.",
+      "STAFF": "Uses the schedule and clients. Doesn't see finances or settings."
+    },
+    "you": "You",
+    "members": "Members",
+    "pending": "Pending invitations",
+    "expires": "Expires {date}",
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke invitation for {email}",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "roleLabel": "Role of {name}",
+    "loadFailed": "Failed to load the team.",
+    "roleChanged": "{name} is now {role}.",
+    "removed": "{name} was removed from the team.",
+    "revoked": "Invitation revoked.",
+    "confirmRemove": {
+      "title": "Remove {name} from the team?",
+      "body": "They lose access right away. Their past appointments keep their name.",
+      "confirm": "Remove"
+    },
+    "modal": {
+      "title": "Invite a professional",
+      "email": "Email",
+      "emailPlaceholder": "professional@email.com",
+      "role": "Role",
+      "submit": "Create invitation link",
+      "creating": "Creating..."
+    },
+    "created": {
+      "title": "Invitation ready",
+      "body": "Send this link to {email}. It works once and expires in 7 days.",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "whatsapp": "Send on WhatsApp",
+      "whatsappMessage": "Hi! I invited you to join {company} on Bizly. Create your access here: {link}",
+      "done": "Done"
     }
+  },
+  "invite": {
+    "title": "Join {company}",
+    "subtitle": "You were invited as {role}. Create your access to get started.",
+    "email": "Email",
+    "name": "Your name",
+    "namePlaceholder": "John Smith",
+    "password": "Create a password",
+    "passwordHint": "At least 8 characters.",
+    "submit": "JOIN THE TEAM",
+    "submitting": "JOINING...",
+    "loading": "Checking your invitation...",
+    "invalidTitle": "Invitation not available",
+    "invalidBody": "This link is invalid, expired or was already used. Ask the person who invited you for a new one.",
+    "goToLogin": "Go to login"
   }
 }

@@ -1,26 +1,30 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Users, Scissors, Calendar, Settings, X, BarChart3 } from "lucide-react"
+import { LayoutDashboard, Users, Scissors, Calendar, Settings, X, BarChart3, UserCog } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { useSession } from "@/components/Session"
 
 type SidebarProps = {
     isOpen: boolean
     setIsOpen: (isOpen: boolean) => void
 }
 
-// labelKey points to the "nav" messages
+// labelKey points to the "nav" messages; managerOnly items are hidden from STAFF
 const navItems = [
-    { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard },
-    { labelKey: "clients", href: "/dashboard/clients", icon: Users },
-    { labelKey: "services", href: "/dashboard/services", icon: Scissors },
-    { labelKey: "schedule", href: "/dashboard/schedule", icon: Calendar },
-    { labelKey: "analytics", href: "/dashboard/analytics", icon: BarChart3 },
-    { labelKey: "settings", href: "/dashboard/settings", icon: Settings },
+    { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard, managerOnly: false },
+    { labelKey: "schedule", href: "/dashboard/schedule", icon: Calendar, managerOnly: false },
+    { labelKey: "clients", href: "/dashboard/clients", icon: Users, managerOnly: false },
+    { labelKey: "services", href: "/dashboard/services", icon: Scissors, managerOnly: false },
+    { labelKey: "team", href: "/dashboard/team", icon: UserCog, managerOnly: true },
+    { labelKey: "analytics", href: "/dashboard/analytics", icon: BarChart3, managerOnly: true },
+    { labelKey: "settings", href: "/dashboard/settings", icon: Settings, managerOnly: false },
 ] as const
 
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
     const pathname = usePathname()
     const t = useTranslations("nav")
+    const { isManager } = useSession()
+    const items = navItems.filter(item => isManager || !item.managerOnly)
 
     return (
         <>
@@ -52,7 +56,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                 </div>
 
                 <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-6">
-                    {navItems.map((item) => {
+                    {items.map((item) => {
                         const isActive = pathname === item.href
                         return (
                             <Link
