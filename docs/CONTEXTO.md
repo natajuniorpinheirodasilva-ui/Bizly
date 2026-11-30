@@ -9,11 +9,11 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: idiomas** (ver seção "Idiomas"). Paginação/busca de clientes e a estrutura dos planos estão prontas.
+**Próximo: services** (`/services`). Paginação/busca de clientes, estrutura dos planos e idiomas estão prontos.
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
-Ordem geral combinada: ~~paginação~~ → ~~planos (banco)~~ → **idiomas** → services → appointments → resto do Python.
+Ordem geral combinada: ~~paginação~~ → ~~planos (banco)~~ → ~~idiomas~~ → **services** → appointments → resto do Python.
 O que falta nos planos (preços, página de planos, pagamento) está no TODO.
 
 Paginação (referência para as próximas listas): offset com `?page=&limit=&q=`, `limit` padrão 20 e máximo 100,
@@ -50,9 +50,12 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 
 ## Idiomas
 
-- Frontend com `next-intl`, começando por inglês e pt-BR; textos em um arquivo por idioma.
-- A API manda um código estável junto com o `detail` (`"code": "client.email_taken"`); o frontend traduz pelo código.
-- Idioma preferido salvo por usuário. Datas e dinheiro formatados pelo idioma de quem vê (`toLocaleDateString` etc.).
+- **Implementado.** `next-intl`, inglês e pt-BR, sem idioma na URL: o idioma vem do cookie `NEXT_LOCALE`
+  (gravado no login com o idioma da conta, ou pelo seletor) e, sem cookie, do idioma do navegador.
+- Textos em `bizly-frontend/messages/en.json` e `pt-BR.json`, **sempre com as mesmas chaves**.
+- A API responde erros como `{"code": "client.email_taken", "detail": "..."}`. Todos ficam em `bizly-api/internal/httpapi/errors.go`;
+  **nunca mudar um código existente**. O frontend traduz com `useApiError()` (`src/lib/apiError.ts`) e cai no `detail` se não conhecer o código.
+- Idioma salvo em `users.locale`; seletor de idioma (`LocaleSwitcher`) no menu da conta e nas páginas de login/cadastro.
 
 ## Regras já decididas
 
@@ -71,7 +74,7 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | Rota | Status |
 | --- | --- |
 | `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | feito (senha com argon2id) |
-| `GET /api/v1/auth/me` | feito, mas o nome volta vazio |
+| `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me` (idioma) | feito |
 | `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
 | `GET /api/v1/plans` (público), `GET /api/v1/subscription` | feito |
 | services, appointments, settings, expenses/incomes, dashboard, analytics | a portar |
@@ -86,7 +89,10 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Entrada: struct `xxxInput` com métodos `normalize()` e `validate() error`; o update embute a struct de entrada.
 - Erros do Postgres: `22P02` (UUID/enum inválido) → 404 ou 400; `23505` (único) → 400; `23503` (FK) → regra de negócio.
   `pgx.ErrNoRows` → 404. Tratar específicos **antes** do 500 genérico.
-- Respostas: `writeJSON` / `writeError` (formato `{"detail": "..."}`); criar = 201, apagar = 204 sem corpo.
+- Respostas: `writeJSON` / `writeError(w, status, errXxx)`; o erro é um `apiError` declarado em `errors.go`
+  (formato `{"code", "detail"}`). Erro novo = variável nova em `errors.go` + tradução nos dois `messages/*.json`.
+  `validate()` devolve `apiError`, e o handler usa `asAPIError(err)`. Criar = 201, apagar = 204 sem corpo.
+- Frontend: nenhum texto fixo na tela; tudo via `useTranslations`. Datas com o `locale` do `useLocale()`.
 - Sempre tratar o `error` que uma função devolve.
 
 **Frontend:** Next.js; aponta para a API Go via `NEXT_PUBLIC_API_URL=http://127.0.0.1:8080` no `.env.local`.

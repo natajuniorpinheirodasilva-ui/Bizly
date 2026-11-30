@@ -8,7 +8,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] **Paginação nas listas.** Feita nos clients. As próximas listas (appointments, expenses, incomes)
   já nascem paginadas, usando `parsePagination`, `searchPattern` e `pageResponse[T]`.
 - [ ] **Planos e assinatura** (ver seção "Planos"). Estrutura pronta; faltam preços, landing page e pagamento.
-- [ ] **Idiomas** (ver seção "Idiomas").
+- [x] **Idiomas** (ver seção "Idiomas"). Estrutura pronta; páginas restantes são traduzidas quando forem portadas.
 
 ## Antes de colocar clientes reais
 
@@ -41,11 +41,15 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Idiomas
 
-- [ ] Frontend com suporte a vários idiomas, começando por inglês e português (pt-BR).
-- [ ] A API devolve um código de erro estável junto com o `detail` (ex.: `"code": "client.email_taken"`),
-  para o frontend traduzir a mensagem.
-- [ ] Idioma preferido salvo por usuário.
-- [ ] Datas, números e moedas formatados pelo idioma/país de quem está vendo.
+- [x] `next-intl` com inglês e pt-BR, sem idioma na URL (cookie `NEXT_LOCALE`, depois o idioma do navegador).
+- [x] A API devolve `{"code", "detail"}`; erros centralizados em `errors.go`; o frontend traduz pelo código (`useApiError`).
+- [x] Idioma salvo por usuário (`users.locale`), enviado no register, devolvido no login e no `/me`, trocado com `PATCH /api/v1/auth/me`.
+- [x] Traduzidos: cabeçalho, menu lateral, aviso de assinatura, rodapé, login, cadastro, recuperação de senha e clientes.
+- [ ] Traduzir as demais páginas **quando forem portadas**: painel inicial, agenda, configurações, relatórios e landing page.
+- [ ] Datas e moedas pelo idioma: clientes usa `toLocaleDateString(locale)`; repetir nas próximas páginas
+  (dinheiro com `Intl.NumberFormat(locale, { style: "currency", currency })`, moeda da empresa).
+- [ ] Novos idiomas (alemão, francês): arquivo em `messages/`, `locales` em `src/i18n/config.ts`,
+  `supportedLocales` em `locale.go` e o `CHECK` de `users.locale` (migration nova).
 
 ## Clients
 

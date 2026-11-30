@@ -5,6 +5,60 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 30/11/2026 — Idiomas (inglês e pt-BR)
+
+Commits `6432b5f` (API) e `63aa89b` (frontend).
+
+**O que:** o sistema passou a ter inglês e português do Brasil. Traduzidos agora: cabeçalho, menu lateral, aviso de assinatura,
+rodapé, login, cadastro, recuperação de senha, clientes e o painel inicial (incluído depois que o usuário viu ele em inglês;
+é a primeira tela após o login). As outras páginas (agenda, configurações, relatórios, landing) ficam para quando forem portadas.
+
+Também: o aviso de teste grátis aparecia com fundo claro no tema escuro. As cores `primary-light/border/dark` e
+`danger-light/border/dark` ganharam versão escura em `globals.css`. No painel, o faturamento é formatado pelo idioma
+(`Intl.NumberFormat`), mas sem símbolo de moeda, porque a rota de estatísticas ainda não manda a moeda da empresa.
+O selo de status dos agendamentos recentes continua em inglês até a agenda ser traduzida.
+
+**Como:**
+- **API — erros com código** (`internal/httpapi/errors.go`): tipo `apiError{Code, Detail}` e uma variável por erro
+  (21 no total, ex.: `client.email_taken`). `writeError` agora recebe um `apiError` e responde `{"code", "detail"}`;
+  o `detail` continua o texto em inglês de antes, então nada quebrou. `validate()` dos clientes devolve `apiError`,
+  e `asAPIError(err)` transforma qualquer outro erro em `internal_error`, sem vazar detalhes internos.
+  As mensagens antigas foram trocadas pelas variáveis com um script (`perl`), conferido pelo compilador.
+- **API — idioma por usuário:** migration `00003_user_locale.sql` (`users.locale`, `en` ou `pt-BR`, padrão `en`).
+  Register aceita `locale` (valor desconhecido vira `en`, via `normalizeLocale`); login e `/me` devolvem o idioma.
+  `GET /me` passou a ler nome, email e idioma do banco (antes o nome voltava vazio).
+  `PATCH /api/v1/auth/me` troca o idioma; filtra por `id` do token porque `users` não tem RLS; não exige assinatura ativa.
+- **Frontend:**
+  - `next-intl` 4.16.2, modo sem idioma na URL. `src/i18n/request.ts` escolhe o idioma pelo cookie `NEXT_LOCALE`
+    e, sem cookie, pelo `Accept-Language` do navegador (`pt*` → pt-BR, resto → en). `next.config.ts` com o plugin.
+  - `layout.tsx`: `<html lang>` com o idioma atual, `NextIntlClientProvider`, descrição da página traduzida.
+  - Textos em `messages/en.json` e `messages/pt-BR.json` (116 chaves cada). Plural pelo ICU
+    (ex.: "Faltam # dias no seu teste grátis", "# clientes").
+  - `useApiError()` (`src/lib/apiError.ts`): traduz pelo `code`; se não conhecer, usa o `detail`.
+  - `LocaleSwitcher`: grava o cookie, salva na conta com `PATCH /me` quando logado e recarrega a página.
+    Fica no menu da conta e no topo do login, cadastro e recuperação de senha.
+  - Login grava o cookie com o idioma da conta. Cadastro envia o idioma atual.
+  - Datas da lista de clientes formatadas com o idioma do app (`toLocaleDateString(locale)`).
+  - De passagem: `aria-label` em botões só com ícone (paginação, ações, fechar), o formulário de recuperação de senha
+    não chamava `preventDefault` (`e.preventDefault` sem parênteses), o rótulo "Company Name" do modal de cliente virou "Nome",
+    e um aviso antigo do lint (`clientToDelete && ...`) foi corrigido.
+  - O `next dev` gera `bizly-frontend/AGENTS.md` e `CLAUDE.md` (avisos do Next 16 para agentes de IA); commitados para não reaparecerem.
+
+**Decisões tomadas sem confirmação (revisar):** idioma sem prefixo na URL (para SEO da landing em vários idiomas,
+pode valer mudar para `/pt-BR/...` depois); português escolhido para qualquer variante `pt*` do navegador, inclusive pt-PT;
+o idioma da conta vence o do aparelho no login.
+
+**Verificação:**
+- Go: testes novos (`TestAsAPIError`, `TestWriteErrorBody`, `TestNormalizeLocale`), `go vet` e `go test ./...`.
+- Script conferindo que `en.json` e `pt-BR.json` têm as mesmas chaves e que os 21 códigos de erro da API têm tradução nos dois.
+- `tsc` e `eslint` sem erros nos arquivos alterados.
+- Ponta a ponta (API + Next.js rodando): migration 3 aplicada; cadastro com `pt-BR` salvo; idioma inválido virou `en`;
+  `/me` com nome; `PATCH` para `en` funcionou e `fr` deu 400 `invalid_locale`; erros saem com `code`;
+  CORS libera `PATCH`. HTML do Next: `/login` com cookie pt-BR e com navegador em português saem em pt-BR
+  (`<html lang="pt-BR">`), navegador em alemão sai em inglês; cadastro e clientes (logado) saem traduzidos nos dois idiomas.
+
+---
+
 ## 30/11/2026 — Planos, teste grátis e acesso por assinatura
 
 Commit `9d61ead`.
