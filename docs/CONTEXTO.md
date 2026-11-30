@@ -9,7 +9,7 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: agenda** (`/appointments`). Serviços, paginação/busca de clientes, planos e idiomas estão prontos.
+**Próximo: equipe e permissões** (convidar profissionais). Agenda, serviços, clientes, planos e idiomas estão prontos.
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
@@ -17,9 +17,8 @@ A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo
 com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
 
 1. ~~Serviços~~
-2. **Agenda:** horário, cliente, serviço e profissional; status (agendado, confirmado, concluído, cancelado, faltou);
-   conflito de horário **por profissional**; histórico de atendimentos do cliente.
-3. Equipe e permissões: convidar profissionais, cada um com login; esconder o financeiro de quem não é dono/admin.
+2. ~~Agenda~~ (falta só mostrar o histórico do cliente na tela de clientes; a API já tem `?customer_id=`)
+3. **Equipe e permissões:** convidar profissionais, cada um com login; esconder o financeiro de quem não é dono/admin.
 4. Financeiro: entradas, despesas, lucro do dia e do mês; painel inicial; gráficos por mês.
 5. Comissão por profissional.
 6. PDFs de clientes e agendamentos.
@@ -95,7 +94,9 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
 | `GET /api/v1/plans` (público), `GET /api/v1/subscription` | feito |
 | `GET/POST /api/v1/services`, `PUT/DELETE /api/v1/services/{id}` | feito (`?include_inactive=true` lista os desativados) |
-| appointments, settings, expenses/incomes, dashboard, analytics | a portar |
+| `GET/POST /api/v1/appointments`, `PUT/DELETE /{id}`, `PATCH /{id}/status` | feito (profissional, fuso, conflito no banco) |
+| `GET /api/v1/members`, `GET /api/v1/settings/company`, `GET/PUT /api/v1/settings/hours` | feito |
+| `PUT /settings/company`, conta e senha, expenses/incomes, dashboard, analytics, PDFs | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:
 `git show python-backend-final:bizly-backend/app/api/appointments.py`
@@ -107,6 +108,9 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Entrada: struct `xxxInput` com métodos `normalize()` e `validate() error`; o update embute a struct de entrada.
 - Erros do Postgres: `22P02` (UUID/enum inválido) → 404 ou 400; `23505` (único) → 400; `23503` (FK) → regra de negócio.
   `pgx.ErrNoRows` → 404. Tratar específicos **antes** do 500 genérico. `isNotFound(err)` cobre `ErrNoRows` e `22P02`.
+- Erro criado **dentro** da transação: `return newHTTPError(status, errXxx)` (ou `&httpError{..., params}` para
+  mensagens com valores); depois do `WithTenant`, `writeHTTPError(w, err)` escreve. Ver `appointments.go`.
+- Datas/horas do usuário são do **fuso da empresa** (`loadCompanyPrefs` → `time.ParseInLocation`); o banco guarda UTC.
 - Tabela com nomes diferentes do JSON (ex.: `duration_min`, `price_cents`): uma struct `xxxRow` com tags `db`
   e um método `response()` que converte (ex.: `centsToAmount`). Ver `services.go`.
 - Respostas: `writeJSON` / `writeError(w, status, errXxx)`; o erro é um `apiError` declarado em `errors.go`

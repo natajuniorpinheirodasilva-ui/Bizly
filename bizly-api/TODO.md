@@ -62,6 +62,13 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] A página busca a moeda em `/settings/company`, que ainda não existe; até lá mostra os preços em BRL.
 - [ ] O banco aceita duração até 720 (`CHECK` da `00001`); a API limita a 480. Alinhar numa migration se a regra mudar.
 
+## Agenda
+
+- [ ] Mostrar o histórico de atendimentos na tela do cliente (a API já tem `GET /appointments?customer_id=`).
+- [ ] Seletor de clientes da agenda carrega só os 100 mais recentes: trocar por busca na API (`/clients?q=`) ao digitar.
+- [ ] Calendário com uma coluna por profissional (hoje há o filtro por profissional).
+- [ ] Decidir se STAFF vê a agenda de todos ou só a própria (hoje vê e altera a de todos).
+
 ## Equipe
 
 - [ ] Convidar profissionais (cargos ADMIN e STAFF), listar, mudar cargo, remover.
@@ -73,7 +80,10 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 Referência: `git show python-backend-final:bizly-backend/app/api/<arquivo>.py`
 
 - [x] Services (`/services`)
-- [ ] Appointments (`/appointments`), inclusive o PDF
+- [x] Appointments (`/appointments`), com profissional e conflito no banco
+- [ ] PDF da agenda (`/appointments/export/pdf`) e dos clientes
+- [ ] `PUT /settings/company` (a aba "Negócio" ainda não salva) e as abas de configurações traduzidas
+- [ ] Conta e senha (`/settings/account`, `/settings/account/password`)
 - [ ] Settings (`/settings/company`, `/settings/hours`, `/settings/account`, `/settings/account/password`)
 - [ ] Expenses e incomes (`/expenses`, `/incomes`)
 - [ ] Dashboard (`/dashboard/stats`)

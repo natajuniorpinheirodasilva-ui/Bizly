@@ -5,6 +5,68 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 30/11/2026 — Agenda
+
+Commits `eabe0ce` (API) e `b587e09` (frontend).
+
+**O que:** a agenda funciona na API Go, com o profissional de cada atendimento. Marcar, editar, mudar status
+(agendado, confirmado, concluído, cancelado, faltou), excluir, ver por dia/semana/mês e o histórico de um cliente.
+Um profissional não pode ter dois atendimentos ao mesmo tempo — e quem garante isso é o próprio banco.
+A tela da agenda foi traduzida inteira e ganhou o campo "Profissional" e o filtro por profissional.
+
+**Como:**
+- **Banco** (`00004_appointment_overlap.sql`): extensão `btree_gist` e a *exclusion constraint* `appointments_no_overlap`
+  (mesma empresa + mesmo profissional + intervalos `[início, fim)` que se cruzam), ignorando cancelados e faltas.
+  Atendimentos emendados (10:00–10:30 e 10:30–11:00) são permitidos.
+- **API** (`internal/httpapi/appointments.go`):
+  - `GET /appointments` com três modos: `?start=&end=` (período, até 93 dias, no máximo 2000 itens), `?customer_id=`
+    (histórico do cliente, 100 mais recentes) e sem parâmetro (50 mais recentes, para o painel). Uma consulta só,
+    com `JOIN` em serviço, cliente e profissional (sem uma consulta por linha).
+  - `POST`, `PUT /{id}`, `PATCH /{id}/status`, `DELETE /{id}` — todos os cargos podem usar, com assinatura ativa.
+  - Datas e horas são interpretadas no **fuso da empresa** (`companies.timezone`); o banco guarda em UTC.
+    `cmd/api/main.go` importa `time/tzdata` para os fusos funcionarem no Windows e em imagens Docker mínimas.
+  - Regras portadas do Python: cliente cadastrado ou avulso (nome guardado no agendamento); duração e preço vêm do
+    serviço quando não informados; sem serviço, usa (ou cria) o "Atendimento geral"/"General appointment" no idioma
+    de quem agendou; horário de funcionamento (dia fechado, fora do horário, não atravessa a meia-noite) com a opção
+    "agendar mesmo assim"; reativar um cancelado verifica conflito de novo.
+  - Novo em relação ao Python: profissional (`staffId`, padrão = quem está logado, precisa ser membro da empresa);
+    conflito **por profissional**; serviço desativado não pode ser escolhido em agendamento novo.
+  - Conflito responde 409 com `params` (`name`, `start`, `end`) para o frontend montar "Esse horário conflita com Maria
+    (10:00–10:30)". Se dois pedidos chegam juntos e o banco recusa (`23P01`), responde `appointment.slot_taken`.
+  - `httpError` + `writeHTTPError` (em `respond.go`): erros criados dentro da transação, escritos pelo handler depois.
+- **Rotas que a agenda usa** (`internal/httpapi/settings.go`): `GET /settings/company` (moeda, fuso, duração padrão),
+  `GET` e `PUT /settings/hours` (semana inteira; `PUT` só dono/admin) e `GET /members` (lista de profissionais).
+- **Frontend (agenda):**
+  - Corrigido um bug que já existia: a agenda esperava uma lista em `/clients`, que desde a paginação devolve
+    `{items, ...}`; o seletor de clientes estava vazio. Agora busca os 100 mais recentes (`?limit=100`).
+  - Campo "Profissional" no formulário (padrão: quem está logado, ou o filtrado) e profissional na lista, nos detalhes
+    e no calendário. Filtro por profissional na barra (aparece com 2+ pessoas; vale para calendário e lista).
+  - Cadastrar cliente pelo formulário exige email **ou** telefone (antes exigia email).
+  - Tradução completa (status, ações, formulário, lista, calendário, detalhes, resumo do período com plural);
+    datas e dinheiro no formato do idioma. `useApiError` passou a preencher os `params` das mensagens.
+  - Serviço desativado continua aparecendo no formulário só quando se edita um agendamento que já o usa.
+
+**Decisões tomadas sem confirmação (revisar):** todos os cargos (inclusive STAFF) veem e mexem na agenda de todos;
+duração do agendamento de 5 a 720 min (o Python usava isso; serviços vão até 480); o seletor de clientes da agenda
+carrega só os 100 mais recentes — para barbearias com muitos clientes, trocar por busca na API.
+
+**Verificação:**
+- Testes novos: `TestAppointmentInputValidate` (11), `TestAppointmentInputNormalize`, `TestValidateHours` (8) e
+  `TestAppointmentResponseUsesCompanyTimeZone` (01:30 UTC vira 22:30 do dia anterior em São Paulo).
+- `go vet`, `go test ./...` (inclusive as migrations no pacote `database`), `tsc` e `eslint` sem erros;
+  293 chaves iguais nos dois idiomas e os 49 códigos de erro traduzidos.
+- Ponta a ponta numa segunda instância (porta 8091, banco separado), 26 cenários: agendar; conflito do mesmo
+  profissional (409 com nome e horário); mesmo horário com outro profissional (ok); emendado (ok); fora do horário
+  (400) e "agendar mesmo assim" (ok); domingo fechado; cancelado em horário ocupado (ok) e reativá-lo (409); concluir;
+  atendimento geral criado sozinho; cliente cadastrado e histórico dele; funcionário agendando para si;
+  **insert sobreposto direto no banco recusado pela constraint**; período, período > 93 dias e invertido (400);
+  outra empresa não vê nem altera (404); data inválida; profissional de outra empresa; serviço desativado; excluir
+  (204) e excluir de novo (404); sem token (401).
+- API rodando com o banco de desenvolvimento (migration 4 aplicada) e o `next dev` do usuário: todas as rotas que a
+  agenda chama respondem 200 e a página sai em pt-BR e em inglês.
+
+---
+
 ## 30/11/2026 — Serviços
 
 Commits `cc04283` (API) e `e752c3b` (frontend).
