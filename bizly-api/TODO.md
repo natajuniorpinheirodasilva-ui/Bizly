@@ -71,9 +71,15 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Equipe
 
-- [ ] Convidar profissionais (cargos ADMIN e STAFF), listar, mudar cargo, remover.
-- [ ] Aplicar o `max_staff` do plano ao convidar.
-- [ ] O que o STAFF vê: decidir se só a própria agenda ou a de todos; financeiro escondido.
+- [x] Convidar profissionais por link (ADMIN e STAFF), listar, mudar cargo, remover (desativa), revogar convite.
+- [x] Aplicar o `max_staff` do plano ao convidar e ao aceitar.
+- [x] Acesso revogado na hora ao remover; cargo novo vale na hora (`requireAuth` lê do banco).
+- [x] STAFF não vê equipe, relatórios nem faturamento (no frontend; a API barra equipe).
+- [ ] Rotas de financeiro, quando portadas, com `requireManager`.
+- [ ] O que o STAFF vê na agenda: só a própria ou a de todos (hoje: a de todos).
+- [ ] Convite por email (hoje é por link), quando houver um serviço de envio.
+- [ ] Uma pessoa em mais de uma barbearia (hoje uma conta = uma barbearia).
+- [ ] Reativar um membro removido (hoje precisa de um email novo).
 
 ## Portar do Python
 

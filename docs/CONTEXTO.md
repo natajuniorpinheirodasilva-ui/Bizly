@@ -9,7 +9,8 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: equipe e permissões** (convidar profissionais). Agenda, serviços, clientes, planos e idiomas estão prontos.
+**Próximo: financeiro** (entradas, despesas, lucro do dia e do mês, painel inicial e gráficos).
+Equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
@@ -18,8 +19,8 @@ com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
 
 1. ~~Serviços~~
 2. ~~Agenda~~ (falta só mostrar o histórico do cliente na tela de clientes; a API já tem `?customer_id=`)
-3. **Equipe e permissões:** convidar profissionais, cada um com login; esconder o financeiro de quem não é dono/admin.
-4. Financeiro: entradas, despesas, lucro do dia e do mês; painel inicial; gráficos por mês.
+3. ~~Equipe e permissões~~ (convite por link; STAFF não vê equipe, relatórios nem faturamento)
+4. **Financeiro:** entradas, despesas, lucro do dia e do mês; painel inicial; gráficos por mês. Rotas só dono/admin.
 5. Comissão por profissional.
 6. PDFs de clientes e agendamentos.
 7. Link de agendamento para o cliente final (plano de R$ 150).
@@ -78,8 +79,11 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Services:** serviço já usado em agendamento é **desativado** (`is_active = false`), não apagado.
   Duração de 5 a **480** minutos. Preço guardado em **centavos** (`price_cents`), convertido na entrada e na saída da API.
 - **Permissões:** OWNER e ADMIN criam/editam serviços, configurações e financeiro; STAFF recebe 403.
-  Rota restrita usa `requireManager`, que lê o cargo **do banco** (não do token), então rebaixar ou remover alguém vale na hora.
-  Ordem dos middlewares: `requireAuth(requireManager(requireWriteAccess(handler)))`.
+  `requireAuth` confere **no banco**, a cada requisição, se a pessoa ainda é membro e lê o cargo atual (o token vale 7 dias
+  e não serve para isso). `requireManager` só checa o cargo carregado. Ordem: `requireAuth(requireManager(requireWriteAccess(handler)))`.
+- **Equipe:** remover alguém = `memberships.removed_at` (não apaga, para o histórico e a comissão). Consultas de membros
+  ativos sempre com `removed_at IS NULL`. Uma conta pertence a uma barbearia só. Convite por link, token guardado como hash.
+- **STAFF no frontend:** `useSession().isManager` esconde telas e valores; a regra de verdade é sempre da API.
 - **Dinheiro sempre em centavos inteiros**, nunca `float`.
 
 ## Estado do código
@@ -96,6 +100,7 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET/POST /api/v1/services`, `PUT/DELETE /api/v1/services/{id}` | feito (`?include_inactive=true` lista os desativados) |
 | `GET/POST /api/v1/appointments`, `PUT/DELETE /{id}`, `PATCH /{id}/status` | feito (profissional, fuso, conflito no banco) |
 | `GET /api/v1/members`, `GET /api/v1/settings/company`, `GET/PUT /api/v1/settings/hours` | feito |
+| `GET /api/v1/team`, convites e membros (`/team/...`), `GET/POST /api/v1/invitations/{token}` (públicas) | feito |
 | `PUT /settings/company`, conta e senha, expenses/incomes, dashboard, analytics, PDFs | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:

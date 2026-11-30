@@ -5,6 +5,66 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 30/11/2026 — Equipe e permissões
+
+Commits `99ccca4` (API) e `89e1407` (frontend).
+
+**O que:** o dono (ou um administrador) convida profissionais por um **link**, que manda pelo WhatsApp ou copia.
+Quem recebe cria nome e senha e já entra na barbearia. Na página "Equipe" dá para mudar o cargo (Administrador ou
+Profissional), remover alguém e revogar convites. O barbeiro (STAFF) não vê a equipe, os relatórios nem os valores
+de faturamento. O limite de profissionais do plano passa a valer.
+
+**Como:**
+- **Correção de segurança** (`middleware.go`): o `requireAuth` agora confere no banco, a cada requisição, se a pessoa
+  ainda é membro da empresa e lê o cargo atual. Antes, alguém removido continuava acessando por até 7 dias (validade
+  do token), e uma troca de cargo só valia no próximo login. `requireManager` passou a só checar o cargo já carregado.
+  Login de quem foi removido de tudo responde 403 `auth.no_company`.
+- **Remover = desativar** (`00005_membership_removed_at.sql`): `memberships.removed_at`. Apagar a linha limparia o
+  profissional dos agendamentos antigos (a FK é `ON DELETE SET NULL`) e perderia o histórico e a futura comissão.
+  As cinco consultas de membros passaram a filtrar `removed_at IS NULL`.
+- **API** (`internal/httpapi/team.go`):
+  - `GET /team` (membros, convites pendentes, `max_staff` do plano), `POST /team/invitations`,
+    `DELETE /team/invitations/{id}`, `PATCH /team/members/{id}` (cargo), `DELETE /team/members/{id}` — só OWNER/ADMIN.
+  - Públicas: `GET /invitations/{token}` (nome da barbearia, email, cargo) e `POST /invitations/{token}/accept`
+    (cria a conta, entra na empresa e devolve o token de login).
+  - Token do convite: 32 bytes aleatórios; o banco guarda só o SHA-256 (um vazamento do banco não dá links válidos).
+    Vale 7 dias e uma vez; o aceite usa `SELECT ... FOR UPDATE` para dois cliques não usarem o mesmo convite.
+  - Regras: ninguém altera a si mesmo nem o dono; convite novo para o mesmo email substitui o anterior; convite
+    pendente ocupa uma vaga do plano; o limite é conferido de novo no aceite (o plano pode ter mudado).
+- **Frontend:**
+  - `Session.tsx`: contexto com o usuário logado e `isManager`, carregado uma vez no layout do painel.
+  - Menu: novo item "Equipe" (só dono/admin); "Relatórios" também passou a ser só dono/admin; "Agenda" subiu para
+    logo depois de "Visão geral".
+  - Página `/dashboard/team`: membros com cargo editável, remover com confirmação, convites pendentes com revogar,
+    contador de vagas do plano, modal de convite que mostra o link com "Copiar" e "Enviar pelo WhatsApp"
+    (`wa.me` com a mensagem pronta).
+  - Página pública `/invite/[token]`: mostra a barbearia e o cargo, pede nome e senha, entra direto no painel.
+  - STAFF não vê o card de faturamento no painel inicial nem os valores no resumo da agenda (só a contagem).
+
+**Decisões tomadas sem confirmação (revisar):**
+- Convite por link (sem envio de email, que exigiria contratar um serviço). Dá para trocar por email depois.
+- Uma conta pertence a uma barbearia só: convidar um email que já tem conta no Bizly é recusado (`team.email_in_use`).
+- Administrador também pode convidar, mudar cargos e remover (menos o dono). Só o dono não pode ser alterado.
+- Os agendamentos futuros de quem é removido ficam como estão; o dono reatribui se quiser.
+- Esconder telas do STAFF é só visual: a regra de verdade é da API (as rotas de financeiro, quando portadas,
+  precisam usar `requireManager`).
+
+**Verificação:**
+- Testes novos: `TestInviteToken` (tamanho, hash diferente do token, tokens únicos) e `TestIsManager`.
+- `go vet`, `go test ./...`, `tsc`, `eslint`; 360 chaves iguais nos dois idiomas e 62 códigos de erro traduzidos.
+- Ponta a ponta numa segunda instância, 28 cenários: equipe inicial; convidar (201, email normalizado); cargo e email
+  inválidos; convidar quem já é da equipe e o dono de outra barbearia (409); ver convite público; token falso (404);
+  senha curta; aceitar (201, já logado); reusar o link (404); STAFF barrado na equipe (403) mas vendo os profissionais e
+  agendando; promover a ADMIN e o **mesmo token** passar a ter acesso; ADMIN tentando mudar o dono e o dono a si mesmo
+  (400); outra empresa tentando remover (404); remover (204), e o token do removido virar 401 na hora; login do
+  removido (403); agendamento antigo mantendo o nome; plano Solo bloqueando convite (403 com `max`); revogar convite e
+  o link deixar de funcionar.
+- Com a API e o `next dev` rodando: página Equipe (pt-BR), página do convite (pt-BR e en), aceite com CORS liberado,
+  barbeiro com `/me` = STAFF, barrado na equipe e com a agenda abrindo.
+- Dados de teste ficaram no banco de desenvolvimento: um barbeiro "Barbeiro Teste" na empresa da conta demo.
+
+---
+
 ## 30/11/2026 — Agenda
 
 Commits `eabe0ce` (API) e `b587e09` (frontend).
