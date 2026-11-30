@@ -27,6 +27,8 @@ var (
 	errPasswordTooLong    = apiError{"auth.password_too_long", "Please, insert a shorter password"}
 	errSignupNameRequired = apiError{"auth.name_required", "Name and company name are required"}
 	errSignupNameTooLong  = apiError{"auth.name_too_long", "Name and company name must be at most 120 characters"}
+	errAccessRevoked      = apiError{"auth.access_revoked", "You no longer have access to this business"}
+	errNoCompany          = apiError{"auth.no_company", "Your account is not part of any business anymore"}
 	errUserNotFound       = apiError{"auth.user_not_found", "User not found"}
 
 	errClientNotFound        = apiError{"client.not_found", "Client not found"}
@@ -64,6 +66,18 @@ var (
 	errHoursDuplicateDay = apiError{"hours.duplicate_day", "Each day can only appear once"}
 	errHoursInvalidTime  = apiError{"hours.invalid_time", "Time must be in HH:MM format"}
 	errHoursOpenAfter    = apiError{"hours.open_after_close", "Opening time must be before closing time"}
+
+	errTeamInvalidRole        = apiError{"team.invalid_role", "Role must be ADMIN or STAFF"}
+	errTeamAlreadyMember      = apiError{"team.already_member", "This person is already part of your team"}
+	errTeamEmailInUse         = apiError{"team.email_in_use", "This email already has a Bizly account. Invite another email"}
+	errTeamPlanLimit          = apiError{"team.plan_limit", "Your plan allows up to {max} professionals"}
+	errTeamCannotChangeOwner  = apiError{"team.cannot_change_owner", "The owner can't be changed or removed"}
+	errTeamCannotChangeSelf   = apiError{"team.cannot_change_self", "You can't change or remove yourself"}
+	errTeamMemberNotFound     = apiError{"team.member_not_found", "Team member not found"}
+	errTeamInviteNotFound     = apiError{"team.invitation_not_found", "Invitation not found"}
+	errTeamInviteInvalid      = apiError{"team.invitation_invalid", "This invitation link is invalid, expired or was already used"}
+	errTeamInviteNameRequired = apiError{"team.name_required", "Name is required"}
+	errTeamInviteNameTooLong  = apiError{"team.name_too_long", "Name must have at most 120 characters"}
 
 	errCompanyNotFound = apiError{"company.not_found", "Company not found"}
 

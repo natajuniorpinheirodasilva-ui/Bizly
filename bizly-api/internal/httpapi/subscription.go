@@ -74,7 +74,7 @@ func (s *Server) loadSubscription(ctx context.Context, companyID string) (subscr
 	var sub subscriptionResponse
 	err := s.db.QueryRow(ctx, `
 		SELECT s.plan_id, p.name, p.max_staff, p.features, s.status, s.trial_ends_at, s.current_period_end,
-		       (SELECT count(*) FROM memberships m WHERE m.company_id = s.company_id)
+		       (SELECT count(*) FROM memberships m WHERE m.company_id = s.company_id AND m.removed_at IS NULL)
 		FROM subscriptions s
 		JOIN plans p ON p.id = s.plan_id
 		WHERE s.company_id = $1`, companyID,

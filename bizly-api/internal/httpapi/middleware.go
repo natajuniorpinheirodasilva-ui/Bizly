@@ -77,14 +77,31 @@ func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
+		// The token lives 7 days, so it can't be trusted for membership: someone removed from the
+		// team must lose access now, and a role change must apply now. Read both from the database.
+		var role string
+		err = s.db.QueryRow(r.Context(),
+			"SELECT role FROM memberships WHERE company_id = $1 AND user_id = $2 AND removed_at IS NULL",
+			claims.CompanyID, claims.Subject).Scan(&role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusUnauthorized, errAccessRevoked)
+			return
+		}
+		if err != nil {
+			s.logger.Error("check membership", "err", err)
+			writeError(w, http.StatusInternalServerError, errInternal)
+			return
+		}
+		claims.Role = role
+
 		ctx := context.WithValue(r.Context(), claimsKey, claims)
 
 		next(w, r.WithContext(ctx))
 	}
 }
 
-// requireManager lets only OWNER and ADMIN through. The role is read from the database,
-// not from the token, so a demoted or removed member loses access right away.
+// requireManager lets only OWNER and ADMIN through. Must run after requireAuth, which loads
+// the current role from the database (a demoted member loses access right away).
 func (s *Server) requireManager(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims := claimsFrom(r)
@@ -92,28 +109,15 @@ func (s *Server) requireManager(next http.HandlerFunc) http.HandlerFunc {
 			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
-
-		var role string
-		err := s.db.QueryRow(r.Context(),
-			"SELECT role FROM memberships WHERE company_id = $1 AND user_id = $2",
-			claims.CompanyID, claims.Subject).Scan(&role)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if !isManager(claims.Role) {
 			writeError(w, http.StatusForbidden, errForbidden)
 			return
 		}
-		if err != nil {
-			s.logger.Error("check role", "err", err)
-			writeError(w, http.StatusInternalServerError, errInternal)
-			return
-		}
-		if role != "OWNER" && role != "ADMIN" {
-			writeError(w, http.StatusForbidden, errForbidden)
-			return
-		}
-
 		next(w, r)
 	}
 }
+
+func isManager(role string) bool { return role == "OWNER" || role == "ADMIN" }
 
 func claimsFrom(r *http.Request) *auth.Claims {
 	claims, _ := r.Context().Value(claimsKey).(*auth.Claims)

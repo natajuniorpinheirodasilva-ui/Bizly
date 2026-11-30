@@ -171,7 +171,7 @@ func (s *Server) handleListMembers(w http.ResponseWriter, r *http.Request) {
 		SELECT u.id, u.name, m.role
 		FROM memberships m
 		JOIN users u ON u.id = m.user_id
-		WHERE m.company_id = $1
+		WHERE m.company_id = $1 AND m.removed_at IS NULL
 		ORDER BY (m.role = 'OWNER') DESC, u.name, u.id`, claims.CompanyID)
 	if err != nil {
 		s.logger.Error("list members", "err", err)

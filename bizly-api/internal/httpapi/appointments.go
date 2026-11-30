@@ -459,7 +459,7 @@ func generalServiceName(locale string) string {
 
 func checkStaff(ctx context.Context, tx pgx.Tx, companyID, staffID string) error {
 	var ok bool
-	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM memberships WHERE company_id = $1 AND user_id = $2)", companyID, staffID).Scan(&ok)
+	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM memberships WHERE company_id = $1 AND user_id = $2 AND removed_at IS NULL)", companyID, staffID).Scan(&ok)
 	if isNotFound(err) || (err == nil && !ok) {
 		return newHTTPError(http.StatusBadRequest, errStaffNotFound)
 	}

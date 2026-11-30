@@ -50,6 +50,18 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/appointments/{id}", s.requireAuth(s.requireWriteAccess(s.handleDeleteAppointment)))
 
 	mux.HandleFunc("GET /api/v1/members", s.requireAuth(s.handleListMembers))
+
+	// team management: owner and admins only
+	mux.HandleFunc("GET /api/v1/team", s.requireAuth(s.requireManager(s.handleGetTeam)))
+	mux.HandleFunc("POST /api/v1/team/invitations", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleCreateInvitation))))
+	mux.HandleFunc("DELETE /api/v1/team/invitations/{id}", s.requireAuth(s.requireManager(s.handleDeleteInvitation)))
+	mux.HandleFunc("PATCH /api/v1/team/members/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleUpdateMemberRole))))
+	// removing someone must work even with an inactive subscription (it frees a seat)
+	mux.HandleFunc("DELETE /api/v1/team/members/{id}", s.requireAuth(s.requireManager(s.handleRemoveMember)))
+
+	// public: whoever has the invitation link
+	mux.HandleFunc("GET /api/v1/invitations/{token}", s.handleGetInvitation)
+	mux.HandleFunc("POST /api/v1/invitations/{token}/accept", s.handleAcceptInvitation)
 	mux.HandleFunc("GET /api/v1/settings/company", s.requireAuth(s.handleGetCompany))
 	mux.HandleFunc("GET /api/v1/settings/hours", s.requireAuth(s.handleGetHours))
 	mux.HandleFunc("PUT /api/v1/settings/hours", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handlePutHours))))

@@ -56,7 +56,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// role and company come from the token; name and locale can change, so read them fresh
+	// role is fresh (requireAuth reads it from memberships); name and locale are read here
 	user := userResponse{ID: claims.Subject, Role: claims.Role, CompanyID: claims.CompanyID}
 	err := s.db.QueryRow(r.Context(), "SELECT name, email, locale FROM users WHERE id = $1", claims.Subject).
 		Scan(&user.Name, &user.Email, &user.Locale)
@@ -246,7 +246,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var companyID, role string
-	err = s.db.QueryRow(ctx, "SELECT company_id, role FROM memberships WHERE user_id = $1 ORDER BY created_at LIMIT 1", userID).Scan(&companyID, &role)
+	err = s.db.QueryRow(ctx, "SELECT company_id, role FROM memberships WHERE user_id = $1 AND removed_at IS NULL ORDER BY created_at LIMIT 1", userID).Scan(&companyID, &role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// right password, but the user was removed from their business
+		writeError(w, http.StatusForbidden, errNoCompany)
+		return
+	}
 	if err != nil {
 		s.logger.Error("login: select company and role", "err", err)
 		writeError(w, http.StatusInternalServerError, errInternal)
