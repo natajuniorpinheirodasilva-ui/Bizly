@@ -9,11 +9,26 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: services** (`/services`). Paginação/busca de clientes, estrutura dos planos e idiomas estão prontos.
+**Próximo: agenda** (`/appointments`). Serviços, paginação/busca de clientes, planos e idiomas estão prontos.
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
-Ordem geral combinada: ~~paginação~~ → ~~planos (banco)~~ → ~~idiomas~~ → **services** → appointments → resto do Python.
+**Foco (30/11/2026), depois da conversa com um barbeiro:** ele pagaria **R$ 80/mês** pela lista principal e **até R$ 150**
+com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
+
+1. ~~Serviços~~
+2. **Agenda:** horário, cliente, serviço e profissional; status (agendado, confirmado, concluído, cancelado, faltou);
+   conflito de horário **por profissional**; histórico de atendimentos do cliente.
+3. Equipe e permissões: convidar profissionais, cada um com login; esconder o financeiro de quem não é dono/admin.
+4. Financeiro: entradas, despesas, lucro do dia e do mês; painel inicial; gráficos por mês.
+5. Comissão por profissional.
+6. PDFs de clientes e agendamentos.
+7. Link de agendamento para o cliente final (plano de R$ 150).
+8. Lembrete no WhatsApp, pela API oficial da Meta, com cota de mensagens (plano de R$ 150).
+9. Pagamento (Stripe/Asaas).
+
+Em aberto: estrutura final dos planos (por recurso, R$ 80 vs R$ 150, e/ou por número de profissionais) depende de
+saber quantos profissionais tem a barbearia entrevistada e de conversar com mais 3 ou 4 barbeiros.
 O que falta nos planos (preços, página de planos, pagamento) está no TODO.
 
 Paginação (referência para as próximas listas): offset com `?page=&limit=&q=`, `limit` padrão 20 e máximo 100,
@@ -25,7 +40,7 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Nicho:** barbearias e salões com 1 a 10 profissionais (às vezes só o dono).
   Outros nichos (estética, pet, fretes) depois. Restaurante não: reserva por mesa é outro produto.
   O modelo de dados fica genérico: agendamento = tarefa com cliente, serviço, profissional e horário.
-- **Quem usa:** dono e equipe. Página de agendamento para o cliente final fica para depois do MVP.
+- **Quem usa:** dono e equipe. A página de agendamento para o cliente final entrou no escopo (plano de R$ 150), depois da agenda.
 - **Escala:** precisa aguentar uma empresa com 100 profissionais e milhares de agendamentos por mês,
   com bons hábitos (paginação, índices, sem consulta por item, limites por plano), não com arquitetura especial.
 - **Diferencial (hipótese):** custo de operação baixo (Go) + financeiro junto da agenda,
@@ -64,6 +79,8 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Services:** serviço já usado em agendamento é **desativado** (`is_active = false`), não apagado.
   Duração de 5 a **480** minutos. Preço guardado em **centavos** (`price_cents`), convertido na entrada e na saída da API.
 - **Permissões:** OWNER e ADMIN criam/editam serviços, configurações e financeiro; STAFF recebe 403.
+  Rota restrita usa `requireManager`, que lê o cargo **do banco** (não do token), então rebaixar ou remover alguém vale na hora.
+  Ordem dos middlewares: `requireAuth(requireManager(requireWriteAccess(handler)))`.
 - **Dinheiro sempre em centavos inteiros**, nunca `float`.
 
 ## Estado do código
@@ -77,7 +94,8 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me` (idioma) | feito |
 | `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
 | `GET /api/v1/plans` (público), `GET /api/v1/subscription` | feito |
-| services, appointments, settings, expenses/incomes, dashboard, analytics | a portar |
+| `GET/POST /api/v1/services`, `PUT/DELETE /api/v1/services/{id}` | feito (`?include_inactive=true` lista os desativados) |
+| appointments, settings, expenses/incomes, dashboard, analytics | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:
 `git show python-backend-final:bizly-backend/app/api/appointments.py`
@@ -88,7 +106,9 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Nunca guardar estado de requisição em variável global (race condition entre goroutines).
 - Entrada: struct `xxxInput` com métodos `normalize()` e `validate() error`; o update embute a struct de entrada.
 - Erros do Postgres: `22P02` (UUID/enum inválido) → 404 ou 400; `23505` (único) → 400; `23503` (FK) → regra de negócio.
-  `pgx.ErrNoRows` → 404. Tratar específicos **antes** do 500 genérico.
+  `pgx.ErrNoRows` → 404. Tratar específicos **antes** do 500 genérico. `isNotFound(err)` cobre `ErrNoRows` e `22P02`.
+- Tabela com nomes diferentes do JSON (ex.: `duration_min`, `price_cents`): uma struct `xxxRow` com tags `db`
+  e um método `response()` que converte (ex.: `centsToAmount`). Ver `services.go`.
 - Respostas: `writeJSON` / `writeError(w, status, errXxx)`; o erro é um `apiError` declarado em `errors.go`
   (formato `{"code", "detail"}`). Erro novo = variável nova em `errors.go` + tradução nos dois `messages/*.json`.
   `validate()` devolve `apiError`, e o handler usa `asAPIError(err)`. Criar = 201, apagar = 204 sem corpo.

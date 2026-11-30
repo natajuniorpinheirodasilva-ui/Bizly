@@ -5,6 +5,54 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 30/11/2026 — Serviços
+
+Commits `cc04283` (API) e `e752c3b` (frontend).
+
+**Contexto:** um barbeiro disse que pagaria R$ 80/mês pela lista principal de recursos e até R$ 150 com WhatsApp e
+link de agendamento. A ordem de trabalho foi refeita em cima disso (ver "Onde paramos" no CONTEXTO); serviços é o 1º passo.
+
+**O que:** cadastro de serviços (nome, descrição, duração, preço) funcionando na API Go, com a aba de configurações traduzida.
+Serviço que já tem agendamento não é apagado: é desativado, some das opções de novos agendamentos e pode ser reativado.
+
+**Como:**
+- **API** (`internal/httpapi/services.go`):
+  - `GET /api/v1/services` (todos os cargos; só ativos, ou todos com `?include_inactive=true`; máximo 500),
+    `POST`, `PUT /{id}` e `DELETE /{id}` (só OWNER/ADMIN, com assinatura ativa).
+  - `serviceInput` com `normalize()`/`validate()`: nome 1–120, descrição até 500, duração 5–480, preço 0–1.000.000.
+    `is_active` opcional no `PUT` (`COALESCE`, `nil` mantém o valor).
+  - Dinheiro: entra em reais (`49.9`), grava em centavos com `amountToCents` (`math.Round`), sai com `centsToAmount`.
+    `serviceRow` (colunas `duration_min`, `price_cents`) e `response()` separam o formato do banco do JSON.
+  - `DELETE`: dentro da transação, se existe agendamento com o serviço, faz `UPDATE ... is_active = false` e responde 200
+    com o serviço; senão apaga e responde 204. Id inexistente, de outra empresa ou malformado = 404 (`isNotFound`).
+- **Permissão por cargo** (`middleware.go`): `requireManager` lê o cargo em `memberships` a cada requisição (não confia no
+  token, que vale 7 dias). STAFF recebe 403 `forbidden`.
+- Erros novos: `forbidden` e `service.*` (6), traduzidos nos dois idiomas.
+- **Frontend:** serviços ganharam **página própria** (`/dashboard/services`, item "Serviços" com ícone de tesoura no menu,
+  logo abaixo de "Clientes"), a pedido do usuário: dentro das configurações ficava escondido, e serviço é algo que o
+  barbeiro mexe com frequência. A aba saiu das configurações (o arquivo foi movido com `git mv`), e o link
+  "Add services" do formulário da agenda aponta para a página nova. A página é traduzida, mostra o preço no formato do
+  idioma (`Intl.NumberFormat(locale)`), selo "Inativo", botão "Reativar", aviso quando a exclusão vira desativação,
+  e tem `maxLength` nos campos. O topo das configurações (título e abas) também foi traduzido; as outras abas, não.
+  A agenda continua pedindo `GET /services` sem parâmetro, então só recebe serviços ativos.
+
+**Decisões tomadas sem confirmação (revisar):** listar só ativos por padrão (protege a agenda de oferecer serviço
+desativado); excluir sem uso apaga de verdade, com uso desativa (mesma rota, resposta diferente).
+
+**Verificação:**
+- Testes novos: `TestServiceInputValidate` (12 casos, limites incluídos) e `TestAmountToCents` (inclusive `0.1+0.2`).
+- `go vet`, `go test ./internal/...`, `tsc` e `eslint` nos arquivos alterados; script confirmou 172 chaves iguais em
+  `en.json`/`pt-BR.json` e os 28 códigos de erro traduzidos.
+- Ponta a ponta numa **segunda instância** da API (porta 8091, banco separado em `tmp/`), para não derrubar a do usuário:
+  17 cenários — criar (201, `49.9`), duração 481 e preço negativo (400 com código), editar, empresa B sem acesso ao
+  serviço da A (404) e lista vazia para B, funcionário STAFF lista (200) mas não cria nem exclui (403), excluir sem uso (204),
+  excluir com agendamento (200, `is_active: false`), lista padrão sem ele e `include_inactive` com ele, reativar,
+  id malformado (404), sem token (401).
+- Página nova pedida ao `next dev` do usuário: `/dashboard/services` responde 200 com os textos em pt-BR e o link no menu;
+  configurações com três abas.
+
+---
+
 ## 30/11/2026 — Idiomas (inglês e pt-BR)
 
 Commits `6432b5f` (API) e `63aa89b` (frontend).

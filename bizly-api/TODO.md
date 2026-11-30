@@ -57,14 +57,22 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Services
 
-- Decisões: serviço já usado em agendamentos é **desativado** (`is_active = false`), não apagado.
-  Duração máxima de **480** minutos.
+- [x] CRUD na API e página própria no frontend (`/dashboard/services`, traduzida). Serviço usado em agendamentos é **desativado**, não apagado,
+  e pode ser reativado. Duração de 5 a **480** minutos. Só OWNER/ADMIN alteram.
+- [ ] A página busca a moeda em `/settings/company`, que ainda não existe; até lá mostra os preços em BRL.
+- [ ] O banco aceita duração até 720 (`CHECK` da `00001`); a API limita a 480. Alinhar numa migration se a regra mudar.
+
+## Equipe
+
+- [ ] Convidar profissionais (cargos ADMIN e STAFF), listar, mudar cargo, remover.
+- [ ] Aplicar o `max_staff` do plano ao convidar.
+- [ ] O que o STAFF vê: decidir se só a própria agenda ou a de todos; financeiro escondido.
 
 ## Portar do Python
 
 Referência: `git show python-backend-final:bizly-backend/app/api/<arquivo>.py`
 
-- [ ] Services (`/services`)
+- [x] Services (`/services`)
 - [ ] Appointments (`/appointments`), inclusive o PDF
 - [ ] Settings (`/settings/company`, `/settings/hours`, `/settings/account`, `/settings/account/password`)
 - [ ] Expenses e incomes (`/expenses`, `/incomes`)
