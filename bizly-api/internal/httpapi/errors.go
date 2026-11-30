@@ -43,6 +43,30 @@ var (
 	errServiceInvalidDuration    = apiError{"service.invalid_duration", "Duration must be between 5 and 480 minutes"}
 	errServiceInvalidPrice       = apiError{"service.invalid_price", "Price must be between 0 and 1,000,000"}
 
+	errAppointmentNotFound          = apiError{"appointment.not_found", "Appointment not found"}
+	errAppointmentClientRequired    = apiError{"appointment.client_required", "Choose a client or type a name"}
+	errAppointmentClientNameTooLong = apiError{"appointment.client_name_too_long", "Client name must have at most 120 characters"}
+	errAppointmentInvalidDateTime   = apiError{"appointment.invalid_datetime", "Invalid date or time. Use YYYY-MM-DD and HH:MM"}
+	errAppointmentInvalidDuration   = apiError{"appointment.invalid_duration", "Duration must be between 5 and 720 minutes"}
+	errAppointmentInvalidPrice      = apiError{"appointment.invalid_price", "Price must be between 0 and 1,000,000"}
+	errAppointmentInvalidStatus     = apiError{"appointment.invalid_status", "Invalid status"}
+	errAppointmentNotesTooLong      = apiError{"appointment.notes_too_long", "Notes must have at most 1000 characters"}
+	errAppointmentServiceInactive   = apiError{"appointment.service_inactive", "This service is deactivated"}
+	errAppointmentConflict          = apiError{"appointment.conflict", "This time overlaps with another appointment of this professional"}
+	errAppointmentSlotTaken         = apiError{"appointment.slot_taken", "This time was just booked by someone else. Pick another time"}
+	errAppointmentClosedDay         = apiError{"appointment.closed_day", "Your business is closed on this day"}
+	errAppointmentOutsideHours      = apiError{"appointment.outside_hours", "Outside business hours"}
+	errAppointmentInvalidRange      = apiError{"appointment.invalid_range", "Invalid period. Use start and end as YYYY-MM-DD, with end after start"}
+	errAppointmentRangeTooLong      = apiError{"appointment.range_too_long", "The period can't be longer than 93 days"}
+	errStaffNotFound                = apiError{"staff.not_found", "Professional not found in this business"}
+
+	errHoursInvalidDay   = apiError{"hours.invalid_day", "Day of week must be between 0 (Sunday) and 6 (Saturday)"}
+	errHoursDuplicateDay = apiError{"hours.duplicate_day", "Each day can only appear once"}
+	errHoursInvalidTime  = apiError{"hours.invalid_time", "Time must be in HH:MM format"}
+	errHoursOpenAfter    = apiError{"hours.open_after_close", "Opening time must be before closing time"}
+
+	errCompanyNotFound = apiError{"company.not_found", "Company not found"}
+
 	errSubscriptionInactive = apiError{"subscription.inactive", "Your subscription is inactive. Choose a plan to keep making changes."}
 	errSubscriptionNotFound = apiError{"subscription.not_found", "Subscription not found"}
 )

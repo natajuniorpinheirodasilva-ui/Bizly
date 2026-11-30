@@ -41,6 +41,18 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/services", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleCreateService))))
 	mux.HandleFunc("PUT /api/v1/services/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleUpdateService))))
 	mux.HandleFunc("DELETE /api/v1/services/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleDeleteService))))
+
+	// the whole team uses the schedule
+	mux.HandleFunc("GET /api/v1/appointments", s.requireAuth(s.handleListAppointments))
+	mux.HandleFunc("POST /api/v1/appointments", s.requireAuth(s.requireWriteAccess(s.handleCreateAppointment)))
+	mux.HandleFunc("PUT /api/v1/appointments/{id}", s.requireAuth(s.requireWriteAccess(s.handleUpdateAppointment)))
+	mux.HandleFunc("PATCH /api/v1/appointments/{id}/status", s.requireAuth(s.requireWriteAccess(s.handleUpdateAppointmentStatus)))
+	mux.HandleFunc("DELETE /api/v1/appointments/{id}", s.requireAuth(s.requireWriteAccess(s.handleDeleteAppointment)))
+
+	mux.HandleFunc("GET /api/v1/members", s.requireAuth(s.handleListMembers))
+	mux.HandleFunc("GET /api/v1/settings/company", s.requireAuth(s.handleGetCompany))
+	mux.HandleFunc("GET /api/v1/settings/hours", s.requireAuth(s.handleGetHours))
+	mux.HandleFunc("PUT /api/v1/settings/hours", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handlePutHours))))
 	return s.logRequests(cors(mux))
 }
 

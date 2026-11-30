@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // company time zones work even where the OS has no tz database (Windows, scratch images)
 
 	"bizly-api/internal/config"
 	"bizly-api/internal/database"
