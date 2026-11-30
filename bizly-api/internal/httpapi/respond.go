@@ -13,8 +13,8 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-func writeError(w http.ResponseWriter, status int, detail string) {
-	writeJSON(w, status, map[string]string{"detail": detail})
+func writeError(w http.ResponseWriter, status int, e apiError) {
+	writeJSON(w, status, map[string]string{"code": e.Code, "detail": e.Detail})
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {

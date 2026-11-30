@@ -94,18 +94,18 @@ func (s *Server) loadSubscription(ctx context.Context, companyID string) (subscr
 func (s *Server) handleGetSubscription(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 		return
 	}
 
 	sub, err := s.loadSubscription(r.Context(), claims.CompanyID)
 	if errors.Is(err, errNoSubscription) {
-		writeError(w, http.StatusNotFound, "Subscription not found")
+		writeError(w, http.StatusNotFound, errSubscriptionNotFound)
 		return
 	}
 	if err != nil {
 		s.logger.Error("subscription: load", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -119,7 +119,7 @@ func (s *Server) handleListPlans(w http.ResponseWriter, r *http.Request) {
 		currency = "USD"
 	}
 	if currency != "BRL" && currency != "USD" && currency != "EUR" && currency != "GBP" {
-		writeError(w, http.StatusBadRequest, "Invalid currency")
+		writeError(w, http.StatusBadRequest, errInvalidCurrency)
 		return
 	}
 
@@ -132,7 +132,7 @@ func (s *Server) handleListPlans(w http.ResponseWriter, r *http.Request) {
 		ORDER BY p.sort_order`, currency)
 	if err != nil {
 		s.logger.Error("plans: list", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -155,7 +155,7 @@ func (s *Server) handleListPlans(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.logger.Error("plans: scan", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -168,18 +168,18 @@ func (s *Server) requireWriteAccess(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims := claimsFrom(r)
 		if claims == nil {
-			writeError(w, http.StatusUnauthorized, "Not authenticated")
+			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
 
 		sub, err := s.loadSubscription(r.Context(), claims.CompanyID)
 		if err != nil && !errors.Is(err, errNoSubscription) {
 			s.logger.Error("subscription: check access", "err", err)
-			writeError(w, http.StatusInternalServerError, "Internal server error")
+			writeError(w, http.StatusInternalServerError, errInternal)
 			return
 		}
 		if errors.Is(err, errNoSubscription) || sub.Access != accessFull {
-			writeError(w, http.StatusPaymentRequired, "Your subscription is inactive. Choose a plan to keep making changes.")
+			writeError(w, http.StatusPaymentRequired, errSubscriptionInactive)
 			return
 		}
 

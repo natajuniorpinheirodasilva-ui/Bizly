@@ -64,13 +64,13 @@ func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 		authorization := r.Header.Get("Authorization")
 		token, found := strings.CutPrefix(authorization, "Bearer ")
 		if !found || token == "" {
-			writeError(w, http.StatusUnauthorized, "Not authenticated")
+			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
 
 		claims, err := auth.ParseToken(token, s.jwtSecret)
 		if err != nil {
-			writeError(w, http.StatusUnauthorized, "Not authenticated")
+			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
 

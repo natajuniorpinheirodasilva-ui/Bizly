@@ -27,19 +27,19 @@ func (in *clientInput) normalize() {
 
 func (in clientInput) validate() error {
 	if in.Name == "" {
-		return errors.New("Name cannot be empty")
+		return errClientNameRequired
 	}
 
 	if utf8.RuneCountInString(in.Name) > 120 {
-		return errors.New("Please, insert a shorter name")
+		return errClientNameTooLong
 	}
 
 	if in.Email != "" && !validEmail(in.Email) {
-		return errors.New("Invalid email")
+		return errInvalidEmail
 	}
 
 	if in.Email == "" && in.Phone == "" {
-		return errors.New("Please, provide at least one contact method")
+		return errClientContactRequired
 	}
 
 	return nil
@@ -72,7 +72,7 @@ func (s *Server) handleDeleteClient(w http.ResponseWriter, r *http.Request) {
 
 	claims := claimsFrom(r)
 	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 		return
 	}
 
@@ -95,19 +95,19 @@ func (s *Server) handleDeleteClient(w http.ResponseWriter, r *http.Request) {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		if pgErr.Code == "22P02" {
-			writeError(w, http.StatusNotFound, "Client not found")
+			writeError(w, http.StatusNotFound, errClientNotFound)
 			return
 		}
 	}
 
 	if err != nil {
 		s.logger.Error("client: delete client", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
 	if affected == 0 {
-		writeError(w, http.StatusNotFound, "Client not found")
+		writeError(w, http.StatusNotFound, errClientNotFound)
 		return
 	}
 
@@ -117,7 +117,7 @@ func (s *Server) handleDeleteClient(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 		return
 	}
 
@@ -126,18 +126,18 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	var req updateClient
 
 	if err := decodeJSON(w, r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid body request")
+		writeError(w, http.StatusBadRequest, errInvalidBody)
 		return
 	}
 
 	req.normalize()
 	if err := req.validate(); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+		writeError(w, http.StatusBadRequest, asAPIError(err))
 		return
 	}
 
 	if req.Status != "ACTIVE" && req.Status != "INACTIVE" {
-		writeError(w, http.StatusBadRequest, "Invalid status")
+		writeError(w, http.StatusBadRequest, errClientInvalidStatus)
 		return
 	}
 
@@ -159,7 +159,7 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	})
 
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "Client not found")
+		writeError(w, http.StatusNotFound, errClientNotFound)
 		return
 	}
 
@@ -167,18 +167,18 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
 		case "22P02":
-			writeError(w, http.StatusNotFound, "Client not found")
+			writeError(w, http.StatusNotFound, errClientNotFound)
 			return
 
 		case "23505":
-			writeError(w, http.StatusBadRequest, "A client with this email already exists")
+			writeError(w, http.StatusBadRequest, errClientEmailTaken)
 			return
 		}
 	}
 
 	if err != nil {
 		s.logger.Error("client: update client", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -188,20 +188,20 @@ func (s *Server) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 		return
 	}
 
 	var req clientInput
 
 	if err := decodeJSON(w, r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid body request")
+		writeError(w, http.StatusBadRequest, errInvalidBody)
 		return
 	}
 
 	req.normalize()
 	if err := req.validate(); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+		writeError(w, http.StatusBadRequest, asAPIError(err))
 		return
 	}
 
@@ -223,12 +223,12 @@ func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-		writeError(w, http.StatusBadRequest, "A client with this email already exists")
+		writeError(w, http.StatusBadRequest, errClientEmailTaken)
 		return
 	}
 	if err != nil {
 		s.logger.Error("create client", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -238,7 +238,7 @@ func (s *Server) handleCreateClient(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleListClients(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 		return
 	}
 
@@ -276,7 +276,7 @@ func (s *Server) handleListClients(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.logger.Error("list clients", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 

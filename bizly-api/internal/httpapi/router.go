@@ -26,6 +26,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/v1/auth/register", s.handleRegister)
 	mux.HandleFunc("GET /api/v1/auth/me", s.requireAuth(s.handleMe))
+	// own preferences stay editable even with an inactive subscription
+	mux.HandleFunc("PATCH /api/v1/auth/me", s.requireAuth(s.handleUpdateMe))
 	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)
 	mux.HandleFunc("GET /api/v1/subscription", s.requireAuth(s.handleGetSubscription))
 	mux.HandleFunc("GET /api/v1/clients", s.requireAuth(s.handleListClients))

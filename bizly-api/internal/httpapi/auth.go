@@ -18,6 +18,7 @@ type registerRequest struct {
 	Name        string `json:"name"`
 	Email       string `json:"email"`
 	Password    string `json:"password"`
+	Locale      string `json:"locale"` // optional; unsupported values fall back to "en"
 }
 
 type loginRequest struct {
@@ -31,6 +32,11 @@ type userResponse struct {
 	Email     string `json:"email"`
 	Role      string `json:"role"`
 	CompanyID string `json:"company_id"`
+	Locale    string `json:"locale"`
+}
+
+type updateMeRequest struct {
+	Locale string `json:"locale"`
 }
 
 type loginResponse struct {
@@ -46,24 +52,65 @@ const tokenTTL = 7 * 24 * time.Hour
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "Not authenticated")
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, userResponse{
-		ID:        claims.Subject,
-		Name:      "",
-		Email:     claims.Email,
-		Role:      claims.Role,
-		CompanyID: claims.CompanyID,
-	})
+	// role and company come from the token; name and locale can change, so read them fresh
+	user := userResponse{ID: claims.Subject, Role: claims.Role, CompanyID: claims.CompanyID}
+	err := s.db.QueryRow(r.Context(), "SELECT name, email, locale FROM users WHERE id = $1", claims.Subject).
+		Scan(&user.Name, &user.Email, &user.Locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, errUserNotFound)
+		return
+	}
+	if err != nil {
+		s.logger.Error("me: select user", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, user)
+}
+
+// handleUpdateMe changes the logged user's own preferences (for now, only the language).
+func (s *Server) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
+	claims := claimsFrom(r)
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, errNotAuthenticated)
+		return
+	}
+
+	var req updateMeRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, errInvalidBody)
+		return
+	}
+	if !supportedLocales[req.Locale] {
+		writeError(w, http.StatusBadRequest, errInvalidLocale)
+		return
+	}
+
+	// users has no RLS; the WHERE on the token's subject is what scopes this update
+	tag, err := s.db.Exec(r.Context(), "UPDATE users SET locale = $1 WHERE id = $2", req.Locale, claims.Subject)
+	if err != nil {
+		s.logger.Error("me: update locale", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, errUserNotFound)
+		return
+	}
+
+	s.handleMe(w, r)
 }
 
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 
 	if err := decodeJSON(w, r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid request body")
+		writeError(w, http.StatusBadRequest, errInvalidBody)
 		return
 	}
 
@@ -72,33 +119,33 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
 	if req.Name == "" || req.CompanyName == "" {
-		writeError(w, http.StatusBadRequest, "Name and company name are required")
+		writeError(w, http.StatusBadRequest, errSignupNameRequired)
 		return
 	}
 
 	if utf8.RuneCountInString(req.CompanyName) > 120 || utf8.RuneCountInString(req.Name) > 120 {
-		writeError(w, http.StatusBadRequest, "Name and company name must be at most 120 characters")
+		writeError(w, http.StatusBadRequest, errSignupNameTooLong)
 		return
 	}
 
 	if len(req.Password) < 8 {
-		writeError(w, http.StatusBadRequest, "Please, insert a longer password")
+		writeError(w, http.StatusBadRequest, errPasswordTooShort)
 		return
 	}
 	if len(req.Password) > 72 {
-		writeError(w, http.StatusBadRequest, "Please, insert a shorter password")
+		writeError(w, http.StatusBadRequest, errPasswordTooLong)
 		return
 	}
 
 	if !validEmail(req.Email) {
-		writeError(w, http.StatusBadRequest, "Invalid email")
+		writeError(w, http.StatusBadRequest, errInvalidEmail)
 		return
 	}
 
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
 		s.logger.Error("register: hash password", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -106,7 +153,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		s.logger.Error("register: begin tx", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -119,29 +166,30 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	err = tx.QueryRow(ctx, "INSERT INTO companies (name, slug) VALUES ($1, $2) RETURNING id", req.CompanyName, makeSlug(req.CompanyName)).Scan(&companyID)
 	if err != nil {
 		s.logger.Error("register: insert company", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
 	var userID string
 
-	err = tx.QueryRow(ctx, "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id", req.Name, req.Email, hash).Scan(&userID)
+	err = tx.QueryRow(ctx, "INSERT INTO users (name, email, password_hash, locale) VALUES ($1, $2, $3, $4) RETURNING id",
+		req.Name, req.Email, hash, normalizeLocale(req.Locale)).Scan(&userID)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			writeError(w, http.StatusBadRequest, "User with this email already exists")
+			writeError(w, http.StatusBadRequest, errUserEmailTaken)
 			return
 		}
 
 		s.logger.Error("register: insert user", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
 	_, err = tx.Exec(ctx, "INSERT INTO memberships (company_id, user_id, role) VALUES ($1, $2, 'OWNER')", companyID, userID)
 	if err != nil {
 		s.logger.Error("register: insert membership", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -151,13 +199,13 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		companyID, trialPlanID, trialDays)
 	if err != nil {
 		s.logger.Error("register: insert subscription", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		s.logger.Error("register: commit new account", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -168,7 +216,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 
 	if err := decodeJSON(w, r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid body request")
+		writeError(w, http.StatusBadRequest, errInvalidBody)
 		return
 	}
 
@@ -176,24 +224,24 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 
-	var userID, name, passwordHash string
-	err := s.db.QueryRow(ctx, "SELECT id, name, password_hash FROM users WHERE email = $1", req.Email).Scan(&userID, &name, &passwordHash)
+	var userID, name, passwordHash, locale string
+	err := s.db.QueryRow(ctx, "SELECT id, name, password_hash, locale FROM users WHERE email = $1", req.Email).Scan(&userID, &name, &passwordHash, &locale)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			// prevents timing attacks
 			auth.CheckPassword(dummyHash, req.Password)
-			writeError(w, http.StatusUnauthorized, "Invalid credentials")
+			writeError(w, http.StatusUnauthorized, errInvalidCredentials)
 
 			return
 		}
 
 		s.logger.Error("login: select user", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
 	if !auth.CheckPassword(passwordHash, req.Password) {
-		writeError(w, http.StatusUnauthorized, "Invalid credentials")
+		writeError(w, http.StatusUnauthorized, errInvalidCredentials)
 		return
 	}
 
@@ -201,14 +249,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	err = s.db.QueryRow(ctx, "SELECT company_id, role FROM memberships WHERE user_id = $1 ORDER BY created_at LIMIT 1", userID).Scan(&companyID, &role)
 	if err != nil {
 		s.logger.Error("login: select company and role", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
 	token, err := auth.IssueToken(userID, req.Email, role, companyID, s.jwtSecret, tokenTTL)
 	if err != nil {
 		s.logger.Error("login: issue token", "err", err)
-		writeError(w, http.StatusInternalServerError, "Internal server error")
+		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
@@ -221,6 +269,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 			Email:     req.Email,
 			Role:      role,
 			CompanyID: companyID,
+			Locale:    locale,
 		},
 	})
 }
