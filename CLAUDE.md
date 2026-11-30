@@ -5,11 +5,12 @@ e [bizly-api/TODO.md](bizly-api/TODO.md).
 
 ## Como trabalhar comigo
 
-- Estou aprendendo Go reescrevendo o backend (`bizly-api/`). **Eu escrevo o código.**
-  Me guie passo a passo, explicando cada conceito de Go com calma, sem escrever a solução por mim.
-  Só escreva o código quando eu pedir explicitamente.
-- Explicações em português. Comentários no código em inglês e curtos.
-- Revise olhando o arquivo salvo no disco antes de responder. Se não achar a mudança, pergunte se salvei.
+- O objetivo agora é colocar o SaaS à venda logo. **Você escreve o código**: implemente cada recurso de ponta a ponta
+  (API, frontend e testes) e verifique antes de dizer que está pronto (`go vet`, testes, teste de ponta a ponta quando fizer sentido).
+  Até o commit da tag `before-claude` o código foi escrito à mão, enquanto eu aprendia Go.
+- Siga os padrões de código descritos em [docs/CONTEXTO.md](docs/CONTEXTO.md).
+- Cuidado redobrado com isolamento entre empresas (RLS), autenticação e pagamentos.
+- Explicações em português e curtas. Comentários no código em inglês e curtos.
 
 ## Git
 

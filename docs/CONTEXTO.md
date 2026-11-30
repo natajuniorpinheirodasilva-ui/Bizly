@@ -8,25 +8,20 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Paginação da lista de clientes, etapa 1.** Nada foi escrito ainda.
+**Próximo: estrutura dos planos no banco** (ver seção "Planos"). A paginação e a busca de clientes estão prontas.
 
-Decidido:
-- Paginação por **offset** (`?page=1&limit=20`), com total. Cursor fica para listas enormes, se precisar.
-- `page` padrão 1; `limit` padrão 20 e **máximo 100**. Valores inválidos são corrigidos, não recusados.
-- A **busca vai para a API** (`?q=maria`, em nome e email). Hoje o frontend filtra a lista inteira na tela.
-- Resposta passa a ser `{"items": [...], "total": 1234, "page": 1, "limit": 20}` em vez de uma lista solta.
-  Isso quebra o frontend até ele ser ajustado: fazer backend e frontend em seguida.
-- Ordem estável: `ORDER BY created_at DESC, id DESC` (o `id` desempata registros com a mesma data).
+A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
-Etapas:
-1. `internal/httpapi/pagination.go` com `parsePagination(r *http.Request) (page, limit int)`.
-   Conceitos: `r.URL.Query().Get("page")` (sempre string, `""` se não veio) e `strconv.Atoi` (devolve número e erro).
-   Bom candidato a teste table-driven.
-2. Struct de resposta paginada reutilizável (oportunidade de aprender **generics**: `type page[T any] struct {...}`).
-3. `handleListClients`: filtro `q`, `LIMIT`/`OFFSET` e um `count(*)` com o mesmo filtro, na mesma transação.
-4. Frontend: paginação na tabela e busca chamando a API.
+Pendências pequenas da paginação:
+- `parsePagination` não tem teto para `page`: `?page=9223372036854775807` estoura o cálculo do offset
+  (vira negativo) e a API responde 500. Limitar `page` (ex.: 1.000.000) e adicionar o caso ao teste.
+- Limite de 254 caracteres no `validEmail` (mudança local, sem commit, em 30/11) precisa de um caso no teste.
 
-Ordem geral combinada: **paginação → planos (banco) → idiomas → services → appointments → resto do Python.**
+Ordem geral combinada: ~~paginação~~ → **planos (banco)** → idiomas → services → appointments → resto do Python.
+
+Paginação (referência para as próximas listas): offset com `?page=&limit=&q=`, `limit` padrão 20 e máximo 100,
+resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `searchPattern` (escapa `%` e `_`),
+`count(*)` com o mesmo filtro na mesma transação, `ORDER BY ... , id DESC` para ordem estável.
 
 ## Produto
 
@@ -76,7 +71,7 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | --- | --- |
 | `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | feito (senha com argon2id) |
 | `GET /api/v1/auth/me` | feito, mas o nome volta vazio |
-| `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito (sem paginação) |
+| `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
 | services, appointments, settings, expenses/incomes, dashboard, analytics | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:
