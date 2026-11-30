@@ -21,6 +21,7 @@ export default function ClientsPage() {
     const [clients, setClients] = useState<Client[]>([])
     const [page, setPage] = useState<number>(1)
     const [total, setTotal] = useState<number>(0)
+    const [reloadKey, setReloadKey] = useState<number>(0)
 
     const [isLoading, setIsLoading] = useState<boolean>(true)
 
@@ -60,6 +61,11 @@ export default function ClientsPage() {
                     return
                 }
                 const data = await res.json()
+                if (data.items.length === 0 && page > 1) {
+                    setPage(page - 1)
+                    return
+                }
+
                 setClients(data.items)
                 setTotal(data.total)
             } catch (err: any) {
@@ -69,7 +75,7 @@ export default function ClientsPage() {
             }
         }
         fetchClients()
-    }, [page, debouncedQuery])
+    }, [page, debouncedQuery, reloadKey])
 
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -105,7 +111,7 @@ export default function ClientsPage() {
                 return
             }
 
-            setClients([data, ...clients])
+            setReloadKey(k => k + 1); setPage(1)
             setFormData({ name: "", email: "", phone: "" })
             setIsModalOpen(false)
             toast.success("Client created successfully!")
@@ -184,7 +190,7 @@ export default function ClientsPage() {
                 return
             }
 
-            setClients(clients.filter(c => c.id !== id))
+            setReloadKey(k => k + 1)
             toast.success("Client deleted.")
         } catch (err: any) {
             toast.error("Unexpected error.")
@@ -465,7 +471,7 @@ export default function ClientsPage() {
                                 disabled={page >= totalPages}
                                 className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
-                                <ChevronRight className="h-4 w-4"/>
+                                <ChevronRight className="h-4 w-4" />
                             </button>
                         </div>
                     </div>
