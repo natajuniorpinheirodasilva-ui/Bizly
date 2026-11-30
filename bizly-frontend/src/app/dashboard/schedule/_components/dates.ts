@@ -58,19 +58,21 @@ export const fromMinutes = (minutes: number) => `${pad(Math.floor(minutes / 60) 
 
 export const weekday = (key: string) => fromKey(key).getDay() // 0 = Sunday
 
-export function formatDay(key: string, options: Intl.DateTimeFormatOptions) {
-    return fromKey(key).toLocaleDateString("en-US", options)
+export function formatDay(key: string, options: Intl.DateTimeFormatOptions, locale: string) {
+    return fromKey(key).toLocaleDateString(locale, options)
 }
 
+export type HoursIssue = { kind: "closed" } | { kind: "outside"; start: string; end: string }
+
 /** Mirrors the backend rule: null = inside hours (or hours not configured), otherwise the reason. */
-export function businessHoursIssue(hours: BusinessHour[], date: string, time: string, duration: number): string | null {
+export function businessHoursIssue(hours: BusinessHour[], date: string, time: string, duration: number): HoursIssue | null {
     if (hours.length === 0 || !date || !time) return null
     const row = hours.find(h => h.dayOfWeek === weekday(date))
-    if (!row) return "Your business is closed on this day."
+    if (!row) return { kind: "closed" }
     const start = toMinutes(time)
     const end = start + duration
     if (end >= 24 * 60 || start < toMinutes(row.startTime) || end > toMinutes(row.endTime)) {
-        return `Outside business hours (${row.startTime}–${row.endTime}).`
+        return { kind: "outside", start: row.startTime, end: row.endTime }
     }
     return null
 }

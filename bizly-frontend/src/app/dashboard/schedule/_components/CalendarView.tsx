@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import type { Appointment, BusinessHour } from "./types"
 import { STATUS, isInactive } from "./types"
 import { formatDay, fromMinutes, toKey, toMinutes, weekday } from "./dates"
@@ -53,6 +54,8 @@ export default function CalendarView({ days, appointments, hours, onSlotClick, o
     onSlotClick: (date: string, time: string) => void
     onAppointmentClick: (apt: Appointment) => void
 }) {
+    const t = useTranslations("schedule")
+    const locale = useLocale()
     const [now, setNow] = useState(() => new Date())
     useEffect(() => {
         const id = setInterval(() => setNow(new Date()), 60_000)
@@ -115,13 +118,13 @@ export default function CalendarView({ days, appointments, hours, onSlotClick, o
                         return (
                             <div key={day} className="border-l border-border px-2 py-2 text-center">
                                 <p className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">
-                                    {formatDay(day, { weekday: "short" })}
+                                    {formatDay(day, { weekday: "short" }, locale)}
                                 </p>
                                 <p className={`mx-auto mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${isToday ? "bg-primary text-white" : "text-foreground"}`}>
-                                    {formatDay(day, { day: "numeric" })}
+                                    {formatDay(day, { day: "numeric" }, locale)}
                                 </p>
-                                <p className="mt-0.5 h-4 text-[10px] text-foreground-muted">
-                                    {count > 0 ? `${count} appt${count > 1 ? "s" : ""}` : ""}
+                                <p className="mt-0.5 h-4 truncate text-[10px] text-foreground-muted">
+                                    {count > 0 ? t("dayCount", { count }) : ""}
                                 </p>
                             </div>
                         )
@@ -149,7 +152,7 @@ export default function CalendarView({ days, appointments, hours, onSlotClick, o
                             onClick={e => handleColumnClick(day, e)}
                             className="relative cursor-pointer border-l border-border"
                             style={{ height: totalHeight }}
-                            title="Click to book this time"
+                            title={t("calendar.clickToBook")}
                         >
                             {/* hour lines */}
                             {hourList.map(h => (
@@ -186,7 +189,7 @@ export default function CalendarView({ days, appointments, hours, onSlotClick, o
                                     <button
                                         key={apt.id}
                                         onClick={e => { e.stopPropagation(); onAppointmentClick(apt) }}
-                                        title={`${apt.clientName} · ${apt.time}–${apt.endTime} · ${apt.serviceName} · ${meta.label}`}
+                                        title={[apt.clientName, `${apt.time}–${apt.endTime}`, apt.serviceName, apt.staffName, t(`status.${apt.status}`)].filter(Boolean).join(" · ")}
                                         className={`absolute z-10 overflow-hidden rounded-md px-2 py-1 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-md focus:z-20 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer ${inactive ? "opacity-60" : ""}`}
                                         style={{
                                             top: y(start) + 1,
@@ -207,7 +210,7 @@ export default function CalendarView({ days, appointments, hours, onSlotClick, o
                                                     {apt.time}–{apt.endTime}
                                                 </p>
                                                 <p className="truncate text-[11px] text-foreground-muted">
-                                                    {apt.serviceName}{inactive ? ` · ${meta.label}` : ""}
+                                                    {apt.serviceName}{inactive ? ` · ${t(`status.${apt.status}`)}` : apt.staffName ? ` · ${apt.staffName}` : ""}
                                                 </p>
                                             </>
                                         )}

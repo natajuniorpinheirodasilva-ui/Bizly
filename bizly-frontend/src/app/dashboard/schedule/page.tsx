@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
+import { useLocale, useTranslations } from "next-intl"
 import { CalendarDays, ChevronLeft, ChevronRight, Download, List, Plus, Search } from "lucide-react"
 import { apiFetch } from "@/lib/api"
-import type { Appointment, AppointmentStatus, BusinessHour, Client, Service } from "./_components/types"
-import { STATUS, STATUS_ORDER, errorMessage, isInactive } from "./_components/types"
+import { useApiError } from "@/lib/apiError"
+import type { Appointment, AppointmentStatus, BusinessHour, Client, Member, Service } from "./_components/types"
+import { STATUS_ORDER, isInactive } from "./_components/types"
 import {
     addDays, addMonths, daysBetween, endOfMonth, formatDay, fromMinutes, startOfMonth, startOfWeek, toKey, useMounted,
 } from "./_components/dates"
@@ -19,6 +21,9 @@ type Range = "day" | "week" | "month"
 
 const VIEW_RANGES: Record<View, Range[]> = { calendar: ["day", "week"], list: ["week", "month"] }
 
+// the client picker searches locally among the most recent clients
+const CLIENTS_FOR_PICKER = 100
+
 function computeRange(range: Range, anchor: string): [string, string] {
     if (range === "day") return [anchor, anchor]
     if (range === "week") {
@@ -28,12 +33,12 @@ function computeRange(range: Range, anchor: string): [string, string] {
     return [startOfMonth(anchor), endOfMonth(anchor)]
 }
 
-function rangeLabel(range: Range, start: string, end: string) {
-    if (range === "day") return formatDay(start, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-    if (range === "month") return formatDay(start, { month: "long", year: "numeric" })
+function rangeLabel(range: Range, start: string, end: string, locale: string) {
+    if (range === "day") return formatDay(start, { weekday: "long", month: "long", day: "numeric", year: "numeric" }, locale)
+    if (range === "month") return formatDay(start, { month: "long", year: "numeric" }, locale)
     const sameMonth = start.slice(0, 7) === end.slice(0, 7)
-    const from = formatDay(start, { month: "short", day: "numeric" })
-    const to = formatDay(end, sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" })
+    const from = formatDay(start, { month: "short", day: "numeric" }, locale)
+    const to = formatDay(end, sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" }, locale)
     return `${from} – ${to}, ${end.slice(0, 4)}`
 }
 
@@ -44,6 +49,10 @@ function nextSlot() {
 }
 
 export default function SchedulePage() {
+    const t = useTranslations("schedule")
+    const tCommon = useTranslations("common")
+    const locale = useLocale()
+    const apiError = useApiError()
     const mounted = useMounted()
 
     const [view, setView] = useState<View>("calendar")
@@ -59,11 +68,14 @@ export default function SchedulePage() {
 
     const [clients, setClients] = useState<Client[]>([])
     const [services, setServices] = useState<Service[]>([])
+    const [members, setMembers] = useState<Member[]>([])
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
     const [hours, setHours] = useState<BusinessHour[]>([])
     const [company, setCompany] = useState({ currency: "BRL", defaultDuration: 60 })
 
     const [search, setSearch] = useState("")
     const [statusFilter, setStatusFilter] = useState<AppointmentStatus | "ALL">("ALL")
+    const [staffFilter, setStaffFilter] = useState<string>("ALL")
 
     const [form, setForm] = useState<FormInitial | null>(null)
     const [selected, setSelected] = useState<Appointment | null>(null)
@@ -74,27 +86,31 @@ export default function SchedulePage() {
         let ignore = false
         async function loadReference() {
             try {
-                const [c, s, h, co] = await Promise.all([
-                    apiFetch("/api/v1/clients"),
+                const [c, s, m, me, h, co] = await Promise.all([
+                    apiFetch(`/api/v1/clients?limit=${CLIENTS_FOR_PICKER}`),
                     apiFetch("/api/v1/services"),
+                    apiFetch("/api/v1/members"),
+                    apiFetch("/api/v1/auth/me"),
                     apiFetch("/api/v1/settings/hours"),
                     apiFetch("/api/v1/settings/company"),
                 ])
                 if (ignore) return
-                if (c.ok) setClients(await c.json())
+                if (c.ok) setClients((await c.json()).items)
                 if (s.ok) setServices(await s.json())
+                if (m.ok) setMembers(await m.json())
+                if (me.ok) setCurrentUserId((await me.json()).id)
                 if (h.ok) setHours(await h.json())
                 if (co.ok) {
                     const data = await co.json()
                     setCompany({ currency: data.currency, defaultDuration: data.defaultDuration })
                 }
             } catch {
-                if (!ignore) toast.error("Failed to load clients and services.")
+                if (!ignore) toast.error(t("referenceFailed"))
             }
         }
         loadReference()
         return () => { ignore = true }
-    }, [])
+    }, [t])
 
     // appointments for the current range
     useEffect(() => {
@@ -105,42 +121,50 @@ export default function SchedulePage() {
                 const data = await res.json()
                 if (ignore) return
                 if (!res.ok) {
-                    toast.error(errorMessage(data, "Failed to load the schedule."))
+                    toast.error(apiError(data, t("loadFailed")))
                     setLoaded({ key: `${start}_${end}`, items: [] })
                     return
                 }
                 setLoaded({ key: `${start}_${end}`, items: data })
             } catch {
-                if (!ignore) toast.error("Failed to load the schedule.")
+                if (!ignore) toast.error(t("loadFailed"))
             }
         }
         loadAppointments()
         return () => { ignore = true }
+        // apiError/t only change with the language, which reloads the page
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [start, end, reloadKey])
 
     const money = useMemo(() => {
-        const f = new Intl.NumberFormat("en-US", { style: "currency", currency: company.currency })
+        const f = new Intl.NumberFormat(locale, { style: "currency", currency: company.currency })
         return (v: number) => f.format(v)
-    }, [company.currency])
+    }, [company.currency, locale])
 
     const appointments = useMemo(() => (isLoading ? [] : loaded?.items ?? []), [isLoading, loaded])
 
+    // the professional filter applies to both views; search and status only to the list
+    const visible = useMemo(
+        () => (staffFilter === "ALL" ? appointments : appointments.filter(a => a.staffId === staffFilter)),
+        [appointments, staffFilter],
+    )
+
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase()
-        return appointments.filter(a =>
+        return visible.filter(a =>
             (statusFilter === "ALL" || a.status === statusFilter) &&
             (!q || a.clientName.toLowerCase().includes(q) || a.serviceName.toLowerCase().includes(q))
         )
-    }, [appointments, search, statusFilter])
+    }, [visible, search, statusFilter])
 
     const summary = useMemo(() => {
-        const active = appointments.filter(a => !isInactive(a.status))
+        const active = visible.filter(a => !isInactive(a.status))
         return {
             count: active.length,
             expected: active.filter(a => a.status !== "COMPLETED").reduce((s, a) => s + a.price, 0),
             completed: active.filter(a => a.status === "COMPLETED").reduce((s, a) => s + a.price, 0),
         }
-    }, [appointments])
+    }, [visible])
 
     const replaceLocal = useCallback((apt: Appointment) => {
         setLoaded(prev => prev && { ...prev, items: prev.items.map(a => (a.id === apt.id ? apt : a)) })
@@ -166,13 +190,13 @@ export default function SchedulePage() {
             })
             const data = await res.json()
             if (!res.ok) {
-                toast.error(errorMessage(data, "Couldn't update the status."))
+                toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
             replaceLocal(data)
-            toast.success(`${apt.clientName}: ${STATUS[status].label.toLowerCase()}.`)
+            toast.success(t("statusChanged", { name: apt.clientName, status: t(`status.${status}`).toLowerCase() }))
         } catch {
-            toast.error("Unexpected error.")
+            toast.error(tCommon("unexpectedError"))
         }
     }
 
@@ -183,14 +207,14 @@ export default function SchedulePage() {
         try {
             const res = await apiFetch(`/api/v1/appointments/${apt.id}`, { method: "DELETE" })
             if (!res.ok) {
-                toast.error(errorMessage(await res.json(), "Couldn't delete the appointment."))
+                toast.error(apiError(await res.json().catch(() => null), tCommon("unexpectedError")))
                 return
             }
             setLoaded(prev => prev && { ...prev, items: prev.items.filter(a => a.id !== apt.id) })
             setSelected(null)
-            toast.success("Appointment deleted.")
+            toast.success(t("deleted"))
         } catch {
-            toast.error("Unexpected error.")
+            toast.error(tCommon("unexpectedError"))
         }
     }
 
@@ -198,7 +222,7 @@ export default function SchedulePage() {
         try {
             const res = await apiFetch(`/api/v1/appointments/export/pdf?start=${start}&end=${end}`)
             if (!res.ok) {
-                toast.error("Failed to generate PDF.")
+                toast.error(t("pdfFailed"))
                 return
             }
             const url = URL.createObjectURL(await res.blob())
@@ -210,30 +234,31 @@ export default function SchedulePage() {
             a.remove()
             URL.revokeObjectURL(url)
         } catch {
-            toast.error("Error downloading the document.")
+            toast.error(t("pdfDownloadFailed"))
         }
     }
 
     const today = mounted ? toKey(new Date()) : ""
     const days = daysBetween(start, end)
+    const bold = (chunks: React.ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
 
     return (
         <main className="space-y-5">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Schedule</h1>
-                    <p className="mt-1 text-sm text-foreground-muted">Book, organize and track your appointments.</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("title")}</h1>
+                    <p className="mt-1 text-sm text-foreground-muted">{t("subtitle")}</p>
                 </div>
                 <div className="flex items-center gap-3">
                     <button onClick={exportPdf}
                         className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background active:scale-95 cursor-pointer">
                         <Download className="h-4 w-4" />
-                        Export PDF
+                        {t("exportPdf")}
                     </button>
                     <button onClick={() => setForm({ kind: "create", date: anchor < today ? today : anchor, time: nextSlot() })}
                         className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:scale-95 cursor-pointer">
                         <Plus className="h-4 w-4" />
-                        New appointment
+                        {t("newAppointment")}
                     </button>
                 </div>
             </header>
@@ -241,64 +266,77 @@ export default function SchedulePage() {
             {/* toolbar */}
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-2 shadow-sm lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
-                    <div role="radiogroup" aria-label="View" className="flex rounded-lg bg-background p-1">
-                        {([["calendar", CalendarDays, "Calendar"], ["list", List, "List"]] as const).map(([v, Icon, label]) => (
+                    <div role="radiogroup" aria-label={t("viewLabel")} className="flex rounded-lg bg-background p-1">
+                        {([["calendar", CalendarDays], ["list", List]] as const).map(([v, Icon]) => (
                             <button key={v} role="radio" aria-checked={view === v} onClick={() => changeView(v)}
                                 className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${view === v ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground"}`}>
-                                <Icon className="h-4 w-4" /> {label}
+                                <Icon className="h-4 w-4" /> {t(`views.${v}`)}
                             </button>
                         ))}
                     </div>
 
-                    <div role="radiogroup" aria-label="Range" className="flex rounded-lg bg-background p-1">
+                    <div role="radiogroup" aria-label={t("rangeLabel")} className="flex rounded-lg bg-background p-1">
                         {VIEW_RANGES[view].map(r => (
                             <button key={r} role="radio" aria-checked={range === r} onClick={() => setRange(r)}
-                                className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors cursor-pointer ${range === r ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground"}`}>
-                                {r}
+                                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${range === r ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground"}`}>
+                                {t(`ranges.${r}`)}
                             </button>
                         ))}
                     </div>
 
                     <div className="flex items-center gap-1">
-                        <button onClick={() => move(-1)} aria-label="Previous" className="rounded-md p-2 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer">
+                        <button onClick={() => move(-1)} aria-label={t("previous")} className="rounded-md p-2 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer">
                             <ChevronLeft className="h-4 w-4" />
                         </button>
                         <button onClick={() => setAnchor(toKey(new Date()))}
                             className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background cursor-pointer">
-                            Today
+                            {t("today")}
                         </button>
-                        <button onClick={() => move(1)} aria-label="Next" className="rounded-md p-2 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer">
+                        <button onClick={() => move(1)} aria-label={t("next")} className="rounded-md p-2 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer">
                             <ChevronRight className="h-4 w-4" />
                         </button>
                     </div>
 
-                    <h2 className="px-1 text-sm font-semibold text-foreground">{mounted ? rangeLabel(range, start, end) : ""}</h2>
+                    <h2 className="px-1 text-sm font-semibold text-foreground first-letter:uppercase">{mounted ? rangeLabel(range, start, end, locale) : ""}</h2>
                 </div>
 
-                {view === "list" && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-                            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search client or service"
-                                aria-label="Search appointments"
-                                className="w-56 rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" />
-                        </div>
-                        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as AppointmentStatus | "ALL")}
-                            aria-label="Filter by status"
+                <div className="flex flex-wrap items-center gap-2">
+                    {members.length > 1 && (
+                        <select value={staffFilter} onChange={e => setStaffFilter(e.target.value)}
+                            aria-label={t("staffFilterLabel")}
                             className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
-                            <option value="ALL">All statuses</option>
-                            {STATUS_ORDER.map(s => <option key={s} value={s}>{STATUS[s].label}</option>)}
+                            <option value="ALL">{t("allStaff")}</option>
+                            {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                         </select>
-                    </div>
-                )}
+                    )}
+                    {view === "list" && (
+                        <>
+                            <div className="relative">
+                                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+                                <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("searchPlaceholder")}
+                                    aria-label={t("searchLabel")}
+                                    className="w-56 rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" />
+                            </div>
+                            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as AppointmentStatus | "ALL")}
+                                aria-label={t("statusFilterLabel")}
+                                className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
+                                <option value="ALL">{t("allStatuses")}</option>
+                                {STATUS_ORDER.map(s => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+                            </select>
+                        </>
+                    )}
+                </div>
             </div>
 
             {/* period summary */}
             {!isLoading && (
                 <p className="px-1 text-sm text-foreground-muted">
-                    <span className="font-medium text-foreground">{summary.count}</span> appointment{summary.count === 1 ? "" : "s"}
-                    {" · "}<span className="font-medium text-foreground">{money(summary.completed)}</span> completed
-                    {" · "}<span className="font-medium text-foreground">{money(summary.expected)}</span> expected
+                    {t.rich("summary", {
+                        count: summary.count,
+                        completed: money(summary.completed),
+                        expected: money(summary.expected),
+                        b: bold,
+                    })}
                 </p>
             )}
 
@@ -307,7 +345,7 @@ export default function SchedulePage() {
             ) : view === "calendar" ? (
                 <CalendarView
                     days={days}
-                    appointments={appointments}
+                    appointments={visible}
                     hours={hours}
                     onSlotClick={(date, time) => setForm({ kind: "create", date, time })}
                     onAppointmentClick={setSelected}
@@ -341,6 +379,8 @@ export default function SchedulePage() {
                     initial={form}
                     clients={clients}
                     services={services}
+                    members={members}
+                    currentUserId={staffFilter !== "ALL" ? staffFilter : currentUserId}
                     hours={hours}
                     defaultDuration={company.defaultDuration}
                     currency={company.currency}
@@ -359,19 +399,22 @@ export default function SchedulePage() {
             {toDelete && (
                 <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
                     <div role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
-                        <h3 className="text-lg font-semibold text-foreground">Delete this appointment?</h3>
+                        <h3 className="text-lg font-semibold text-foreground">{t("deleteDialog.title")}</h3>
                         <p className="mt-2 text-sm text-foreground-muted">
-                            {toDelete.clientName} · {formatDay(toDelete.date, { month: "short", day: "numeric" })} at {toDelete.time}.
-                            {" "}If it just didn&apos;t happen, prefer marking it as cancelled or no-show to keep your history.
+                            {t("deleteDialog.body", {
+                                name: toDelete.clientName,
+                                date: formatDay(toDelete.date, { month: "short", day: "numeric" }, locale),
+                                time: toDelete.time,
+                            })}
                         </p>
                         <div className="mt-6 flex justify-end gap-3">
                             <button onClick={() => setToDelete(null)}
                                 className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background cursor-pointer">
-                                Keep it
+                                {t("deleteDialog.keep")}
                             </button>
                             <button onClick={confirmDelete}
                                 className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 cursor-pointer">
-                                Delete
+                                {t("deleteDialog.confirm")}
                             </button>
                         </div>
                     </div>

@@ -237,6 +237,155 @@
     "subscription": {
       "inactive": "Your subscription is inactive. Choose a plan to keep making changes.",
       "not_found": "Subscription not found."
+    },
+    "appointment": {
+      "not_found": "Appointment not found.",
+      "client_required": "Choose a client or type a name.",
+      "client_name_too_long": "The client name must have at most 120 characters.",
+      "invalid_datetime": "Invalid date or time.",
+      "invalid_duration": "The duration must be between 5 and 720 minutes.",
+      "invalid_price": "The price must be between 0 and 1,000,000.",
+      "invalid_status": "Invalid status.",
+      "notes_too_long": "Notes must have at most 1000 characters.",
+      "service_inactive": "This service is deactivated. Pick another one or reactivate it in Services.",
+      "conflict": "This time overlaps with {name} ({start}–{end}).",
+      "slot_taken": "This time was just booked by someone else. Pick another time.",
+      "closed_day": "Your business is closed on this day.",
+      "outside_hours": "Outside business hours ({start}–{end}).",
+      "invalid_range": "Invalid period.",
+      "range_too_long": "The period can't be longer than 93 days."
+    },
+    "staff": {
+      "not_found": "This professional is not part of your business."
+    },
+    "hours": {
+      "invalid_day": "Invalid day of the week.",
+      "duplicate_day": "Each day can only appear once.",
+      "invalid_time": "Times must be in HH:MM format.",
+      "open_after_close": "Opening time must be before closing time."
+    },
+    "company": {
+      "not_found": "Business not found."
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "subtitle": "Book, organize and track your team's appointments.",
+    "exportPdf": "Export PDF",
+    "newAppointment": "New appointment",
+    "viewLabel": "View",
+    "views": {
+      "calendar": "Calendar",
+      "list": "List"
+    },
+    "rangeLabel": "Period",
+    "ranges": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "searchPlaceholder": "Search client or service",
+    "searchLabel": "Search appointments",
+    "statusFilterLabel": "Filter by status",
+    "allStatuses": "All statuses",
+    "staffFilterLabel": "Filter by professional",
+    "allStaff": "All professionals",
+    "summary": "<b>{count}</b> {count, plural, one {appointment} other {appointments}} · <b>{completed}</b> completed · <b>{expected}</b> expected",
+    "loadFailed": "Failed to load the schedule.",
+    "referenceFailed": "Failed to load clients and services.",
+    "statusChanged": "{name}: {status}.",
+    "deleted": "Appointment deleted.",
+    "pdfFailed": "Failed to generate the PDF.",
+    "pdfDownloadFailed": "Error downloading the document.",
+    "deleteDialog": {
+      "title": "Delete this appointment?",
+      "body": "{name} · {date} at {time}. If it just didn't happen, prefer marking it as cancelled or no-show to keep your history.",
+      "keep": "Keep it",
+      "confirm": "Delete"
+    },
+    "status": {
+      "SCHEDULED": "Scheduled",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "NO_SHOW": "No-show"
+    },
+    "statusAction": {
+      "SCHEDULED": "Mark as scheduled",
+      "CONFIRMED": "Confirm",
+      "COMPLETED": "Complete",
+      "CANCELLED": "Cancel",
+      "NO_SHOW": "Mark no-show"
+    },
+    "walkIn": "Walk-in",
+    "minutes": "{minutes} min",
+    "dayCount": "{count, plural, one {# appointment} other {# appointments}}",
+    "list": {
+      "empty": "No appointments in this period.",
+      "time": "Time",
+      "client": "Client",
+      "service": "Service",
+      "professional": "Professional",
+      "price": "Price",
+      "status": "Status",
+      "actions": "Actions",
+      "markCompleted": "Mark as completed",
+      "markCompletedLabel": "Mark {name} as completed",
+      "moreActions": "More actions"
+    },
+    "calendar": {
+      "clickToBook": "Click to book this time"
+    },
+    "details": {
+      "dialogLabel": "Appointment with {name}",
+      "changeStatus": "Change status",
+      "withStaff": "With {name}"
+    },
+    "form": {
+      "newTitle": "New appointment",
+      "editTitle": "Edit appointment",
+      "client": "Client",
+      "searchPlaceholder": "Search by name, email or phone",
+      "searchLabel": "Search client",
+      "noClients": "No clients yet. Type a name to create one.",
+      "createClient": "Create client “{name}”",
+      "bookWalkIn": "Book “{name}” as walk-in (no record)",
+      "existingClient": "Existing client",
+      "walkInInfo": "Walk-in · not saved to your clients",
+      "newClientInfo": "New client · will be added to your clients",
+      "change": "Change",
+      "clientName": "Client name",
+      "clientEmail": "Email",
+      "clientPhone": "Phone",
+      "service": "Service",
+      "noServices": "No services yet, a general appointment will be used.",
+      "addServices": "Add services",
+      "serviceOption": "{name} · {minutes} min · {price}",
+      "professional": "Professional",
+      "date": "Date",
+      "start": "Start",
+      "duration": "Duration",
+      "endsAt": "Ends at <b>{time}</b>",
+      "closedDay": "Your business is closed on this day.",
+      "outsideHours": "Outside business hours ({start}–{end}).",
+      "bookAnyway": "Book anyway",
+      "price": "Price ({currency})",
+      "status": "Status",
+      "notes": "Notes",
+      "optional": "(optional)",
+      "notesPlaceholder": "Anything to remember about this appointment",
+      "chooseClient": "Choose a client, create a new one or book a walk-in.",
+      "typeName": "Type the client's name.",
+      "contactRequired": "Enter an email or phone to create the client.",
+      "invalidPrice": "Enter a valid price.",
+      "confirmOutside": "Tick \"Book anyway\" to continue.",
+      "updated": "Appointment updated.",
+      "booked": "Appointment booked.",
+      "saveChanges": "Save changes",
+      "book": "Book appointment"
     }
   }
 }

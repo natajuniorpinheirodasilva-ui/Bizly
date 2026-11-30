@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { AlertTriangle, Search, UserPlus, UserRound, X } from "lucide-react"
 import { apiFetch } from "@/lib/api"
-import type { Appointment, AppointmentStatus, BusinessHour, Client, Service } from "./types"
-import { STATUS, STATUS_ORDER, errorMessage, isInactive } from "./types"
+import { useApiError } from "@/lib/apiError"
+import type { Appointment, AppointmentStatus, BusinessHour, Client, Member, Service } from "./types"
+import { STATUS_ORDER, isInactive } from "./types"
 import { businessHoursIssue, fromMinutes, toMinutes } from "./dates"
 
 type ClientMode = "search" | "existing" | "walkin" | "new"
@@ -21,10 +23,12 @@ const labelClass = "mb-1.5 block text-sm font-medium text-foreground"
 
 const DURATIONS = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240]
 
-export default function AppointmentForm({ initial, clients, services, hours, defaultDuration, currency, money, onClose, onSaved, onClientCreated }: {
+export default function AppointmentForm({ initial, clients, services, members, currentUserId, hours, defaultDuration, currency, money, onClose, onSaved, onClientCreated }: {
     initial: FormInitial
     clients: Client[]
     services: Service[]
+    members: Member[]
+    currentUserId: string | null
     hours: BusinessHour[]
     defaultDuration: number
     currency: string
@@ -33,6 +37,10 @@ export default function AppointmentForm({ initial, clients, services, hours, def
     onSaved: (apt: Appointment) => void
     onClientCreated: (client: Client) => void
 }) {
+    const t = useTranslations("schedule")
+    const tCommon = useTranslations("common")
+    const apiError = useApiError()
+
     const editing = initial.kind === "edit" ? initial.appointment : null
     const firstService = services[0]
 
@@ -42,6 +50,7 @@ export default function AppointmentForm({ initial, clients, services, hours, def
     const [newClient, setNewClient] = useState({ email: "", phone: "" })
 
     const [serviceId, setServiceId] = useState(editing?.serviceId ?? firstService?.id ?? "")
+    const [staffId, setStaffId] = useState(editing?.staffId ?? currentUserId ?? members[0]?.id ?? "")
     const [date, setDate] = useState(editing?.date ?? (initial.kind === "create" ? initial.date : ""))
     const [time, setTime] = useState(editing?.time ?? (initial.kind === "create" ? initial.time : "09:00"))
     const [duration, setDuration] = useState(editing?.duration ?? firstService?.duration ?? defaultDuration)
@@ -53,18 +62,32 @@ export default function AppointmentForm({ initial, clients, services, hours, def
     const [isSaving, setIsSaving] = useState(false)
     const [serverError, setServerError] = useState<string | null>(null)
 
+    // a deactivated service stays selectable only for the appointment that already uses it
+    const serviceOptions = useMemo(() => {
+        if (!editing || services.some(s => s.id === editing.serviceId)) return services
+        return [...services, { id: editing.serviceId, name: editing.serviceName, description: null, duration: editing.duration, price: editing.price }]
+    }, [services, editing])
+
     const selectedClient = clients.find(c => c.id === customerId)
     const matches = useMemo(() => {
         const q = query.trim().toLowerCase()
         const list = q
-            ? clients.filter(c => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q))
+            ? clients.filter(c =>
+                c.name.toLowerCase().includes(q) ||
+                (c.email ?? "").toLowerCase().includes(q) ||
+                (c.phone ?? "").includes(q))
             : clients
         return list.slice(0, 6)
     }, [clients, query])
 
-    const hoursIssue = isInactive(status) ? null : businessHoursIssue(hours, date, time, duration)
+    const issue = isInactive(status) ? null : businessHoursIssue(hours, date, time, duration)
+    const issueText = issue?.kind === "closed"
+        ? t("form.closedDay")
+        : issue?.kind === "outside" ? t("form.outsideHours", { start: issue.start, end: issue.end }) : null
     const endTime = time ? fromMinutes(toMinutes(time) + duration) : ""
     const durationOptions = DURATIONS.includes(duration) ? DURATIONS : [...DURATIONS, duration].sort((a, b) => a - b)
+
+    const contact = (c: Client) => [c.email, c.phone].filter(Boolean).join(" · ")
 
     function pickService(id: string) {
         setServiceId(id)
@@ -91,12 +114,12 @@ export default function AppointmentForm({ initial, clients, services, hours, def
         setServerError(null)
 
         const name = query.trim()
-        if (mode === "search") return setServerError("Choose a client, create a new one or book a walk-in.")
-        if ((mode === "walkin" || mode === "new") && !name) return setServerError("Type the client's name.")
-        if (mode === "new" && !newClient.email.trim()) return setServerError("Email is required to create a client.")
+        if (mode === "search") return setServerError(t("form.chooseClient"))
+        if ((mode === "walkin" || mode === "new") && !name) return setServerError(t("form.typeName"))
+        if (mode === "new" && !newClient.email.trim() && !newClient.phone.trim()) return setServerError(t("form.contactRequired"))
         const priceValue = Number(price.replace(",", "."))
-        if (Number.isNaN(priceValue) || priceValue < 0) return setServerError("Enter a valid price.")
-        if (hoursIssue && !allowOutside) return setServerError(`${hoursIssue} Tick "Book anyway" to continue.`)
+        if (Number.isNaN(priceValue) || priceValue < 0) return setServerError(t("form.invalidPrice"))
+        if (issueText && !allowOutside) return setServerError(`${issueText} ${t("form.confirmOutside")}`)
 
         setIsSaving(true)
         try {
@@ -105,11 +128,11 @@ export default function AppointmentForm({ initial, clients, services, hours, def
             if (mode === "new") {
                 const res = await apiFetch("/api/v1/clients", {
                     method: "POST",
-                    body: JSON.stringify({ name, email: newClient.email.trim(), phone: newClient.phone.trim() || null }),
+                    body: JSON.stringify({ name, email: newClient.email.trim(), phone: newClient.phone.trim() }),
                 })
                 const data = await res.json()
                 if (!res.ok) {
-                    setServerError(errorMessage(data, "Couldn't create the client."))
+                    setServerError(apiError(data, tCommon("unexpectedError")))
                     return
                 }
                 onClientCreated(data)
@@ -123,6 +146,7 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                 customerId: clientId,
                 clientName: clientId ? null : name,
                 serviceId: serviceId || null,
+                staffId: staffId || null,
                 date,
                 time,
                 duration,
@@ -138,13 +162,13 @@ export default function AppointmentForm({ initial, clients, services, hours, def
             })
             const data = await res.json()
             if (!res.ok) {
-                setServerError(errorMessage(data, "Couldn't save the appointment."))
+                setServerError(apiError(data, tCommon("unexpectedError")))
                 return
             }
-            toast.success(editing ? "Appointment updated." : "Appointment booked.")
+            toast.success(editing ? t("form.updated") : t("form.booked"))
             onSaved(data)
         } catch {
-            setServerError("Unexpected error. Try again.")
+            setServerError(tCommon("unexpectedError"))
         } finally {
             setIsSaving(false)
         }
@@ -154,8 +178,8 @@ export default function AppointmentForm({ initial, clients, services, hours, def
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div role="dialog" aria-modal="true" className="flex max-h-[92vh] w-full max-w-lg flex-col rounded-2xl border border-border bg-surface shadow-2xl">
                 <div className="flex items-center justify-between border-b border-border px-6 py-4">
-                    <h2 className="text-lg font-semibold text-foreground">{editing ? "Edit appointment" : "New appointment"}</h2>
-                    <button onClick={onClose} aria-label="Close" className="text-foreground-muted transition-colors hover:text-foreground cursor-pointer">
+                    <h2 className="text-lg font-semibold text-foreground">{editing ? t("form.editTitle") : t("form.newTitle")}</h2>
+                    <button onClick={onClose} aria-label={tCommon("close")} className="text-foreground-muted transition-colors hover:text-foreground cursor-pointer">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
@@ -164,7 +188,7 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                     <div className="space-y-5 overflow-y-auto px-6 py-5">
                         {/* client */}
                         <div>
-                            <span className={labelClass}>Client</span>
+                            <span className={labelClass}>{t("form.client")}</span>
 
                             {mode === "search" ? (
                                 <div className="rounded-lg border border-border">
@@ -174,8 +198,8 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                                             autoFocus
                                             value={query}
                                             onChange={e => setQuery(e.target.value)}
-                                            placeholder="Search by name, email or phone"
-                                            aria-label="Search client"
+                                            placeholder={t("form.searchPlaceholder")}
+                                            aria-label={t("form.searchLabel")}
                                             className="w-full rounded-t-lg bg-background py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none"
                                         />
                                     </div>
@@ -187,13 +211,13 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                                                     <UserRound className="h-4 w-4 shrink-0 text-foreground-muted" />
                                                     <span className="min-w-0">
                                                         <span className="block truncate text-sm text-foreground">{c.name}</span>
-                                                        <span className="block truncate text-xs text-foreground-muted">{c.email}{c.phone && c.phone !== "n/a" ? ` · ${c.phone}` : ""}</span>
+                                                        <span className="block truncate text-xs text-foreground-muted">{contact(c)}</span>
                                                     </span>
                                                 </button>
                                             </li>
                                         ))}
                                         {matches.length === 0 && !query.trim() && (
-                                            <li className="px-3 py-3 text-xs text-foreground-muted">No clients yet. Type a name to create one.</li>
+                                            <li className="px-3 py-3 text-xs text-foreground-muted">{t("form.noClients")}</li>
                                         )}
                                         {query.trim() && (
                                             <>
@@ -201,14 +225,14 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                                                     <button type="button" onClick={() => setMode("new")}
                                                         className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-primary transition-colors hover:bg-background cursor-pointer">
                                                         <UserPlus className="h-4 w-4 shrink-0" />
-                                                        Create client &ldquo;{query.trim()}&rdquo;
+                                                        {t("form.createClient", { name: query.trim() })}
                                                     </button>
                                                 </li>
                                                 <li>
                                                     <button type="button" onClick={() => setMode("walkin")}
                                                         className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-foreground-muted transition-colors hover:bg-background cursor-pointer">
                                                         <UserRound className="h-4 w-4 shrink-0" />
-                                                        Book &ldquo;{query.trim()}&rdquo; as walk-in (no record)
+                                                        {t("form.bookWalkIn", { name: query.trim() })}
                                                     </button>
                                                 </li>
                                             </>
@@ -223,25 +247,25 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                                                 {mode === "existing" ? (selectedClient?.name ?? query) : query}
                                             </p>
                                             <p className="truncate text-xs text-foreground-muted">
-                                                {mode === "existing" && (selectedClient ? `${selectedClient.email}${selectedClient.phone && selectedClient.phone !== "n/a" ? ` · ${selectedClient.phone}` : ""}` : "Existing client")}
-                                                {mode === "walkin" && "Walk-in · not saved to your clients"}
-                                                {mode === "new" && "New client · will be added to your clients"}
+                                                {mode === "existing" && (selectedClient ? contact(selectedClient) : t("form.existingClient"))}
+                                                {mode === "walkin" && t("form.walkInInfo")}
+                                                {mode === "new" && t("form.newClientInfo")}
                                             </p>
                                         </div>
                                         <button type="button" onClick={resetClient} className="shrink-0 text-xs font-medium text-primary hover:underline cursor-pointer">
-                                            Change
+                                            {t("form.change")}
                                         </button>
                                     </div>
 
                                     {mode === "walkin" && (
-                                        <input aria-label="Client name" className={`${inputClass} mt-3`} value={query} onChange={e => setQuery(e.target.value)} />
+                                        <input aria-label={t("form.clientName")} className={`${inputClass} mt-3`} value={query} onChange={e => setQuery(e.target.value)} />
                                     )}
                                     {mode === "new" && (
                                         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                            <input aria-label="Client name" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} />
-                                            <input aria-label="Client email" type="email" placeholder="Email *" className={inputClass}
+                                            <input aria-label={t("form.clientName")} className={inputClass} value={query} onChange={e => setQuery(e.target.value)} />
+                                            <input aria-label={t("form.clientEmail")} type="email" placeholder={t("form.clientEmail")} className={inputClass}
                                                 value={newClient.email} onChange={e => setNewClient({ ...newClient, email: e.target.value })} />
-                                            <input aria-label="Client phone" type="tel" placeholder="Phone" className={inputClass}
+                                            <input aria-label={t("form.clientPhone")} type="tel" placeholder={t("form.clientPhone")} className={inputClass}
                                                 value={newClient.phone} onChange={e => setNewClient({ ...newClient, phone: e.target.value })} />
                                         </div>
                                     )}
@@ -249,50 +273,62 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                             )}
                         </div>
 
-                        {/* service */}
-                        <div>
-                            <label htmlFor="apt-service" className={labelClass}>Service</label>
-                            {services.length > 0 ? (
-                                <select id="apt-service" className={inputClass} value={serviceId} onChange={e => pickService(e.target.value)}>
-                                    {services.map(s => (
-                                        <option key={s.id} value={s.id}>{s.name} · {s.duration} min · {money(s.price)}</option>
-                                    ))}
+                        {/* service and professional */}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="apt-service" className={labelClass}>{t("form.service")}</label>
+                                {serviceOptions.length > 0 ? (
+                                    <select id="apt-service" className={inputClass} value={serviceId} onChange={e => pickService(e.target.value)}>
+                                        {serviceOptions.map(s => (
+                                            <option key={s.id} value={s.id}>{t("form.serviceOption", { name: s.name, minutes: s.duration, price: money(s.price) })}</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-foreground-muted">
+                                        {t("form.noServices")}{" "}
+                                        <Link href="/dashboard/services" className="font-medium text-primary hover:underline">{t("form.addServices")}</Link>
+                                    </p>
+                                )}
+                            </div>
+                            <div>
+                                <label htmlFor="apt-staff" className={labelClass}>{t("form.professional")}</label>
+                                <select id="apt-staff" className={inputClass} value={staffId} onChange={e => setStaffId(e.target.value)}>
+                                    {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                                 </select>
-                            ) : (
-                                <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-foreground-muted">
-                                    No services yet, a general appointment will be used.{" "}
-                                    <Link href="/dashboard/services" className="font-medium text-primary hover:underline">Add services</Link>
-                                </p>
-                            )}
+                            </div>
                         </div>
 
                         {/* when */}
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             <div className="col-span-2 sm:col-span-1">
-                                <label htmlFor="apt-date" className={labelClass}>Date</label>
+                                <label htmlFor="apt-date" className={labelClass}>{t("form.date")}</label>
                                 <input id="apt-date" type="date" required className={inputClass} value={date} onChange={e => setDate(e.target.value)} />
                             </div>
                             <div>
-                                <label htmlFor="apt-time" className={labelClass}>Start</label>
+                                <label htmlFor="apt-time" className={labelClass}>{t("form.start")}</label>
                                 <input id="apt-time" type="time" step={900} required className={inputClass} value={time} onChange={e => setTime(e.target.value)} />
                             </div>
                             <div>
-                                <label htmlFor="apt-duration" className={labelClass}>Duration</label>
+                                <label htmlFor="apt-duration" className={labelClass}>{t("form.duration")}</label>
                                 <select id="apt-duration" className={inputClass} value={duration} onChange={e => setDuration(Number(e.target.value))}>
-                                    {durationOptions.map(d => <option key={d} value={d}>{d} min</option>)}
+                                    {durationOptions.map(d => <option key={d} value={d}>{t("minutes", { minutes: d })}</option>)}
                                 </select>
                             </div>
                         </div>
-                        {endTime && <p className="-mt-3 text-xs text-foreground-muted">Ends at <span className="font-medium tabular-nums text-foreground">{endTime}</span></p>}
+                        {endTime && (
+                            <p className="-mt-3 text-xs text-foreground-muted">
+                                {t.rich("form.endsAt", { time: endTime, b: chunks => <span className="font-medium tabular-nums text-foreground">{chunks}</span> })}
+                            </p>
+                        )}
 
-                        {hoursIssue && (
+                        {issueText && (
                             <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
                                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                                 <div>
-                                    <p className="text-foreground">{hoursIssue}</p>
+                                    <p className="text-foreground">{issueText}</p>
                                     <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-xs text-foreground-muted">
                                         <input type="checkbox" className="accent-primary" checked={allowOutside} onChange={e => setAllowOutside(e.target.checked)} />
-                                        Book anyway
+                                        {t("form.bookAnyway")}
                                     </label>
                                 </div>
                             </div>
@@ -300,20 +336,22 @@ export default function AppointmentForm({ initial, clients, services, hours, def
 
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label htmlFor="apt-price" className={labelClass}>Price ({currency})</label>
+                                <label htmlFor="apt-price" className={labelClass}>{t("form.price", { currency })}</label>
                                 <input id="apt-price" inputMode="decimal" className={inputClass} value={price} onChange={e => setPrice(e.target.value)} />
                             </div>
                             <div>
-                                <label htmlFor="apt-status" className={labelClass}>Status</label>
+                                <label htmlFor="apt-status" className={labelClass}>{t("form.status")}</label>
                                 <select id="apt-status" className={inputClass} value={status} onChange={e => setStatus(e.target.value as AppointmentStatus)}>
-                                    {STATUS_ORDER.map(s => <option key={s} value={s}>{STATUS[s].label}</option>)}
+                                    {STATUS_ORDER.map(s => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
                                 </select>
                             </div>
                         </div>
 
                         <div>
-                            <label htmlFor="apt-notes" className={labelClass}>Notes <span className="font-normal text-foreground-muted">(optional)</span></label>
-                            <textarea id="apt-notes" rows={2} maxLength={1000} className={inputClass} placeholder="Anything to remember about this appointment"
+                            <label htmlFor="apt-notes" className={labelClass}>
+                                {t("form.notes")} <span className="font-normal text-foreground-muted">{t("form.optional")}</span>
+                            </label>
+                            <textarea id="apt-notes" rows={2} maxLength={1000} className={inputClass} placeholder={t("form.notesPlaceholder")}
                                 value={notes} onChange={e => setNotes(e.target.value)} />
                         </div>
 
@@ -327,11 +365,11 @@ export default function AppointmentForm({ initial, clients, services, hours, def
                     <div className="flex justify-end gap-3 border-t border-border px-6 py-4">
                         <button type="button" onClick={onClose}
                             className="rounded-lg px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-border hover:text-foreground cursor-pointer">
-                            Cancel
+                            {tCommon("cancel")}
                         </button>
                         <button type="submit" disabled={isSaving}
                             className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer">
-                            {isSaving ? "Saving..." : editing ? "Save changes" : "Book appointment"}
+                            {isSaving ? tCommon("saving") : editing ? t("form.saveChanges") : t("form.book")}
                         </button>
                     </div>
                 </form>

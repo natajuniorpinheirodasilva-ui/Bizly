@@ -237,6 +237,155 @@
     "subscription": {
       "inactive": "Sua assinatura está inativa. Escolha um plano para continuar fazendo alterações.",
       "not_found": "Assinatura não encontrada."
+    },
+    "appointment": {
+      "not_found": "Agendamento não encontrado.",
+      "client_required": "Escolha um cliente ou digite um nome.",
+      "client_name_too_long": "O nome do cliente pode ter no máximo 120 caracteres.",
+      "invalid_datetime": "Data ou horário inválido.",
+      "invalid_duration": "A duração precisa ser entre 5 e 720 minutos.",
+      "invalid_price": "O preço precisa ser entre 0 e 1.000.000.",
+      "invalid_status": "Status inválido.",
+      "notes_too_long": "As observações podem ter no máximo 1000 caracteres.",
+      "service_inactive": "Este serviço está desativado. Escolha outro ou reative-o em Serviços.",
+      "conflict": "Esse horário conflita com {name} ({start}–{end}).",
+      "slot_taken": "Esse horário acabou de ser ocupado por outra pessoa. Escolha outro horário.",
+      "closed_day": "Seu negócio está fechado neste dia.",
+      "outside_hours": "Fora do horário de funcionamento ({start}–{end}).",
+      "invalid_range": "Período inválido.",
+      "range_too_long": "O período pode ter no máximo 93 dias."
+    },
+    "staff": {
+      "not_found": "Este profissional não faz parte do seu negócio."
+    },
+    "hours": {
+      "invalid_day": "Dia da semana inválido.",
+      "duplicate_day": "Cada dia só pode aparecer uma vez.",
+      "invalid_time": "Os horários precisam estar no formato HH:MM.",
+      "open_after_close": "O horário de abertura precisa ser antes do fechamento."
+    },
+    "company": {
+      "not_found": "Negócio não encontrado."
+    }
+  },
+  "schedule": {
+    "title": "Agenda",
+    "subtitle": "Marque, organize e acompanhe os atendimentos da sua equipe.",
+    "exportPdf": "Exportar PDF",
+    "newAppointment": "Novo agendamento",
+    "viewLabel": "Visualização",
+    "views": {
+      "calendar": "Calendário",
+      "list": "Lista"
+    },
+    "rangeLabel": "Período",
+    "ranges": {
+      "day": "Dia",
+      "week": "Semana",
+      "month": "Mês"
+    },
+    "previous": "Anterior",
+    "next": "Próximo",
+    "today": "Hoje",
+    "searchPlaceholder": "Buscar cliente ou serviço",
+    "searchLabel": "Buscar agendamentos",
+    "statusFilterLabel": "Filtrar por status",
+    "allStatuses": "Todos os status",
+    "staffFilterLabel": "Filtrar por profissional",
+    "allStaff": "Todos os profissionais",
+    "summary": "<b>{count}</b> {count, plural, one {agendamento} other {agendamentos}} · <b>{completed}</b> concluídos · <b>{expected}</b> previstos",
+    "loadFailed": "Não foi possível carregar a agenda.",
+    "referenceFailed": "Não foi possível carregar clientes e serviços.",
+    "statusChanged": "{name}: {status}.",
+    "deleted": "Agendamento excluído.",
+    "pdfFailed": "Não foi possível gerar o PDF.",
+    "pdfDownloadFailed": "Erro ao baixar o documento.",
+    "deleteDialog": {
+      "title": "Excluir este agendamento?",
+      "body": "{name} · {date} às {time}. Se o atendimento só não aconteceu, prefira marcar como cancelado ou falta, para manter o histórico.",
+      "keep": "Manter",
+      "confirm": "Excluir"
+    },
+    "status": {
+      "SCHEDULED": "Agendado",
+      "CONFIRMED": "Confirmado",
+      "COMPLETED": "Concluído",
+      "CANCELLED": "Cancelado",
+      "NO_SHOW": "Faltou"
+    },
+    "statusAction": {
+      "SCHEDULED": "Marcar como agendado",
+      "CONFIRMED": "Confirmar",
+      "COMPLETED": "Concluir",
+      "CANCELLED": "Cancelar",
+      "NO_SHOW": "Marcar falta"
+    },
+    "walkIn": "Avulso",
+    "minutes": "{minutes} min",
+    "dayCount": "{count, plural, one {# agendamento} other {# agendamentos}}",
+    "list": {
+      "empty": "Nenhum agendamento neste período.",
+      "time": "Horário",
+      "client": "Cliente",
+      "service": "Serviço",
+      "professional": "Profissional",
+      "price": "Preço",
+      "status": "Status",
+      "actions": "Ações",
+      "markCompleted": "Marcar como concluído",
+      "markCompletedLabel": "Marcar atendimento de {name} como concluído",
+      "moreActions": "Mais ações"
+    },
+    "calendar": {
+      "clickToBook": "Clique para agendar neste horário"
+    },
+    "details": {
+      "dialogLabel": "Agendamento de {name}",
+      "changeStatus": "Mudar status",
+      "withStaff": "Com {name}"
+    },
+    "form": {
+      "newTitle": "Novo agendamento",
+      "editTitle": "Editar agendamento",
+      "client": "Cliente",
+      "searchPlaceholder": "Buscar por nome, email ou telefone",
+      "searchLabel": "Buscar cliente",
+      "noClients": "Nenhum cliente ainda. Digite um nome para cadastrar.",
+      "createClient": "Cadastrar cliente “{name}”",
+      "bookWalkIn": "Agendar “{name}” como avulso (sem cadastro)",
+      "existingClient": "Cliente cadastrado",
+      "walkInInfo": "Avulso · não fica salvo nos seus clientes",
+      "newClientInfo": "Cliente novo · será adicionado aos seus clientes",
+      "change": "Trocar",
+      "clientName": "Nome do cliente",
+      "clientEmail": "Email",
+      "clientPhone": "Telefone",
+      "service": "Serviço",
+      "noServices": "Nenhum serviço cadastrado; será usado um atendimento geral.",
+      "addServices": "Cadastrar serviços",
+      "serviceOption": "{name} · {minutes} min · {price}",
+      "professional": "Profissional",
+      "date": "Data",
+      "start": "Início",
+      "duration": "Duração",
+      "endsAt": "Termina às <b>{time}</b>",
+      "closedDay": "Seu negócio está fechado neste dia.",
+      "outsideHours": "Fora do horário de funcionamento ({start}–{end}).",
+      "bookAnyway": "Agendar mesmo assim",
+      "price": "Preço ({currency})",
+      "status": "Status",
+      "notes": "Observações",
+      "optional": "(opcional)",
+      "notesPlaceholder": "Algo para lembrar sobre este atendimento",
+      "chooseClient": "Escolha um cliente, cadastre um novo ou agende como avulso.",
+      "typeName": "Digite o nome do cliente.",
+      "contactRequired": "Informe um email ou telefone para cadastrar o cliente.",
+      "invalidPrice": "Informe um preço válido.",
+      "confirmOutside": "Marque \"Agendar mesmo assim\" para continuar.",
+      "updated": "Agendamento atualizado.",
+      "booked": "Agendamento criado.",
+      "saveChanges": "Salvar alterações",
+      "book": "Agendar"
     }
   }
 }
