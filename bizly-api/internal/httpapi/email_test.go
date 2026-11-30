@@ -1,6 +1,9 @@
 package httpapi
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestValidEmail(t *testing.T) {
 	tests := []struct {
@@ -18,6 +21,8 @@ func TestValidEmail(t *testing.T) {
 		{"josé@gmail.com", false},
 		{"Maria <maria@gmail.com>", false},
 		{"maria@gmail.", false},
+		{strings.Repeat("a", 64) + "@" + strings.Repeat("b", 185) + ".com", true},  // 254 chars
+		{strings.Repeat("a", 64) + "@" + strings.Repeat("b", 186) + ".com", false}, // 255 chars
 	}
 
 	for _, tt := range tests {

@@ -9,6 +9,10 @@ import (
 // validEmail is stricter than the RFC: plain address only, ASCII only and a
 // dot in the domain ("a@gmail.com" ok; "a@localhost" and "a@não.com" not).
 func validEmail(email string) bool {
+	if len(email) > 254 {
+		return false
+	}
+
 	addr, err := mail.ParseAddress(email)
 	if err != nil || addr.Address != email {
 		return false

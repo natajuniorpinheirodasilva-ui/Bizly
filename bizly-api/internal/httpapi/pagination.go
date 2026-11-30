@@ -16,6 +16,8 @@ type pageResponse[T any] struct {
 const (
 	defaultLimit = 20
 	maxLimit     = 100
+	// keeps (page-1)*limit far from int overflow, which would become a negative OFFSET
+	maxPage = 1_000_000
 )
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
@@ -27,6 +29,9 @@ func parsePagination(r *http.Request) (page, limit int) {
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
 		page = 1
+	}
+	if page > maxPage {
+		page = maxPage
 	}
 
 	limitStr := q.Get("limit")

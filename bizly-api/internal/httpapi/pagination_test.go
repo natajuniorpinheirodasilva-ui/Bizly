@@ -28,6 +28,9 @@ func TestParsePagination(t *testing.T) {
 		{"/clients?limit=99", 1, 99},
 		{"/clients?limit=100", 1, 100},
 		{"/clients?limit=101", 1, 100},
+		{"/clients?page=1000000", 1000000, 20},
+		{"/clients?page=1000001", 1000000, 20},
+		{"/clients?page=9223372036854775807&limit=100", 1000000, 100},
 	}
 
 	for _, tt := range tests {
