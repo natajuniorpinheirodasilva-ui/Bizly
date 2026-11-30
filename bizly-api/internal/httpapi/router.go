@@ -26,10 +26,13 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/v1/auth/register", s.handleRegister)
 	mux.HandleFunc("GET /api/v1/auth/me", s.requireAuth(s.handleMe))
+	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)
+	mux.HandleFunc("GET /api/v1/subscription", s.requireAuth(s.handleGetSubscription))
 	mux.HandleFunc("GET /api/v1/clients", s.requireAuth(s.handleListClients))
-	mux.HandleFunc("POST /api/v1/clients", s.requireAuth(s.handleCreateClient))
-	mux.HandleFunc("PUT /api/v1/clients/{id}", s.requireAuth(s.handleUpdateClient))
-	mux.HandleFunc("DELETE /api/v1/clients/{id}", s.requireAuth(s.handleDeleteClient))
+	// writes need an active subscription; reads keep working when it lapses
+	mux.HandleFunc("POST /api/v1/clients", s.requireAuth(s.requireWriteAccess(s.handleCreateClient)))
+	mux.HandleFunc("PUT /api/v1/clients/{id}", s.requireAuth(s.requireWriteAccess(s.handleUpdateClient)))
+	mux.HandleFunc("DELETE /api/v1/clients/{id}", s.requireAuth(s.requireWriteAccess(s.handleDeleteClient)))
 	return s.logRequests(cors(mux))
 }
 

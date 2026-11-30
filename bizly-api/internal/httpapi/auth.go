@@ -145,6 +145,16 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_, err = tx.Exec(ctx, `
+		INSERT INTO subscriptions (company_id, plan_id, status, trial_ends_at)
+		VALUES ($1, $2, 'TRIALING', now() + make_interval(days => $3))`,
+		companyID, trialPlanID, trialDays)
+	if err != nil {
+		s.logger.Error("register: insert subscription", "err", err)
+		writeError(w, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		s.logger.Error("register: commit new account", "err", err)
 		writeError(w, http.StatusInternalServerError, "Internal server error")

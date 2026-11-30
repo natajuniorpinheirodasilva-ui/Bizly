@@ -8,16 +8,12 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: estrutura dos planos no banco** (ver seção "Planos"). A paginação e a busca de clientes estão prontas.
+**Próximo: idiomas** (ver seção "Idiomas"). Paginação/busca de clientes e a estrutura dos planos estão prontas.
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
-Pendências pequenas da paginação:
-- `parsePagination` não tem teto para `page`: `?page=9223372036854775807` estoura o cálculo do offset
-  (vira negativo) e a API responde 500. Limitar `page` (ex.: 1.000.000) e adicionar o caso ao teste.
-- Limite de 254 caracteres no `validEmail` (mudança local, sem commit, em 30/11) precisa de um caso no teste.
-
-Ordem geral combinada: ~~paginação~~ → **planos (banco)** → idiomas → services → appointments → resto do Python.
+Ordem geral combinada: ~~paginação~~ → ~~planos (banco)~~ → **idiomas** → services → appointments → resto do Python.
+O que falta nos planos (preços, página de planos, pagamento) está no TODO.
 
 Paginação (referência para as próximas listas): offset com `?page=&limit=&q=`, `limit` padrão 20 e máximo 100,
 resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `searchPattern` (escapa `%` e `_`),
@@ -43,9 +39,13 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **14 dias de teste grátis**, tudo liberado, sem cartão.
 - Recursos com custo por uso (SMS, WhatsApp) entram como cota ou pacote extra, nunca ilimitados.
 - Valores **não definidos** ainda. Os planos da landing page ($0/$49/$99) são de exemplo e serão trocados.
-- Banco: preço por moeda numa tabela própria (plano + moeda + base + por profissional + profissionais incluídos);
-  remover `max_appointments_month`; register cria a assinatura `TRIALING` com `trial_ends_at` em 14 dias.
-  Tudo numa **migration nova** (não editar a `00001`).
+- **Implementado** (migration `00002_plans.sql`): planos `SOLO`/`TEAM`/`BUSINESS`, preços por moeda em `plan_prices`
+  (vazia até os preços serem decididos), assinatura `TRIALING` de 14 dias no plano Business criada no register.
+- Acesso: `ACTIVE` e teste em andamento = tudo; `PAST_DUE` = tudo por 7 dias após `current_period_end`;
+  teste vencido e `CANCELED` = só leitura. Escrita bloqueada responde **402**, via `requireWriteAccess`
+  (toda rota de escrita nova deve usar). Regra pura em `accessFor`, com teste.
+- `subscriptions` não tem RLS (webhooks leem sem empresa): filtrar sempre por `company_id`.
+  O usuário `bizly_app` só pode ler `plans` e `plan_prices`.
 
 ## Idiomas
 
@@ -72,6 +72,7 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | feito (senha com argon2id) |
 | `GET /api/v1/auth/me` | feito, mas o nome volta vazio |
 | `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
+| `GET /api/v1/plans` (público), `GET /api/v1/subscription` | feito |
 | services, appointments, settings, expenses/incomes, dashboard, analytics | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:

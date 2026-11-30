@@ -5,10 +5,9 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Prioridade
 
-- [ ] **Paginação nas listas.** Hoje o `GET /clients` devolve todos os clientes de uma vez.
-  Toda lista que cresce com o uso (clients, appointments, expenses, incomes) precisa de
-  paginação e de um limite máximo por página. O frontend também precisa paginar/buscar.
-- [ ] **Planos e assinatura** (ver seção "Planos").
+- [x] **Paginação nas listas.** Feita nos clients. As próximas listas (appointments, expenses, incomes)
+  já nascem paginadas, usando `parsePagination`, `searchPattern` e `pageResponse[T]`.
+- [ ] **Planos e assinatura** (ver seção "Planos"). Estrutura pronta; faltam preços, landing page e pagamento.
 - [ ] **Idiomas** (ver seção "Idiomas").
 
 ## Antes de colocar clientes reais
@@ -26,13 +25,19 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Planos
 
-- [ ] Definir planos, limites e preços (cobrança mensal, por número de profissionais).
-- [ ] Ajustar as tabelas `plans`/`subscriptions` numa migration nova.
-- [ ] Register cria a assinatura em teste grátis (`TRIALING`, `trial_ends_at`).
-- [ ] Aplicar os limites do plano na API (ex.: máximo de profissionais).
-- [ ] O que cada status libera: `TRIALING`/`ACTIVE` tudo, `PAST_DUE` prazo de carência, `CANCELED` só leitura.
-- [ ] Trocar os planos de exemplo da landing page pelos reais.
-- [ ] Integração com o provedor de pagamento (Stripe / Asaas).
+- [x] Planos Solo (1 profissional), Team (até 10) e Business (ilimitado) na migration `00002_plans.sql`.
+- [x] Preços por moeda na tabela `plan_prices` (base + profissionais incluídos + valor por profissional extra).
+- [x] Register cria a assinatura em teste grátis de 14 dias, no plano Business (tudo liberado).
+- [x] Acesso por status: `ACTIVE` e teste em andamento = tudo; `PAST_DUE` = tudo por mais 7 dias após o fim do período;
+  teste vencido e `CANCELED` = só leitura. Escritas bloqueadas respondem **402**. Aplicado nas rotas de escrita dos clients.
+- [x] `GET /api/v1/plans?currency=BRL` (público) e `GET /api/v1/subscription`. Aviso de teste/só leitura no painel.
+- [ ] **Definir os preços** e inserir em `plan_prices` numa migration nova (hoje a tabela está vazia e a API devolve `price: null`).
+- [ ] Toda rota de escrita nova usa `s.requireAuth(s.requireWriteAccess(...))`.
+- [ ] Aplicar o limite de profissionais (`max_staff`) quando existir o convite de membros.
+- [ ] Recursos do plano (`features`: `staff_reports`, `multi_location`) conferidos quando esses recursos existirem.
+- [ ] Página de escolher plano e trocar de plano; link no aviso do painel.
+- [ ] Trocar os planos de exemplo da landing page pelos reais (usar `GET /api/v1/plans`).
+- [ ] Integração com o provedor de pagamento (Stripe / Asaas) e webhooks atualizando `subscriptions`.
 
 ## Idiomas
 
