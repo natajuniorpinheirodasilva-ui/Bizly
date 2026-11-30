@@ -1,7 +1,11 @@
+import { useTranslations } from "next-intl"
+
 export default function Footer() {
+    const t = useTranslations("footer")
+
     return (
         <footer className="border-t border-border py-4 text-center text-xs text-foreground-muted">
-            © {new Date().getFullYear()} Bizly. All rights reserved.
+            {t("rights", { year: new Date().getFullYear() })}
         </footer>
     )
 }

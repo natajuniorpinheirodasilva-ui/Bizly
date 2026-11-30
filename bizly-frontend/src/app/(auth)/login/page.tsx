@@ -5,14 +5,21 @@ import { Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 import Footer from "@/components/Footer"
 import FormInput from "@/components/ui/FormInput"
+import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
+import { useApiError } from "@/lib/apiError"
+import { LOCALE_COOKIE, isLocale } from "@/i18n/config"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import Cookies from "js-cookie"
 
 
 export default function Login() {
     const router = useRouter()
+    const t = useTranslations("auth")
+    const tCommon = useTranslations("common")
+    const apiError = useApiError()
 
     const [email, setEmail] = useState<string>("")
     const [password, setPassword] = useState<string>("")
@@ -23,7 +30,7 @@ export default function Login() {
     async function handleLogin(e: React.FormEvent) {
         e.preventDefault()
         if (!email.trim() || !password.trim()) {
-            toast.error("Invalid credentials")
+            toast.error(t("fieldsRequired"))
             return
         }
 
@@ -40,13 +47,8 @@ export default function Login() {
 
             const data = await response.json()
 
-            if (response.status === 401) {
-                toast.error("Invalid credentials")
-                return
-            }
-
             if (!response.ok) {
-                toast.error(data.detail || "An error has occurred.")
+                toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
 
@@ -56,10 +58,15 @@ export default function Login() {
                 Cookies.set("bizly_token", data.access_token)
             }
 
+            // the account's language wins over the one picked on this device
+            if (isLocale(data.user?.locale)) {
+                Cookies.set(LOCALE_COOKIE, data.user.locale, { expires: 365, sameSite: "lax" })
+            }
+
             setTimeout(() => router.push("/"))
 
-        } catch (err: any) {
-            toast.error(err?.message || "Unexpected error.")
+        } catch {
+            toast.error(tCommon("unexpectedError"))
         } finally {
             setIsLoading(false)
         }
@@ -74,12 +81,13 @@ export default function Login() {
                 >
                     Biz<span className="text-primary">ly</span>
                 </Link>
+                <LocaleSwitcher />
             </nav>
 
             <main className="flex flex-1 items-center justify-center p-6 bg-surface/40">
                 <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-10 shadow-xl">
                     <h1 className="mb-8 text-3xl font-bold tracking-tight text-foreground">
-                        Log in to your account
+                        {t("login.title")}
                     </h1>
 
                     <form
@@ -91,7 +99,7 @@ export default function Login() {
                                 htmlFor="email"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
                             >
-                                Email
+                                {t("email")}
                             </label>
                             <FormInput
                                 onChange={(e) => setEmail(e.target.value)}
@@ -99,7 +107,7 @@ export default function Login() {
                                 autoComplete="email"
                                 id="email"
                                 type="email"
-                                placeholder="name@company.com"
+                                placeholder={t("emailPlaceholder")}
                             />
                         </div>
 
@@ -108,7 +116,7 @@ export default function Login() {
                                 htmlFor="password"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
                             >
-                                Password
+                                {t("password")}
                             </label>
                             <div className="relative flex items-center">
                                 <FormInput
@@ -122,7 +130,7 @@ export default function Login() {
 
                                 <button
                                     type="button"
-                                    aria-label={seePassword ? "Hide password" : "Show password"}
+                                    aria-label={seePassword ? t("hidePassword") : t("showPassword")}
                                     onClick={() => setSeePassword(!seePassword)}
                                     className="absolute right-3 text-foreground-muted hover:text-foreground transition-colors cursor-pointer top-1/2 -translate-y-1/2"
                                 >
@@ -143,7 +151,7 @@ export default function Login() {
                                     htmlFor="remember"
                                     className="text-sm text-foreground-muted cursor-pointer select-none leading-none"
                                 >
-                                    Remember me
+                                    {t("login.rememberMe")}
                                 </label>
                             </div>
                         </div>
@@ -155,7 +163,7 @@ export default function Login() {
                                 ? "cursor-not-allowed opacity-70 rounded-lg bg-primary py-3.5 text-base font-semibold text-white transition-colors"
                                 : "cursor-pointer rounded-lg bg-primary py-3.5 text-base font-semibold text-white hover:bg-primary-hover hover:scale-101 transition-all duration-300"}
                         >
-                            {isLoading ? "LOGGING IN" : "LOG IN"}
+                            {isLoading ? t("login.submitting") : t("login.submit")}
                         </button>
 
                         <div className="text-center pt-2">
@@ -163,19 +171,19 @@ export default function Login() {
                                 href="/passwordreset"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted hover:text-foreground transition-colors"
                             >
-                                Forgot your password?
+                                {t("login.forgot")}
                             </Link>
                         </div>
                     </form>
 
                     <div className="mt-8 border-t border-border pt-6 text-center">
                         <p className="text-sm text-foreground-muted">
-                            Don't have an account?{" "}
+                            {t("login.noAccount")}{" "}
                             <Link
                                 href="/register"
                                 className="font-semibold text-primary hover:underline"
                             >
-                                Register
+                                {t("login.register")}
                             </Link>
                         </p>
                     </div>

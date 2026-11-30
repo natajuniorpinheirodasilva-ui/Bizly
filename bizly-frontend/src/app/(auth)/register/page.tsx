@@ -5,12 +5,20 @@ import { CheckCircle2, Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 import Footer from "@/components/Footer"
 import FormInput from "@/components/ui/FormInput"
+import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
+import { useApiError } from "@/lib/apiError"
 import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 
 export default function Register() {
     const router = useRouter()
+    const locale = useLocale()
+    const t = useTranslations("auth")
+    const tCommon = useTranslations("common")
+    const tErrors = useTranslations("errors")
+    const apiError = useApiError()
 
     const [seePassword, setSeePassword] = useState(false)
 
@@ -26,17 +34,17 @@ export default function Register() {
         e.preventDefault()
 
         if (!companyName.trim() || !name.trim() || !email.trim() || !password.trim()) {
-            toast.error("Invalid credentials.")
+            toast.error(t("fieldsRequired"))
             return
         }
 
         if (password.length < 8) {
-            toast.error("Please, insert a longer password")
+            toast.error(tErrors("auth.password_too_short"))
             return
         }
 
         if (password.length > 72) {
-            toast.error("Please, insert a shorter password")
+            toast.error(tErrors("auth.password_too_long"))
             return
         }
 
@@ -50,22 +58,23 @@ export default function Register() {
                     company_name: companyName,
                     name: name,
                     email: email,
-                    password: password
+                    password: password,
+                    locale: locale
                 })
             })
 
             const data = await response.json()
 
             if (!response.ok) {
-                toast.error(typeof data.detail === "string" ? data.detail : "An error has occurred.")
+                toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
 
             setSuccess(true)
             setTimeout(() => router.push("/login"), 1000)
 
-        } catch (err: any) {
-            toast.error("Unexpected error.")
+        } catch {
+            toast.error(tCommon("unexpectedError"))
         } finally {
             setIsLoading(false)
         }
@@ -80,18 +89,19 @@ export default function Register() {
                 >
                     Biz<span className="text-primary">ly</span>
                 </Link>
+                <LocaleSwitcher />
             </nav>
 
             <main className="flex flex-1 items-center justify-center p-6 bg-surface/40">
                 <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-10 shadow-xl">
                     <h1 className="mb-8 text-3xl font-bold tracking-tight text-foreground">
-                        Register an account
+                        {t("register.title")}
                     </h1>
 
                     {success && (
                         <div className="mb-6 flex items-center gap-2 rounded-lg bg-green-500/10 p-4 text-sm text-green-500 border border-green-500/20">
                             <CheckCircle2 className="h-5 w-5" />
-                            <p>Account created successfully</p>
+                            <p>{t("register.success")}</p>
                         </div>
                     )}
 
@@ -104,7 +114,7 @@ export default function Register() {
                                 htmlFor="company-name"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
                             >
-                                Your Company Name
+                                {t("register.companyName")}
                             </label>
                             <FormInput
                                 onChange={(e) => setCompanyName(e.target.value)}
@@ -112,7 +122,7 @@ export default function Register() {
                                 autoComplete="organization"
                                 id="company-name"
                                 type="text"
-                                placeholder="Bizly"
+                                placeholder={t("register.companyPlaceholder")}
                             />
                         </div>
 
@@ -121,7 +131,7 @@ export default function Register() {
                                 htmlFor="name"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
                             >
-                                Name
+                                {t("register.name")}
                             </label>
                             <FormInput
                                 onChange={(e) => setName(e.target.value)}
@@ -129,7 +139,7 @@ export default function Register() {
                                 autoComplete="name"
                                 id="name"
                                 type="text"
-                                placeholder="John Alex"
+                                placeholder={t("register.namePlaceholder")}
                             />
                         </div>
 
@@ -138,7 +148,7 @@ export default function Register() {
                                 htmlFor="email"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
                             >
-                                Email
+                                {t("email")}
                             </label>
                             <FormInput
                                 onChange={(e) => setEmail(e.target.value)}
@@ -146,7 +156,7 @@ export default function Register() {
                                 autoComplete="email"
                                 id="email"
                                 type="email"
-                                placeholder="name@company.com"
+                                placeholder={t("emailPlaceholder")}
                             />
                         </div>
 
@@ -155,7 +165,7 @@ export default function Register() {
                                 htmlFor="password"
                                 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
                             >
-                                Password
+                                {t("password")}
                             </label>
                             <div className="relative flex items-center">
                                 <FormInput
@@ -169,6 +179,7 @@ export default function Register() {
 
                                 <button
                                     type="button"
+                                    aria-label={seePassword ? t("hidePassword") : t("showPassword")}
                                     onClick={() => setSeePassword(!seePassword)}
                                     className="absolute right-3 text-foreground-muted hover:text-foreground transition-colors cursor-pointer top-1/2 -translate-y-1/2"
                                 >
@@ -181,20 +192,10 @@ export default function Register() {
                         </div>
 
                         <p className="text-xs text-foreground-muted">
-                            By signing up, you agree to our{" "}
-                            <Link
-                                href="/terms"
-                                className="text-primary hover:underline"
-                            >
-                                Terms of Service
-                            </Link>{" "}
-                            and{" "}
-                            <Link
-                                href="/privacy"
-                                className="text-primary hover:underline"
-                            >
-                                Privacy Policy
-                            </Link>.
+                            {t.rich("register.terms", {
+                                terms: (chunks) => <Link href="/terms" className="text-primary hover:underline">{chunks}</Link>,
+                                privacy: (chunks) => <Link href="/privacy" className="text-primary hover:underline">{chunks}</Link>,
+                            })}
                         </p>
 
                         <button
@@ -203,18 +204,18 @@ export default function Register() {
                             className={isLoading
                                 ? "mt-2 cursor-not-allowed opacity-70 rounded-lg bg-primary py-3.5 text-base font-semibold text-white transition-all duration-300"
                                 : "mt-2 cursor-pointer rounded-lg bg-primary py-3.5 text-base font-semibold text-white hover:bg-primary-hover hover:scale-101 transition-all duration-300"}                        >
-                            {isLoading ? "CREATING..." : "CREATE ACCOUNT"}
+                            {isLoading ? t("register.submitting") : t("register.submit")}
                         </button>
                     </form>
 
                     <div className="mt-8 border-t border-border pt-6 text-center">
                         <p className="text-sm text-foreground-muted">
-                            Already have an account?{" "}
+                            {t("register.haveAccount")}{" "}
                             <Link
                                 href="/login"
                                 className="font-semibold text-primary hover:underline"
                             >
-                                Log in
+                                {t("register.login")}
                             </Link>
                         </p>
                     </div>

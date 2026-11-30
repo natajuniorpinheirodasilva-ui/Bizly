@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Users, Calendar, TrendingUp } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
 import StatusBadge from "./schedule/_components/StatusBadge"
@@ -22,6 +23,8 @@ type Appointment = {
 }
 
 export default function Dashboard() {
+    const t = useTranslations("dashboard")
+    const locale = useLocale()
     const [stats, setStats] = useState<Stats | null>(null)
     const [appointments, setAppointments] = useState<Appointment[]>([])
     const [isLoading, setIsLoading] = useState(true)
@@ -44,38 +47,52 @@ export default function Dashboard() {
                     setAppointments(appointmentsData.slice(0, 5))
                 }
             } catch {
-                toast.error("Error loading dashboard data")
+                toast.error(t("loadFailed"))
                 return
             } finally {
                 setIsLoading(false)
             }
         }
         fetchDashboardData()
-    }, [])
+    }, [t])
+
+    // the stats endpoint doesn't send the company's currency yet, so revenue is shown without a symbol
+    const amount = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
     const statCards = [
         {
-            label: "Total Clients",
+            label: t("stats.clients"),
             value: stats ? (stats.total_clients || 0) : "—",
             icon: Users,
         },
         {
-            label: "Appointments",
+            label: t("stats.appointments"),
             value: stats ? (stats.total_appointments || 0) : "—",
             icon: Calendar,
         },
         {
-            label: "Revenue",
-            value: stats ? `$${(stats.total_revenue || 0).toFixed(2)}` : "—",
+            label: t("stats.revenue"),
+            value: stats ? amount.format(stats.total_revenue || 0) : "—",
             icon: TrendingUp,
         },
     ]
 
+    const tableHead = (
+        <thead className="border-b border-border bg-background/50">
+            <tr>
+                <th className="px-4 py-3 font-medium text-foreground-muted">{t("recent.client")}</th>
+                <th className="px-4 py-3 font-medium text-foreground-muted">{t("recent.date")}</th>
+                <th className="px-4 py-3 font-medium text-foreground-muted">{t("recent.time")}</th>
+                <th className="px-4 py-3 font-medium text-foreground-muted">{t("recent.status")}</th>
+            </tr>
+        </thead>
+    )
+
     return (
         <div className="space-y-8">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">Welcome back</h1>
-                <p className="text-foreground-muted mt-1">Here is what&apos;s happening with your business today.</p>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("title")}</h1>
+                <p className="text-foreground-muted mt-1">{t("subtitle")}</p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -97,29 +114,11 @@ export default function Dashboard() {
             </div>
 
             <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-                <h2 className="text-lg font-semibold text-foreground mb-4">Recent Activity</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-4">{t("recent.title")}</h2>
                 {isLoading ? (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="border-b border-border bg-background/50">
-                                <tr>
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Client
-                                    </th>
-
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Date
-                                    </th>
-
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Time
-                                    </th>
-
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Status
-                                    </th>
-                                </tr>
-                            </thead>
+                            {tableHead}
                             <tbody className="divide-y divide-border">
                                 {Array.from({ length: 3 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
@@ -145,30 +144,12 @@ export default function Dashboard() {
                     </div>
                 ) : appointments.length === 0 ? (
                     <div className="flex items-center justify-center rounded-xl border border-dashed border-border/50 bg-background/50 py-12">
-                        <p className="text-sm text-foreground-muted">Recent appointments will appear here.</p>
+                        <p className="text-sm text-foreground-muted">{t("recent.empty")}</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="border-b border-border bg-background/50">
-                                <tr>
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Client
-                                    </th>
-
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Date
-                                    </th>
-
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Time
-                                    </th>
-
-                                    <th className="px-4 py-3 font-medium text-foreground-muted">
-                                        Status
-                                    </th>
-                                </tr>
-                            </thead>
+                            {tableHead}
                             <tbody className="divide-y divide-border">
                                 {appointments.map((item) => (
                                     <tr key={item.id} className="transition-colors hover:bg-background/50">

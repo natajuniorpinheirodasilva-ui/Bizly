@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "description": "Agenda, clientes e financeiro do seu negócio"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "saving": "Salvando...",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "close": "Fechar",
+    "unexpectedError": "Erro inesperado. Tente novamente.",
+    "language": "Idioma"
+  },
+  "locales": {
+    "en": "English",
+    "pt-BR": "Português (Brasil)"
+  },
+  "nav": {
+    "overview": "Visão geral",
+    "clients": "Clientes",
+    "schedule": "Agenda",
+    "analytics": "Relatórios",
+    "settings": "Configurações",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu"
+  },
+  "header": {
+    "workspace": "Espaço de trabalho",
+    "myAccount": "Minha conta",
+    "accountMenu": "Menu da conta",
+    "logout": "Sair"
+  },
+  "banner": {
+    "readOnly": "Sua assinatura está inativa. Você ainda pode ver seus dados, mas as alterações estão bloqueadas até você escolher um plano.",
+    "pastDue": "Não conseguimos processar seu último pagamento. Atualize a forma de pagamento para manter o acesso completo.",
+    "trial": "{days, plural, one {Último dia do seu teste grátis.} other {Faltam # dias no seu teste grátis.}}"
+  },
+  "footer": {
+    "rights": "© {year} Bizly. Todos os direitos reservados."
+  },
+  "auth": {
+    "fieldsRequired": "Preencha todos os campos.",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Esconder senha",
+    "email": "Email",
+    "password": "Senha",
+    "emailPlaceholder": "nome@empresa.com",
+    "login": {
+      "title": "Entre na sua conta",
+      "rememberMe": "Lembrar de mim",
+      "submit": "ENTRAR",
+      "submitting": "ENTRANDO...",
+      "forgot": "Esqueceu sua senha?",
+      "noAccount": "Não tem uma conta?",
+      "register": "Cadastre-se"
+    },
+    "register": {
+      "title": "Crie sua conta",
+      "success": "Conta criada com sucesso",
+      "companyName": "Nome da sua empresa",
+      "companyPlaceholder": "Barbearia do Centro",
+      "name": "Nome",
+      "namePlaceholder": "João Silva",
+      "terms": "Ao se cadastrar, você concorda com os <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy>.",
+      "submit": "CRIAR CONTA",
+      "submitting": "CRIANDO...",
+      "haveAccount": "Já tem uma conta?",
+      "login": "Entrar"
+    },
+    "reset": {
+      "title": "Redefinir senha",
+      "placeholder": "Digite o email da sua conta",
+      "submit": "ENVIAR"
+    }
+  },
+  "dashboard": {
+    "title": "Bem-vindo de volta",
+    "subtitle": "Veja o que está acontecendo no seu negócio hoje.",
+    "loadFailed": "Erro ao carregar os dados do painel.",
+    "stats": {
+      "clients": "Total de clientes",
+      "appointments": "Agendamentos",
+      "revenue": "Faturamento"
+    },
+    "recent": {
+      "title": "Atividade recente",
+      "empty": "Os agendamentos recentes vão aparecer aqui.",
+      "client": "Cliente",
+      "date": "Data",
+      "time": "Horário",
+      "status": "Status"
+    }
+  },
+  "clients": {
+    "title": "Clientes",
+    "subtitle": "Gerencie seus clientes e as informações deles.",
+    "exportPdf": "Exportar PDF",
+    "addClient": "Adicionar cliente",
+    "searchPlaceholder": "Buscar clientes...",
+    "columns": {
+      "name": "Nome",
+      "contact": "Contato",
+      "status": "Status",
+      "added": "Cadastrado em",
+      "actions": "Ações"
+    },
+    "status": {
+      "ACTIVE": "Ativo",
+      "INACTIVE": "Inativo"
+    },
+    "empty": "Nenhum cliente ainda. Clique em \"Adicionar cliente\" para começar.",
+    "noMatch": "Nenhum cliente encontrado para essa busca.",
+    "pagination": "Página {page} de {totalPages} · {total, plural, one {# cliente} other {# clientes}}",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página",
+    "rowActions": "Ações para {name}",
+    "saveEdit": "Salvar alterações",
+    "cancelEdit": "Cancelar edição",
+    "fields": {
+      "name": "Nome",
+      "email": "Email",
+      "phone": "Telefone",
+      "namePlaceholder": "Maria Souza",
+      "emailPlaceholder": "maria@email.com",
+      "phonePlaceholder": "+55 11 99999-0000"
+    },
+    "modal": {
+      "title": "Novo cliente"
+    },
+    "validation": {
+      "fillFields": "Preencha os dados do cliente.",
+      "nameRequired": "Informe um nome.",
+      "contactRequired": "Informe pelo menos uma forma de contato.",
+      "keepContact": "Mantenha pelo menos uma forma de contato."
+    },
+    "toasts": {
+      "fetchFailed": "Não foi possível carregar os clientes.",
+      "created": "Cliente cadastrado.",
+      "updated": "Cliente atualizado.",
+      "deleted": "Cliente excluído.",
+      "pdfFailed": "Não foi possível gerar o PDF.",
+      "pdfGenerated": "PDF gerado.",
+      "pdfDownloadFailed": "Erro ao baixar o documento."
+    },
+    "confirmDelete": {
+      "title": "Excluir este cliente?",
+      "body": "Essa ação não pode ser desfeita. Os agendamentos antigos mantêm o nome do cliente.",
+      "confirm": "Sim, excluir",
+      "cancel": "Não, manter"
+    }
+  },
+  "errors": {
+    "internal_error": "Algo deu errado do nosso lado. Tente novamente.",
+    "not_authenticated": "Sua sessão expirou. Entre novamente.",
+    "invalid_body": "Não foi possível ler a requisição. Tente novamente.",
+    "invalid_email": "Email inválido.",
+    "invalid_currency": "Moeda inválida.",
+    "invalid_locale": "Idioma inválido.",
+    "auth": {
+      "invalid_credentials": "Email ou senha inválidos.",
+      "email_taken": "Já existe uma conta com este email.",
+      "password_too_short": "A senha precisa ter pelo menos 8 caracteres.",
+      "password_too_long": "A senha pode ter no máximo 72 caracteres.",
+      "name_required": "Nome e nome da empresa são obrigatórios.",
+      "name_too_long": "Nome e nome da empresa podem ter no máximo 120 caracteres.",
+      "user_not_found": "Usuário não encontrado."
+    },
+    "client": {
+      "not_found": "Cliente não encontrado.",
+      "email_taken": "Já existe um cliente com este email.",
+      "name_required": "Informe um nome.",
+      "name_too_long": "O nome pode ter no máximo 120 caracteres.",
+      "contact_required": "Informe pelo menos uma forma de contato.",
+      "invalid_status": "Status inválido."
+    },
+    "subscription": {
+      "inactive": "Sua assinatura está inativa. Escolha um plano para continuar fazendo alterações.",
+      "not_found": "Assinatura não encontrada."
+    }
+  }
+}

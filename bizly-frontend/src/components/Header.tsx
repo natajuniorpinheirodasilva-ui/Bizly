@@ -2,6 +2,8 @@ import { Menu, LogOut, User } from "lucide-react"
 import Cookies from "js-cookie"
 import { useRouter } from "next/navigation"
 import { useState, useRef, useEffect } from "react"
+import { useTranslations } from "next-intl"
+import LocaleSwitcher from "@/components/LocaleSwitcher"
 
 type HeaderProps = {
     setIsOpen: (isOpen: boolean) => void
@@ -9,6 +11,7 @@ type HeaderProps = {
 
 export default function Header({ setIsOpen }: HeaderProps) {
     const router = useRouter()
+    const t = useTranslations()
     const [isDropdownOpen, setIsDropdownOpen] = useState(false)
     const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -33,18 +36,21 @@ export default function Header({ setIsOpen }: HeaderProps) {
             <div className="flex items-center gap-4">
                 <button
                     type="button"
+                    aria-label={t("nav.openMenu")}
                     className="text-foreground-muted hover:text-foreground lg:hidden"
                     onClick={() => setIsOpen(true)}
                 >
                     <Menu className="h-6 w-6" />
                 </button>
                 <h2 className="text-lg font-semibold text-foreground hidden sm:block">
-                    Workspace
+                    {t("header.workspace")}
                 </h2>
             </div>
 
             <div className="flex items-center gap-4 relative" ref={dropdownRef}>
                 <button
+                    aria-label={t("header.accountMenu")}
+                    aria-expanded={isDropdownOpen}
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors hover:bg-primary/20"
                 >
@@ -52,16 +58,19 @@ export default function Header({ setIsOpen }: HeaderProps) {
                 </button>
 
                 {isDropdownOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-border bg-surface py-1 shadow-lg">
+                    <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-border bg-surface py-1 shadow-lg">
                         <div className="px-4 py-2 border-b border-border mb-1">
-                            <p className="text-sm font-medium text-foreground">My Account</p>
+                            <p className="text-sm font-medium text-foreground">{t("header.myAccount")}</p>
+                        </div>
+                        <div className="px-4 py-2 text-foreground-muted">
+                            <LocaleSwitcher />
                         </div>
                         <button
                             onClick={handleLogout}
                             className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                         >
                             <LogOut className="h-4 w-4" />
-                            Log out
+                            {t("header.logout")}
                         </button>
                     </div>
                 )}

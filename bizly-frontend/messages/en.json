@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "description": "Schedule, clients and finances for your business"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close",
+    "unexpectedError": "Unexpected error. Please try again.",
+    "language": "Language"
+  },
+  "locales": {
+    "en": "English",
+    "pt-BR": "Português (Brasil)"
+  },
+  "nav": {
+    "overview": "Overview",
+    "clients": "Clients",
+    "schedule": "Schedule",
+    "analytics": "Analytics",
+    "settings": "Settings",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "header": {
+    "workspace": "Workspace",
+    "myAccount": "My account",
+    "accountMenu": "Account menu",
+    "logout": "Log out"
+  },
+  "banner": {
+    "readOnly": "Your subscription is inactive. You can still view your data, but changes are blocked until you choose a plan.",
+    "pastDue": "We couldn't process your last payment. Update your payment method to keep full access.",
+    "trial": "{days, plural, one {Last day of your free trial.} other {# days left in your free trial.}}"
+  },
+  "footer": {
+    "rights": "© {year} Bizly. All rights reserved."
+  },
+  "auth": {
+    "fieldsRequired": "Please fill in all fields.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "email": "Email",
+    "password": "Password",
+    "emailPlaceholder": "name@company.com",
+    "login": {
+      "title": "Log in to your account",
+      "rememberMe": "Remember me",
+      "submit": "LOG IN",
+      "submitting": "LOGGING IN...",
+      "forgot": "Forgot your password?",
+      "noAccount": "Don't have an account?",
+      "register": "Register"
+    },
+    "register": {
+      "title": "Register an account",
+      "success": "Account created successfully",
+      "companyName": "Your company name",
+      "companyPlaceholder": "Downtown Barbershop",
+      "name": "Name",
+      "namePlaceholder": "John Smith",
+      "terms": "By signing up, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
+      "submit": "CREATE ACCOUNT",
+      "submitting": "CREATING...",
+      "haveAccount": "Already have an account?",
+      "login": "Log in"
+    },
+    "reset": {
+      "title": "Password reset",
+      "placeholder": "Enter your account email",
+      "submit": "SEND"
+    }
+  },
+  "dashboard": {
+    "title": "Welcome back",
+    "subtitle": "Here is what's happening with your business today.",
+    "loadFailed": "Error loading dashboard data.",
+    "stats": {
+      "clients": "Total clients",
+      "appointments": "Appointments",
+      "revenue": "Revenue"
+    },
+    "recent": {
+      "title": "Recent activity",
+      "empty": "Recent appointments will appear here.",
+      "client": "Client",
+      "date": "Date",
+      "time": "Time",
+      "status": "Status"
+    }
+  },
+  "clients": {
+    "title": "Clients",
+    "subtitle": "Manage your clients and their information.",
+    "exportPdf": "Export PDF",
+    "addClient": "Add client",
+    "searchPlaceholder": "Search clients...",
+    "columns": {
+      "name": "Name",
+      "contact": "Contact",
+      "status": "Status",
+      "added": "Added",
+      "actions": "Actions"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "empty": "No clients yet. Click \"Add client\" to get started.",
+    "noMatch": "No clients match your search.",
+    "pagination": "Page {page} of {totalPages} · {total, plural, one {# client} other {# clients}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "rowActions": "Actions for {name}",
+    "saveEdit": "Save changes",
+    "cancelEdit": "Cancel editing",
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone number",
+      "namePlaceholder": "Mary Johnson",
+      "emailPlaceholder": "mary@email.com",
+      "phonePlaceholder": "+1 555-0000"
+    },
+    "modal": {
+      "title": "Add new client"
+    },
+    "validation": {
+      "fillFields": "Fill in the client's details.",
+      "nameRequired": "Please enter a name.",
+      "contactRequired": "Please enter at least one contact method.",
+      "keepContact": "Please keep at least one contact method."
+    },
+    "toasts": {
+      "fetchFailed": "Failed to load clients.",
+      "created": "Client created.",
+      "updated": "Client updated.",
+      "deleted": "Client deleted.",
+      "pdfFailed": "Failed to generate the PDF.",
+      "pdfGenerated": "PDF generated.",
+      "pdfDownloadFailed": "Error downloading the document."
+    },
+    "confirmDelete": {
+      "title": "Delete this client?",
+      "body": "This action cannot be undone. Past appointments keep the client's name.",
+      "confirm": "Yes, delete",
+      "cancel": "No, keep it"
+    }
+  },
+  "errors": {
+    "internal_error": "Something went wrong on our side. Please try again.",
+    "not_authenticated": "Your session has expired. Please log in again.",
+    "invalid_body": "The request could not be read. Please try again.",
+    "invalid_email": "Invalid email.",
+    "invalid_currency": "Invalid currency.",
+    "invalid_locale": "Invalid language.",
+    "auth": {
+      "invalid_credentials": "Invalid email or password.",
+      "email_taken": "An account with this email already exists.",
+      "password_too_short": "Your password must have at least 8 characters.",
+      "password_too_long": "Your password must have at most 72 characters.",
+      "name_required": "Name and company name are required.",
+      "name_too_long": "Name and company name must have at most 120 characters.",
+      "user_not_found": "User not found."
+    },
+    "client": {
+      "not_found": "Client not found.",
+      "email_taken": "A client with this email already exists.",
+      "name_required": "Please enter a name.",
+      "name_too_long": "The name must have at most 120 characters.",
+      "contact_required": "Please enter at least one contact method.",
+      "invalid_status": "Invalid status."
+    },
+    "subscription": {
+      "inactive": "Your subscription is inactive. Choose a plan to keep making changes.",
+      "not_found": "Subscription not found."
+    }
+  }
+}

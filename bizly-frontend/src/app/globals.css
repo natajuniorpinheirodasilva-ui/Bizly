@@ -136,6 +136,14 @@ body {
     --popover: #1e293b;
     --popover-foreground: #f8fafc;
 
+    /* tinted surfaces (banners, notices) need dark versions too */
+    --primary-light: #172554;
+    --primary-border: #1e3a8a;
+    --primary-dark: #bfdbfe;
+    --danger-light: #3b0d0d;
+    --danger-border: #7f1d1d;
+    --danger-dark: #fecaca;
+
     --chart-1: #3987e5;
     --chart-2: #d95926;
     --chart-negative: #e66767;

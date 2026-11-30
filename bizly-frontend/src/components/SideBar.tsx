@@ -1,22 +1,25 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, Users, Calendar, Settings, X, BarChart3 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 type SidebarProps = {
     isOpen: boolean
     setIsOpen: (isOpen: boolean) => void
 }
 
+// labelKey points to the "nav" messages
 const navItems = [
-    { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Clients", href: "/dashboard/clients", icon: Users },
-    { name: "Schedule", href: "/dashboard/schedule", icon: Calendar },
-    { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
-    { name: "Settings", href: "/dashboard/settings", icon: Settings },
-]
+    { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard },
+    { labelKey: "clients", href: "/dashboard/clients", icon: Users },
+    { labelKey: "schedule", href: "/dashboard/schedule", icon: Calendar },
+    { labelKey: "analytics", href: "/dashboard/analytics", icon: BarChart3 },
+    { labelKey: "settings", href: "/dashboard/settings", icon: Settings },
+] as const
 
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
     const pathname = usePathname()
+    const t = useTranslations("nav")
 
     return (
         <>
@@ -39,6 +42,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                     </Link>
 
                     <button
+                        aria-label={t("closeMenu")}
                         className="lg:hidden text-foreground-muted hover:text-foreground"
                         onClick={() => setIsOpen(false)}
                     >
@@ -51,7 +55,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                         const isActive = pathname === item.href
                         return (
                             <Link
-                                key={item.name}
+                                key={item.href}
                                 href={item.href}
                                 onClick={() => setIsOpen(false)}
                                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive
@@ -60,7 +64,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                                     }`}
                             >
                                 <item.icon className={`h-5 w-5 ${isActive ? "text-primary" : "text-foreground-muted"}`} />
-                                {item.name}
+                                {t(item.labelKey)}
                             </Link>
                         )
                     })}

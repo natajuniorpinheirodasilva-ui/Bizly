@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react"
 import { Search, Plus, MoreHorizontal, Check, Trash, Edit, X, Download, ChevronLeft, ChevronRight } from "lucide-react"
 import { apiFetch } from "@/lib/api"
+import { useApiError } from "@/lib/apiError"
+import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
@@ -18,6 +20,11 @@ type Client = {
 const PAGE_SIZE = 20
 
 export default function ClientsPage() {
+    const t = useTranslations("clients")
+    const tCommon = useTranslations("common")
+    const locale = useLocale()
+    const apiError = useApiError()
+
     const [clients, setClients] = useState<Client[]>([])
     const [page, setPage] = useState<number>(1)
     const [total, setTotal] = useState<number>(0)
@@ -57,7 +64,7 @@ export default function ClientsPage() {
                 const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), q: debouncedQuery })
                 const res = await apiFetch(`/api/v1/clients?${params}`)
                 if (!res.ok) {
-                    toast.error("Failed to fetch clients")
+                    toast.error(t("toasts.fetchFailed"))
                     return
                 }
                 const data = await res.json()
@@ -68,31 +75,31 @@ export default function ClientsPage() {
 
                 setClients(data.items)
                 setTotal(data.total)
-            } catch (err: any) {
-                toast.error(err)
+            } catch {
+                toast.error(t("toasts.fetchFailed"))
             } finally {
                 setIsLoading(false)
             }
         }
         fetchClients()
-    }, [page, debouncedQuery, reloadKey])
+    }, [page, debouncedQuery, reloadKey, t])
 
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
     async function handleAddClient(e: React.FormEvent) {
         e.preventDefault()
         if (formData.name.trim() === "" && formData.email.trim() === "" && formData.phone.trim() === "") {
-            toast.error("Fill out the fields")
+            toast.error(t("validation.fillFields"))
             return
         }
 
         if (formData.name.trim() === "") {
-            toast.error("Please, insert a name")
+            toast.error(t("validation.nameRequired"))
             return
         }
 
         if (formData.phone.trim() === "" && formData.email.trim() === "") {
-            toast.error("Please insert at least one contact method.")
+            toast.error(t("validation.contactRequired"))
             return
         }
 
@@ -107,16 +114,16 @@ export default function ClientsPage() {
             const data = await res.json()
 
             if (!res.ok) {
-                toast.error(data.detail || "Failed to create client")
+                toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
 
             setReloadKey(k => k + 1); setPage(1)
             setFormData({ name: "", email: "", phone: "" })
             setIsModalOpen(false)
-            toast.success("Client created successfully!")
-        } catch (err: any) {
-            toast.error(err?.message || "Something went wrong")
+            toast.success(t("toasts.created"))
+        } catch {
+            toast.error(tCommon("unexpectedError"))
         } finally {
             setIsSubmitting(false)
         }
@@ -145,7 +152,7 @@ export default function ClientsPage() {
         }
 
         if (editFormData.phone.trim() === "" && editFormData.email.trim() === "") {
-            toast.error("Please keep at least one contact method.")
+            toast.error(t("validation.keepContact"))
             return
         }
 
@@ -158,15 +165,15 @@ export default function ClientsPage() {
             const data = await response.json()
 
             if (!response.ok) {
-                toast.error(data.detail || "Unexpected error. Try again later.")
+                toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
 
             setClients(clients.map(c => (c.id === id ? data : c)))
             setEditingClientId(null)
-            toast.success("Client Updated.")
-        } catch (err: any) {
-            toast.error("Unexpected error.")
+            toast.success(t("toasts.updated"))
+        } catch {
+            toast.error(tCommon("unexpectedError"))
         }
 
     }
@@ -185,15 +192,15 @@ export default function ClientsPage() {
             })
 
             if (!response.ok) {
-                const data = await response.json()
-                toast.error(data.detail || "Unexpected error.")
+                const data = await response.json().catch(() => null)
+                toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
 
             setReloadKey(k => k + 1)
-            toast.success("Client deleted.")
-        } catch (err: any) {
-            toast.error("Unexpected error.")
+            toast.success(t("toasts.deleted"))
+        } catch {
+            toast.error(tCommon("unexpectedError"))
         }
     }
 
@@ -202,7 +209,7 @@ export default function ClientsPage() {
             const response = await apiFetch("/api/v1/clients/export/pdf")
 
             if (!response.ok) {
-                toast.error("Failed to generate PDF")
+                toast.error(t("toasts.pdfFailed"))
                 return
             }
 
@@ -217,9 +224,9 @@ export default function ClientsPage() {
             window.URL.revokeObjectURL(url)
             a.remove()
 
-            toast.success("PDF generated successfully!")
-        } catch (err) {
-            toast.error("Error downloading the document")
+            toast.success(t("toasts.pdfGenerated"))
+        } catch {
+            toast.error(t("toasts.pdfDownloadFailed"))
         }
     }
 
@@ -229,10 +236,10 @@ export default function ClientsPage() {
             <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        Clients
+                        {t("title")}
                     </h1>
                     <p className="mt-1 text-sm text-foreground-muted">
-                        Manage your clients and their information.
+                        {t("subtitle")}
                     </p>
                 </div>
 
@@ -242,7 +249,7 @@ export default function ClientsPage() {
                         className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background active:scale-95 cursor-pointer"
                     >
                         <Download className="h-4 w-4" />
-                        Export PDF
+                        {t("exportPdf")}
                     </button>
 
                     <button
@@ -250,7 +257,7 @@ export default function ClientsPage() {
                         className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:scale-95 cursor-pointer"
                     >
                         <Plus className="h-4 w-4" />
-                        Add Client
+                        {t("addClient")}
                     </button>
                 </div>
             </header>
@@ -265,7 +272,8 @@ export default function ClientsPage() {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search clients..."
+                        placeholder={t("searchPlaceholder")}
+                        aria-label={t("searchPlaceholder")}
                         className="w-full rounded-lg border border-border bg-background py-2 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                 </div>
@@ -278,23 +286,23 @@ export default function ClientsPage() {
                         <thead className="border-b border-border bg-background/50">
                             <tr>
                                 <th className="px-6 py-4 font-medium text-foreground-muted">
-                                    Name
+                                    {t("columns.name")}
                                 </th>
 
                                 <th className="px-6 py-4 font-medium text-foreground-muted">
-                                    Contact
+                                    {t("columns.contact")}
                                 </th>
 
                                 <th className="px-6 py-4 font-medium text-foreground-muted">
-                                    Status
+                                    {t("columns.status")}
                                 </th>
 
                                 <th className="px-6 py-4 font-medium text-foreground-muted">
-                                    Added
+                                    {t("columns.added")}
                                 </th>
 
                                 <th className="px-6 py-4 text-right font-medium text-foreground-muted">
-                                    Actions
+                                    {t("columns.actions")}
                                 </th>
                             </tr>
                         </thead>
@@ -328,7 +336,7 @@ export default function ClientsPage() {
                                 // empty state
                                 <tr>
                                     <td colSpan={5} className="px-6 py-12 text-center text-foreground-muted">
-                                        {searchQuery ? "No clients match your search." : "No clients found. Click 'Add Client' to get started."}
+                                        {searchQuery ? t("noMatch") : t("empty")}
                                     </td>
                                 </tr>
                             ) : (
@@ -339,7 +347,8 @@ export default function ClientsPage() {
                                             <td className="px-6 py-4">
                                                 <input
                                                     type="text"
-                                                    placeholder="Name"
+                                                    placeholder={t("fields.name")}
+                                                    aria-label={t("fields.name")}
                                                     value={editFormData.name}
                                                     onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
                                                     className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
@@ -349,14 +358,16 @@ export default function ClientsPage() {
                                                 <div className="flex flex-col gap-2">
                                                     <input
                                                         type="email"
-                                                        placeholder="E-mail address"
+                                                        placeholder={t("fields.email")}
+                                                        aria-label={t("fields.email")}
                                                         value={editFormData.email}
                                                         onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
                                                         className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
                                                     />
                                                     <input
                                                         type="tel"
-                                                        placeholder="Phone Number"
+                                                        placeholder={t("fields.phone")}
+                                                        aria-label={t("fields.phone")}
                                                         value={editFormData.phone}
                                                         onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
                                                         className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
@@ -365,31 +376,34 @@ export default function ClientsPage() {
                                             </td>
                                             <td className="px-6 py-4">
                                                 <select
+                                                    aria-label={t("columns.status")}
                                                     value={editFormData.status}
                                                     onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
                                                     className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
                                                 >
                                                     <option value="ACTIVE">
-                                                        Active
+                                                        {t("status.ACTIVE")}
                                                     </option>
 
                                                     <option value="INACTIVE">
-                                                        Inactive
+                                                        {t("status.INACTIVE")}
                                                     </option>
                                                 </select>
                                             </td>
                                             <td className="px-6 py-4 text-foreground-muted">
-                                                {new Date(client.created_at).toLocaleDateString()}
+                                                {new Date(client.created_at).toLocaleDateString(locale)}
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <div className="flex justify-end gap-2">
                                                     <button
+                                                        aria-label={t("saveEdit")}
                                                         onClick={() => saveEdit(client.id, client)}
                                                         className="rounded-md bg-emerald-500/10 p-2 text-emerald-500 transition-colors hover:bg-emerald-500/20 cursor-pointer"
                                                     >
                                                         <Check className="h-4 w-4" />
                                                     </button>
                                                     <button
+                                                        aria-label={t("cancelEdit")}
                                                         onClick={() => setEditingClientId(null)}
                                                         className="rounded-md bg-red-500/10 p-2 text-red-500 transition-colors hover:bg-red-500/20 cursor-pointer"
                                                     >
@@ -414,15 +428,15 @@ export default function ClientsPage() {
                                                     ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
                                                     : 'border-red-500/20 bg-red-500/10 text-red-500'
                                                     }`}>
-                                                    {client.status}
+                                                    {client.status === "ACTIVE" ? t("status.ACTIVE") : t("status.INACTIVE")}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-foreground-muted">
-                                                {new Date(client.created_at).toLocaleDateString()}
+                                                {new Date(client.created_at).toLocaleDateString(locale)}
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-foreground-muted outline-none transition-colors hover:bg-border hover:text-foreground focus:ring-2 focus:ring-primary/50">
+                                                    <DropdownMenuTrigger aria-label={t("rowActions", { name: client.name })} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-foreground-muted outline-none transition-colors hover:bg-border hover:text-foreground focus:ring-2 focus:ring-primary/50">
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </DropdownMenuTrigger>
 
@@ -435,7 +449,7 @@ export default function ClientsPage() {
                                                             className="cursor-pointer"
                                                         >
                                                             <Edit />
-                                                            <span>Edit</span>
+                                                            <span>{tCommon("edit")}</span>
                                                         </DropdownMenuItem>
 
                                                         <DropdownMenuItem
@@ -443,7 +457,7 @@ export default function ClientsPage() {
                                                             className="cursor-pointer text-red-500 focus:bg-red-500/10 focus:text-red-500"
                                                         >
                                                             <Trash />
-                                                            <span>Delete</span>
+                                                            <span>{tCommon("delete")}</span>
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
@@ -456,10 +470,11 @@ export default function ClientsPage() {
                     </table>
                     <div className="flex items-center justify-between border-t border-border px-6 py-4 text-sm">
                         <span className="text-muted-foreground">
-                            Page {page} of {totalPages} · {total} clients
+                            {t("pagination", { page, totalPages, total })}
                         </span>
                         <div className="flex gap-2">
                             <button
+                                aria-label={t("previousPage")}
                                 onClick={() => setPage(page - 1)}
                                 disabled={page <= 1}
                                 className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -467,6 +482,7 @@ export default function ClientsPage() {
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
                             <button
+                                aria-label={t("nextPage")}
                                 onClick={() => setPage(page + 1)}
                                 disabled={page >= totalPages}
                                 className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -483,8 +499,9 @@ export default function ClientsPage() {
                 <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-md rounded-2xl border border-border bg-surface shadow-2xl">
                         <div className="flex items-center justify-between border-b border-border p-6">
-                            <h2 className="text-xl font-semibold text-foreground">Add New Client</h2>
+                            <h2 className="text-xl font-semibold text-foreground">{t("modal.title")}</h2>
                             <button
+                                aria-label={tCommon("close")}
                                 onClick={() => setIsModalOpen(false)}
                                 className="text-foreground-muted transition-colors hover:text-foreground"
                             >
@@ -495,7 +512,7 @@ export default function ClientsPage() {
                             <div className="space-y-4">
                                 <div>
                                     <label htmlFor="name" className="mb-2 block text-sm font-medium text-foreground">
-                                        Company Name
+                                        {t("fields.name")}
                                     </label>
                                     <input
                                         id="name"
@@ -503,12 +520,12 @@ export default function ClientsPage() {
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                         className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                                        placeholder="Acme Corp"
+                                        placeholder={t("fields.namePlaceholder")}
                                     />
                                 </div>
                                 <div>
                                     <label htmlFor="email" className="mb-2 block text-sm font-medium text-foreground">
-                                        Email Address
+                                        {t("fields.email")}
                                     </label>
                                     <input
                                         id="email"
@@ -516,12 +533,12 @@ export default function ClientsPage() {
                                         value={formData.email}
                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                         className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                                        placeholder="contact@acme.com"
+                                        placeholder={t("fields.emailPlaceholder")}
                                     />
                                 </div>
                                 <div>
                                     <label htmlFor="phone" className="mb-2 block text-sm font-medium text-foreground">
-                                        Phone Number
+                                        {t("fields.phone")}
                                     </label>
                                     <input
                                         id="phone"
@@ -529,7 +546,7 @@ export default function ClientsPage() {
                                         value={formData.phone}
                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                         className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                                        placeholder="+1 555-0000"
+                                        placeholder={t("fields.phonePlaceholder")}
                                     />
                                 </div>
                             </div>
@@ -540,14 +557,14 @@ export default function ClientsPage() {
                                     onClick={() => setIsModalOpen(false)}
                                     className="rounded-lg px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-border hover:text-foreground cursor-pointer"
                                 >
-                                    Cancel
+                                    {tCommon("cancel")}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isSubmitting}
                                     className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
                                 >
-                                    {isSubmitting ? "Saving..." : "Save"}
+                                    {isSubmitting ? tCommon("saving") : tCommon("save")}
                                 </button>
                             </div>
                         </form>
@@ -559,30 +576,30 @@ export default function ClientsPage() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
                         <h3 className="text-lg font-semibold text-foreground">
-                            Are you sure?
+                            {t("confirmDelete.title")}
                         </h3>
 
                         <p className="mt-2 text-sm text-foreground-muted">
-                            This action cannot be undone.
+                            {t("confirmDelete.body")}
                         </p>
 
                         <div className="mt-6 flex justify-end gap-3">
                             <button
                                 onClick={() => {
-                                    clientToDelete && handleDeleteClient(clientToDelete)
+                                    if (clientToDelete) handleDeleteClient(clientToDelete)
                                     setDeleteDialogOpen(false)
                                 }}
                                 className="flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-900 active:scale-95 cursor-pointer"
 
                             >
-                                Yes, I'm sure.
+                                {t("confirmDelete.confirm")}
                             </button>
 
                             <button
                                 onClick={() => setDeleteDialogOpen(false)}
                                 className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:scale-95 cursor-pointer"
                             >
-                                No, do not delete it.
+                                {t("confirmDelete.cancel")}
                             </button>
                         </div>
                     </div>
