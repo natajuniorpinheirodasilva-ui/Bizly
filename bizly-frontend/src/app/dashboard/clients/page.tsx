@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from "react"
-import { Search, Plus, MoreHorizontal, Check, Trash, Edit, X, Download } from "lucide-react"
+import { Search, Plus, MoreHorizontal, Check, Trash, Edit, X, Download, ChevronLeft, ChevronRight } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 type Client = {
     id: string
@@ -15,14 +15,20 @@ type Client = {
     created_at: string
 }
 
+const PAGE_SIZE = 20
+
 export default function ClientsPage() {
     const [clients, setClients] = useState<Client[]>([])
-    const [isLoading, setIsLoading] = useState(true)
+    const [page, setPage] = useState<number>(1)
+    const [total, setTotal] = useState<number>(0)
 
-    const [searchQuery, setSearchQuery] = useState("")
+    const [isLoading, setIsLoading] = useState<boolean>(true)
 
-    const [isModalOpen, setIsModalOpen] = useState(false)
-    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [searchQuery, setSearchQuery] = useState<string>("")
+    const [debouncedQuery, setDebouncedQuery] = useState<string>("")
+
+    const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
     const [formData, setFormData] = useState({
         name: "",
         email: "",
@@ -35,16 +41,27 @@ export default function ClientsPage() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false)
     const [clientToDelete, setClientToDelete] = useState<string | null>(null)
 
+    // wait for the user to stop typing before searching
+    useEffect(() => {
+        const t = setTimeout(() => {
+            setDebouncedQuery(searchQuery.trim())
+            setPage(1)
+        }, 300)
+        return () => clearTimeout(t)
+    }, [searchQuery])
+
     useEffect(() => {
         async function fetchClients() {
             try {
-                const res = await apiFetch("/api/v1/clients")
+                const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), q: debouncedQuery })
+                const res = await apiFetch(`/api/v1/clients?${params}`)
                 if (!res.ok) {
                     toast.error("Failed to fetch clients")
                     return
                 }
                 const data = await res.json()
-                setClients(data)
+                setClients(data.items)
+                setTotal(data.total)
             } catch (err: any) {
                 toast.error(err)
             } finally {
@@ -52,12 +69,9 @@ export default function ClientsPage() {
             }
         }
         fetchClients()
-    }, [])
+    }, [page, debouncedQuery])
 
-    const filteredClients = clients.filter(client =>
-        client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (client.email ?? "").toLowerCase().includes(searchQuery.toLowerCase())
-    )
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
     async function handleAddClient(e: React.FormEvent) {
         e.preventDefault()
@@ -304,7 +318,7 @@ export default function ClientsPage() {
                                         </td>
                                     </tr>
                                 ))
-                            ) : filteredClients.length === 0 ? (
+                            ) : clients.length === 0 ? (
                                 // empty state
                                 <tr>
                                     <td colSpan={5} className="px-6 py-12 text-center text-foreground-muted">
@@ -313,7 +327,7 @@ export default function ClientsPage() {
                                 </tr>
                             ) : (
                                 // actual data
-                                filteredClients.map((client) => (
+                                clients.map((client) => (
                                     editingClientId === client.id ? (
                                         <tr key={client.id} className="bg-background/50">
                                             <td className="px-6 py-4">
@@ -434,6 +448,27 @@ export default function ClientsPage() {
                             )}
                         </tbody>
                     </table>
+                    <div className="flex items-center justify-between border-t border-border px-6 py-4 text-sm">
+                        <span className="text-muted-foreground">
+                            Page {page} of {totalPages} · {total} clients
+                        </span>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => setPage(page - 1)}
+                                disabled={page <= 1}
+                                className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                                <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            <button
+                                onClick={() => setPage(page + 1)}
+                                disabled={page >= totalPages}
+                                className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                                <ChevronRight className="h-4 w-4"/>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
