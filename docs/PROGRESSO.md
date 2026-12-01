@@ -5,6 +5,98 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Financeiro: meses futuros nos gráficos
+
+Commits `a1532db` (API) e `8364ee1` (frontend), junto com a entrada abaixo.
+
+**O que:** a pedido do usuário, uma despesa lançada para um mês que ainda não chegou (ex.: comprar uma maquininha em
+janeiro) passa a aparecer nos gráficos. Antes os gráficos paravam no mês atual e ela sumia.
+
+**Como:**
+- `finance.go`: depois do período escolhido, os gráficos vão até o último mês que tem um lançamento ou um agendamento
+  (agendado/confirmado), no máximo **12 meses à frente** (`maxFutureMonths`, `monthsAfter`). Cada mês tem `future`.
+- O lucro, o faturamento e as despesas do período (o número grande e os cartões) continuam só com o que **já aconteceu**;
+  o futuro vai para `plannedIncome`/`plannedExpenses`. O "previsto" passa a incluir agendamentos futuros.
+  Despesas por categoria, horários de pico e serviços mais agendados continuam só no período.
+- Frontend: meses futuros com as barras mais claras, legenda "Planejado", "· Planejado" no tooltip e na tabela,
+  uma nota explicando os meses claros, e os cartões mostram "+ R$ X já programados para os próximos meses".
+
+**Decisões tomadas sem confirmação (revisar):** limite de 12 meses à frente; futuro fora do lucro do período.
+
+**Verificação:** `TestMonthsAfter` (data do banco vem em UTC: 01/01 não pode cair em dezembro no fuso de São Paulo),
+`TestBuildMonthly` com mês futuro; `go vet`, `go test ./...`, `tsc`, `eslint`; ponta a ponta numa segunda instância,
+15 cenários novos (meses futuros até o agendamento mais distante, flags, totais sem o futuro, programados, previsto
+com o agendamento futuro, limite de 12 meses, painel do mês sem o mês seguinte) + os 50 anteriores.
+
+---
+
+## 01/12/2026 — Financeiro
+
+Commits `a1532db` (API) e `8364ee1` (frontend).
+
+**O que:** o dono (ou um administrador) lança entradas que não vêm da agenda (venda de produtos, serviço avulso) e
+despesas (aluguel, materiais...), edita e exclui. O painel inicial mostra o **faturamento do dia** (com quanto ainda
+está previsto para hoje) e o **lucro do mês** (entradas e saídas). A página "Relatórios" virou **"Financeiro"**:
+lucro ou prejuízo do período (3, 6 ou 12 meses), faturamento, previsto, despesas, gráficos por mês, horários de pico,
+serviços mais agendados e a lista de lançamentos. Tudo traduzido (pt-BR e inglês), com datas e dinheiro no formato
+do idioma e na moeda da empresa. O barbeiro (STAFF) vê só a contagem de clientes e de agendamentos de hoje.
+
+**Como:**
+- **API** (`internal/httpapi/transactions.go`): `GET/POST /transactions`, `PUT/DELETE /transactions/{id}`, na tabela
+  `transactions` que já existia (com RLS e o `CHECK` das categorias). Lista paginada (`pageResponse`) com
+  `?type=INCOME|EXPENSE`, `?from=&to=` (inclusive) e `?q=` na descrição, ordenada por data. Filtros desligados com
+  `NULL` numa query só. Valor de 0,01 a 10.000.000 (frações de centavo que arredondam para 0 são recusadas), data
+  entre 2000 e 2100. Só dono/admin; escrita com `requireWriteAccess`.
+- **API** (`internal/httpapi/finance.go`):
+  - Regra do dinheiro num lugar só (comentário no topo do arquivo; ver também CONTEXTO.md).
+  - `GET /dashboard/stats` (todos os cargos): `clients`, `appointmentsToday` (sem cancelados/faltas), `currency` e
+    `finance` (`today`, `month`, `expectedToday`) — `finance` é `null` para STAFF, ou seja, a API nem manda os valores.
+  - `GET /analytics?months=3|6|12` (só dono/admin): mesmo formato que a página já lia, calculado com `GROUP BY` no
+    banco (uma consulta por bloco, sem consulta por item). Meses, dias e horas no **fuso da empresa**
+    (`AT TIME ZONE`, `monthRange`). Contas em centavos (`int64`), convertidas só na resposta.
+- **Correção encontrada no teste:** `?q=` com bytes que não são UTF-8 (o Git Bash manda acentos em Latin-1) dava
+  **500** na busca de lançamentos **e de clientes**. `searchPattern` agora descarta bytes inválidos (`strings.ToValidUTF8`).
+- **Frontend:**
+  - `dashboard/page.tsx`: cartões de clientes, agendamentos de hoje e, para dono/admin, faturamento de hoje e lucro do mês
+    (vermelho se negativo); datas da atividade recente no formato do idioma.
+  - `analytics/`: página, gráficos, cartão e formatadores traduzidos (`analytics.*` nos dois `messages`);
+    `makeFormatters(currency, locale)`, nomes de mês e dia da semana pelo `Intl`.
+  - `TransactionsCard.tsx`: usa `/transactions` (antes chamava `/incomes` e `/expenses`, que não existem no Go),
+    paginado de 10 em 10, filtro Tudo/Entradas/Despesas, **editar** (novo) e excluir; o valor aceita "45,90",
+    "45.90" e "1.234,56" (`parseAmount`). Erros da API traduzidos pelo `code`.
+  - Menu: "Relatórios" → "Financeiro" (mesma rota `/dashboard/analytics`).
+- Neste PC foi preciso `npm ci` no frontend: o `next-intl` não estava instalado (o `node_modules` era antigo).
+
+**Decisões tomadas sem confirmação (revisar):**
+- Uma rota `/transactions` com `type`, em vez de `/expenses` e `/incomes` separadas como no Python.
+- "Serviços mais agendados" conta o faturamento **só dos concluídos** (o Python somava todos os não cancelados).
+- O painel troca "total de agendamentos" (desde sempre) por **agendamentos de hoje**, e "faturamento total" por
+  faturamento de hoje + lucro do mês.
+- "Previsto para hoje" inclui agendados/confirmados de horários que já passaram (não foram marcados como concluídos).
+- Uma entrada na categoria "Serviços" soma com os atendimentos concluídos (era assim no Python). Pode contar duas vezes
+  se o dono lançar à mão um atendimento que já está na agenda — anotado no TODO.
+- Busca sem acento ("lamina" não acha "Lâminas") fica para depois (`unaccent`), anotado no TODO.
+
+**Verificação:**
+- Testes novos: `TestTransactionInputNormalize`, `TestTransactionInputValidate` (17 casos), `TestParseTransactionFilter`,
+  `TestMonthRange` (virada de ano e meia-noite no fuso de São Paulo), `TestBuildMonthly` (mês com prejuízo, separação
+  agenda/entradas/previsto), `TestSortedCategories`; `TestSearchPattern` ganhou acento e byte inválido.
+- `go vet`, `go test ./...` (inclusive RLS e migrations no pacote `database`), `tsc`, `eslint`, `next build`;
+  477 chaves iguais nos dois idiomas e os 71 códigos de erro traduzidos nos dois.
+- Ponta a ponta numa segunda instância (porta 8091, banco separado em `tmp/`, apagado no fim), **50 cenários**:
+  painel e relatórios vazios (listas `[]`); período inválido (400); categoria de outro tipo, valor zero, data inválida,
+  descrição em branco (400 com `code`); criar (201, tipo e categoria normalizados); listar, filtrar por tipo e período,
+  buscar, paginar; período invertido (400); editar (200) e id inexistente/inválido (404); **outra empresa** não vê,
+  não edita e não exclui (404) e tem faturamento 0; agendamentos concluído/agendado/cancelado hoje e concluído no mês
+  passado → faturamento de hoje 95,90 (50 + 45,90), despesas 1000, lucro −904,10, previsto 50, totais de 3 meses,
+  coluna do mês passado, por serviço, por categoria e horário de pico às 09h no fuso da empresa; **STAFF** com
+  `finance: null` e 403 em relatórios e lançamentos; excluir (204); sem token (401).
+- Busca com acento via `node` (UTF-8 de verdade): "LÂMINA" e "lâmina" acham "Lâminas".
+- `next dev` contra a API de teste: painel e financeiro respondem 200 em pt-BR e inglês, sem erro no log.
+  **Não testei clicando no navegador** (gráficos, formulário de lançamento): vale uma olhada.
+
+---
+
 ## 30/11/2026 — Equipe e permissões
 
 Commits `99ccca4` (API) e `89e1407` (frontend).

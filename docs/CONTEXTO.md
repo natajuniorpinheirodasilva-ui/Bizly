@@ -1,6 +1,6 @@
 # Bizly — contexto do projeto
 
-Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do código e onde paramos.
+Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do código e onde paramos.
 
 - Requisitos completos (funcionais, regras de negócio, não funcionais, restrições):
   [Bizly — Requisitos do Produto](https://claude.ai/artifact/51wSdG644krroFyXh6E7sD)
@@ -9,8 +9,9 @@ Atualizado em 30/11/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: financeiro** (entradas, despesas, lucro do dia e do mês, painel inicial e gráficos).
-Equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
+**Próximo: comissão por profissional.**
+Financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
+O financeiro (01/12) tem decisões para revisar (ver PROGRESSO.md).
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
@@ -20,8 +21,8 @@ com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
 1. ~~Serviços~~
 2. ~~Agenda~~ (falta só mostrar o histórico do cliente na tela de clientes; a API já tem `?customer_id=`)
 3. ~~Equipe e permissões~~ (convite por link; STAFF não vê equipe, relatórios nem faturamento)
-4. **Financeiro:** entradas, despesas, lucro do dia e do mês; painel inicial; gráficos por mês. Rotas só dono/admin.
-5. Comissão por profissional.
+4. ~~Financeiro~~ (lançamentos, painel com o dia e o mês, página "Financeiro" com gráficos; só dono/admin)
+5. **Comissão por profissional.**
 6. PDFs de clientes e agendamentos.
 7. Link de agendamento para o cliente final (plano de R$ 150).
 8. Lembrete no WhatsApp, pela API oficial da Meta, com cota de mensagens (plano de R$ 150).
@@ -85,6 +86,11 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
   ativos sempre com `removed_at IS NULL`. Uma conta pertence a uma barbearia só. Convite por link, token guardado como hash.
 - **STAFF no frontend:** `useSession().isManager` esconde telas e valores; a regra de verdade é sempre da API.
 - **Dinheiro sempre em centavos inteiros**, nunca `float`.
+- **Financeiro:** faturamento = atendimentos **concluídos** (preço do agendamento, no dia em que acontecem, no fuso da
+  empresa) + lançamentos de **entrada**; despesas = lançamentos de **despesa**; lucro = faturamento − despesas.
+  Agendados/confirmados são "previsto", nunca faturamento. Regra única em `finance.go` (`sumMoney`, `handleAnalytics`).
+  Lançamentos e agendamentos de meses futuros aparecem nos gráficos (até 12 meses à frente, marcados `future`),
+  mas não entram no lucro do período: viram "programado".
 
 ## Estado do código
 
@@ -101,7 +107,9 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET/POST /api/v1/appointments`, `PUT/DELETE /{id}`, `PATCH /{id}/status` | feito (profissional, fuso, conflito no banco) |
 | `GET /api/v1/members`, `GET /api/v1/settings/company`, `GET/PUT /api/v1/settings/hours` | feito |
 | `GET /api/v1/team`, convites e membros (`/team/...`), `GET/POST /api/v1/invitations/{token}` (públicas) | feito |
-| `PUT /settings/company`, conta e senha, expenses/incomes, dashboard, analytics, PDFs | a portar |
+| `GET/POST /api/v1/transactions`, `PUT/DELETE /{id}` (entradas e despesas; só dono/admin) | feito, paginado (`?type=&from=&to=&q=`) |
+| `GET /api/v1/dashboard/stats` (valores só para dono/admin), `GET /api/v1/analytics?months=3\|6\|12` (só dono/admin) | feito |
+| `PUT /settings/company`, conta e senha, PDFs | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:
 `git show python-backend-final:bizly-backend/app/api/appointments.py`
@@ -133,6 +141,10 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Rodar: `cd bizly-api && go run ./cmd/api`. O Postgres sobe junto.
 - Porta 5433 presa depois de matar a API: `./.data/runtime/bin/pg_ctl.exe stop -D .data/pg -m fast`.
 - Zerar o banco: apagar `bizly-api/.data/pg` (manter `cache` e `runtime`). Não há usuários reais.
+- O banco embutido é criado em **UTF8** (`Encoding("UTF8")`). Um banco criado antes disso está em WIN1252 e quebra
+  acentos: apagar `.data/pg` (nos dois PCs). A pasta de dados não pode ter acento no caminho.
+- Testar com `curl` no Git Bash manda acentos fora do UTF-8 (vira `�`): para textos com acento, usar o frontend ou `node`.
+- Depois de um `git pull` com dependência nova no frontend: `npm ci` em `bizly-frontend`.
 - O CORS só libera `http://localhost:3000`: abrir o frontend por `localhost`, não `127.0.0.1`.
 - Sem compilador C: nada de `-race`.
 - Ligar o **Auto Save** do VS Code: várias vezes a mudança não estava salva.

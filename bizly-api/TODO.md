@@ -45,7 +45,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] A API devolve `{"code", "detail"}`; erros centralizados em `errors.go`; o frontend traduz pelo código (`useApiError`).
 - [x] Idioma salvo por usuário (`users.locale`), enviado no register, devolvido no login e no `/me`, trocado com `PATCH /api/v1/auth/me`.
 - [x] Traduzidos: cabeçalho, menu lateral, aviso de assinatura, rodapé, login, cadastro, recuperação de senha e clientes.
-- [ ] Traduzir as demais páginas **quando forem portadas**: painel inicial, agenda, configurações, relatórios e landing page.
+- [ ] Traduzir as demais páginas **quando forem portadas**: configurações e landing page (painel, agenda e financeiro já estão).
 - [ ] Datas e moedas pelo idioma: clientes usa `toLocaleDateString(locale)`; repetir nas próximas páginas
   (dinheiro com `Intl.NumberFormat(locale, { style: "currency", currency })`, moeda da empresa).
 - [ ] Novos idiomas (alemão, francês): arquivo em `messages/`, `locales` em `src/i18n/config.ts`,
@@ -75,7 +75,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] Aplicar o `max_staff` do plano ao convidar e ao aceitar.
 - [x] Acesso revogado na hora ao remover; cargo novo vale na hora (`requireAuth` lê do banco).
 - [x] STAFF não vê equipe, relatórios nem faturamento (no frontend; a API barra equipe).
-- [ ] Rotas de financeiro, quando portadas, com `requireManager`.
+- [x] Rotas de financeiro com `requireManager`; o painel não manda valores para o STAFF.
 - [ ] O que o STAFF vê na agenda: só a própria ou a de todos (hoje: a de todos).
 - [ ] Convite por email (hoje é por link), quando houver um serviço de envio.
 - [ ] Uma pessoa em mais de uma barbearia (hoje uma conta = uma barbearia).
@@ -91,6 +91,15 @@ Referência: `git show python-backend-final:bizly-backend/app/api/<arquivo>.py`
 - [ ] `PUT /settings/company` (a aba "Negócio" ainda não salva) e as abas de configurações traduzidas
 - [ ] Conta e senha (`/settings/account`, `/settings/account/password`)
 - [ ] Settings (`/settings/company`, `/settings/hours`, `/settings/account`, `/settings/account/password`)
-- [ ] Expenses e incomes (`/expenses`, `/incomes`)
-- [ ] Dashboard (`/dashboard/stats`)
-- [ ] Analytics (`/analytics`)
+- [x] Expenses e incomes → uma rota só, `/transactions` (paginada, com filtro por tipo e período)
+- [x] Dashboard (`/dashboard/stats`)
+- [x] Analytics (`/analytics`)
+
+## Financeiro
+
+- [x] Lançamentos (entradas e despesas), painel com faturamento do dia e lucro do mês, página "Financeiro" com gráficos.
+- [ ] Comissão por profissional (próximo item do roadmap).
+- [ ] Entrada da categoria "Serviços" soma com os atendimentos concluídos: avisar na tela para não lançar duas vezes
+  o mesmo atendimento, ou tirar essa categoria.
+- [ ] Exportar o financeiro (PDF/CSV) para o contador.
+- [ ] Busca sem acento ("lamina" achar "Lâminas"): extensão `unaccent` no Postgres, para clientes e lançamentos.
