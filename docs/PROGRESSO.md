@@ -5,6 +5,63 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Tema claro/escuro, hover e landing mais viva
+
+Ainda sem commit.
+
+**O que** (pedido do usuário: "faltando hover, maior criatividade, design e um botão de alterar os temas"):
+- **Botão de tema** em todos os cabeçalhos (landing, telas de conta, painel): alterna sistema → claro → escuro.
+  A escolha fica em `<html data-theme>` e no cookie `bizly_theme`; o layout lê o cookie e já renderiza o tema
+  certo (sem piscar). Sem escolha, segue o aparelho. O `dark:` do Tailwind segue a mesma regra (`@custom-variant`).
+- **Vitrine de recursos** (`components/landing/FeatureShowcase.tsx`): passar o mouse, focar ou tocar num recurso
+  mostra uma miniatura da tela (agenda com 3 profissionais, página de agendamento, busca de clientes, serviços,
+  caixa com gráfico, comissões, equipe com papéis, PDF). No celular a miniatura abre embaixo do item.
+- **Faixa "Feito para quem trabalha com hora marcada"** com 14 tipos de negócio; o marca-texto passa na palavra
+  quando o mouse está em cima.
+- **Hover** em botões (sobem 2 px com sombra, só se o sistema não pedir menos movimento), links do menu e rodapé
+  (sublinhado), linhas da tabela de planos, perguntas, números de "Como começar" e o botão final (vira marca-texto).
+
+**Verificação:** `tsc`, `eslint` sem erros, `next build`, 928 chaves iguais nos dois idiomas. Testado no Edge
+controlado por CDP (script no scratchpad): clique na demo do hero, hover na faixa e em 6 itens da vitrine, o botão
+de tema passando por sistema → claro → escuro → sistema (atributo e cookie conferidos), celular de 390 px sem
+rolagem horizontal, e o servidor renderizando `data-theme="dark"` com o cookie e ignorando valor inválido.
+Corrigidos no caminho: barras do gráfico de caixa sem altura e números espaçados na fonte dos títulos.
+
+**Para revisar:** os números e nomes das miniaturas são exemplos fixos (não vêm de conta nenhuma).
+
+---
+
+## 01/12/2026 — Preços em BRL, landing nova e telas de conta
+
+Ainda sem commit.
+
+**O que** (pedido do usuário: preços aprovados; "refaz o visual no geral"):
+- **Preços** (migration `00010_plan_prices_brl.sql`): Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90, fixos
+  (`per_staff_cents = 0`). Só BRL: USD/EUR depois de abrir conta lá fora. Sem WhatsApp na oferta (não existe ainda).
+- **Landing nova** (`src/app/page.tsx`, traduzida em pt-BR e en). Hero com demonstração: o visitante toca num
+  horário no celular do cliente e ele aparece marcado na agenda do dono (`components/landing/HeroDemo.tsx`),
+  com três exemplos de negócio (barbearia, estética, consultório). Depois: recursos, como começar (1-2-3), tabela de
+  planos (preços vindos de `GET /plans`, com cache de 1 hora), perguntas e chamada final.
+- **Visual:** fonte Schibsted Grotesk nos títulos, cor "tinta" `#0f2f5f` e um amarelo marca-texto usado só no
+  horário marcado da demo. A única animação é o traço do marca-texto, que só acontece quando a pessoa clica e
+  respeita "reduzir movimento". Funciona no modo escuro.
+- **Telas de conta** (entrar, cadastro, senha, convite) com o layout comum `AuthShell`. O cadastro já entra direto
+  no painel (faz o login em seguida). `/passwordreset` agora diz que a recuperação ainda não existe, em vez de um
+  formulário que não fazia nada. Rodapé com termos, privacidade e idioma. `Navbar.tsx` antigo removido.
+
+**Verificação:** `go vet`, `go test ./...` (migration sobe e desce), `tsc`, `eslint` sem erros, `next build`,
+888 chaves iguais nos dois idiomas. Numa instância de teste: `GET /plans?currency=BRL` devolve os três preços e a
+landing mostra R$ 59,90 / R$ 119,90 / R$ 199,90. Prints no Edge headless: desktop claro e escuro, 520 px e login.
+**Não testei o clique da demo num navegador de verdade**, nem larguras abaixo de 500 px (o Edge headless não deixa).
+
+**Para revisar:**
+- Textos da landing e perguntas, principalmente "nada é apagado; a conta fica só para consulta" e "sem cartão".
+- "Lembrar de mim" agora vem marcado por padrão.
+- Termos e privacidade estão vazios, e falta um contato de suporte (anotado no TODO).
+- O painel ainda tem o visual antigo (próxima rodada).
+
+---
+
 ## 01/12/2026 — Segurança: sessões, cookie HttpOnly, limite de tentativas e argon2id
 
 Ainda sem commit.

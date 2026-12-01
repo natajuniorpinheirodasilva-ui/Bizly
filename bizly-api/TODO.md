@@ -7,7 +7,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 - [x] **Paginação nas listas.** Feita nos clients. As próximas listas (appointments, expenses, incomes)
   já nascem paginadas, usando `parsePagination`, `searchPattern` e `pageResponse[T]`.
-- [ ] **Planos e assinatura** (ver seção "Planos"). Estrutura pronta; faltam preços, landing page e pagamento.
+- [ ] **Planos e assinatura** (ver seção "Planos"). Estrutura, preços em BRL e landing prontos; falta o pagamento.
 - [x] **Idiomas** (ver seção "Idiomas"). Estrutura pronta; páginas restantes são traduzidas quando forem portadas.
 
 ## Antes de colocar clientes reais
@@ -25,7 +25,10 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
   O Next só preenche esse cabeçalho quando ele não vem, e a API confia na última entrada vinda do Next local; sem isso
   o cliente forja o IP e escapa dos limites por IP (o limite por e-mail continua valendo). Se o Next e a API ficarem
   em máquinas diferentes, a API precisa de uma lista de proxies confiáveis (hoje só confia em loopback).
-- [ ] **Recuperação de senha** (precisa de serviço de e-mail).
+- [ ] **Recuperação de senha** — adiada (01/12): precisa de SMTP / serviço de e-mail. Hoje `/passwordreset` só avisa que não está disponível.
+- [ ] **Termos de uso e Política de privacidade** (LGPD): as páginas `/terms` e `/privacy` estão vazias e o cadastro aponta para elas.
+- [ ] **Contato de suporte** (e-mail ou WhatsApp) na landing, no rodapé e na página de senha.
+- [ ] **Visual do painel** no mesmo estilo da landing (fonte dos títulos, cor de tinta).
 
 ## Planos
 
@@ -35,12 +38,13 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] Acesso por status: `ACTIVE` e teste em andamento = tudo; `PAST_DUE` = tudo por mais 7 dias após o fim do período;
   teste vencido e `CANCELED` = só leitura. Escritas bloqueadas respondem **402**. Aplicado nas rotas de escrita dos clients.
 - [x] `GET /api/v1/plans?currency=BRL` (público) e `GET /api/v1/subscription`. Aviso de teste/só leitura no painel.
-- [ ] **Definir os preços** e inserir em `plan_prices` numa migration nova (hoje a tabela está vazia e a API devolve `price: null`).
+- [x] **Preços em BRL** (migration 00010): Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90, fixos por plano.
+- [ ] Preços em USD/EUR: só depois de abrir conta para receber em moeda estrangeira.
 - [ ] Toda rota de escrita nova usa `s.requireAuth(s.requireWriteAccess(...))`.
 - [ ] Aplicar o limite de profissionais (`max_staff`) quando existir o convite de membros.
 - [ ] Recursos do plano (`features`: `staff_reports`, `multi_location`) conferidos quando esses recursos existirem.
 - [ ] Página de escolher plano e trocar de plano; link no aviso do painel.
-- [ ] Trocar os planos de exemplo da landing page pelos reais (usar `GET /api/v1/plans`).
+- [x] Landing nova com os planos reais (lê `GET /api/v1/plans?currency=BRL`).
 - [ ] Integração com o provedor de pagamento (Stripe / Asaas) e webhooks atualizando `subscriptions`.
 
 ## Idiomas
