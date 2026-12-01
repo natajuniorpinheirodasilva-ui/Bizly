@@ -56,7 +56,6 @@ export default function InvitePage() {
                 toast.error(apiError(data, tCommon("unexpectedError")))
                 return
             }
-            Cookies.set("bizly_token", data.access_token, { expires: 7 })
             Cookies.set(LOCALE_COOKIE, data.user.locale, { expires: 365, sameSite: "lax" })
             router.push("/dashboard")
             router.refresh()

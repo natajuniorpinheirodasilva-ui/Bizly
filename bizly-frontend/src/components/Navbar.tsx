@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
-import Cookies from "js-cookie"
+import { logout } from "@/lib/api"
 import { useRouter } from "next/navigation"
 import { Menu, X } from "lucide-react"
 
@@ -47,10 +47,10 @@ export default function Navbar() {
     const [isLoggedIn, setIsLoggedIn] = useState(false)
 
     useEffect(() => {
-        import("js-cookie").then((Cookies) => {
-            const token = Cookies.default.get("bizly_token")
-            if (token) setIsLoggedIn(true)
-        })
+        // the session cookie is HttpOnly: ask the API instead of reading it
+        fetch("/api/v1/auth/me", { credentials: "same-origin" })
+            .then(res => { if (res.ok) setIsLoggedIn(true) })
+            .catch(() => {})
 
         function handleClickOutside(event: MouseEvent) {
             if (navRef.current && !navRef.current.contains(event.target as Node)) {
@@ -63,8 +63,8 @@ export default function Navbar() {
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [])
 
-    function handleLogout() {
-        Cookies.remove("bizly_token")
+    async function handleLogout() {
+        await logout()
         router.push("/login")
         router.refresh()
     }

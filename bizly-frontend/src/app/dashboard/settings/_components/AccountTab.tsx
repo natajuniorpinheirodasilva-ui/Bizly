@@ -8,7 +8,7 @@ import { useApiError } from "@/lib/apiError"
 import RoleBadge from "@/components/RoleBadge"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import type { Role } from "@/components/Session"
-import { Card, Field, inputClass, primaryButtonClass } from "./ui"
+import { Card, Field, inputClass, primaryButtonClass, secondaryButtonClass } from "./ui"
 
 export default function AccountTab() {
     const t = useTranslations("settings.account")
@@ -22,6 +22,7 @@ export default function AccountTab() {
 
     const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "", confirm: "" })
     const [isSavingPassword, setIsSavingPassword] = useState(false)
+    const [isEndingOthers, setIsEndingOthers] = useState(false)
 
     useEffect(() => {
         let ignore = false
@@ -99,11 +100,29 @@ export default function AccountTab() {
                 return
             }
             setPasswords({ currentPassword: "", newPassword: "", confirm: "" })
-            toast.success(t("passwordSaved"))
+            // the API also ends the other sessions of this user
+            toast.success(t("passwordSavedOthers"))
         } catch {
             toast.error(tCommon("unexpectedError"))
         } finally {
             setIsSavingPassword(false)
+        }
+    }
+
+    async function logoutOthers() {
+        setIsEndingOthers(true)
+        try {
+            const res = await apiFetch("/api/v1/auth/logout-others", { method: "POST" })
+            const data = await res.json().catch(() => null)
+            if (!res.ok) {
+                toast.error(apiError(data, tCommon("unexpectedError")))
+                return
+            }
+            toast.success(t("logoutOthersDone", { count: data?.ended ?? 0 }))
+        } catch {
+            toast.error(tCommon("unexpectedError"))
+        } finally {
+            setIsEndingOthers(false)
         }
     }
 
@@ -170,6 +189,12 @@ export default function AccountTab() {
                     </div>
                 </Card>
             </form>
+
+            <Card title={t("sessionsTitle")} description={t("sessionsDescription")}>
+                <button type="button" onClick={logoutOthers} disabled={isEndingOthers} className={secondaryButtonClass}>
+                    {isEndingOthers ? t("loggingOut") : t("logoutOthers")}
+                </button>
+            </Card>
         </div>
     )
 }

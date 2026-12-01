@@ -1,11 +1,11 @@
 import { Menu, LogOut } from "lucide-react"
-import Cookies from "js-cookie"
 import { useRouter } from "next/navigation"
 import { useState, useRef, useEffect } from "react"
 import { useTranslations } from "next-intl"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import RoleBadge from "@/components/RoleBadge"
 import { useSession } from "@/components/Session"
+import { logout } from "@/lib/api"
 
 type HeaderProps = {
     setIsOpen: (isOpen: boolean) => void
@@ -37,8 +37,8 @@ export default function Header({ setIsOpen }: HeaderProps) {
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [])
 
-    function handleLogout() {
-        Cookies.remove("bizly_token")
+    async function handleLogout() {
+        await logout()
         router.push("/login")
         router.refresh()
     }

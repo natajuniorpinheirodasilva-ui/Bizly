@@ -39,10 +39,8 @@ export default function Login() {
         try {
             const response = await apiFetch("/api/v1/auth/login", {
                 method: "POST",
-                body: JSON.stringify({
-                    email: email,
-                    password: password
-                })
+                // the API answers with an HttpOnly session cookie; "remember me" keeps it after the browser closes
+                body: JSON.stringify({ email, password, remember: rememberMe })
             })
 
             const data = await response.json()
@@ -50,12 +48,6 @@ export default function Login() {
             if (!response.ok) {
                 toast.error(apiError(data, tCommon("unexpectedError")))
                 return
-            }
-
-            if (rememberMe) {
-                Cookies.set("bizly_token", data.access_token, { expires: 7 })
-            } else {
-                Cookies.set("bizly_token", data.access_token)
             }
 
             // the account's language wins over the one picked on this device

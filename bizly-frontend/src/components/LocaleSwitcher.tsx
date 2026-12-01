@@ -6,7 +6,6 @@ import { useTransition } from "react"
 import { Languages } from "lucide-react"
 import Cookies from "js-cookie"
 import { LOCALE_COOKIE, locales, isLocale } from "@/i18n/config"
-import { apiFetch } from "@/lib/api"
 
 type Props = {
     className?: string
@@ -24,10 +23,13 @@ export default function LocaleSwitcher({ className = "" }: Props) {
         if (!isLocale(next) || next === locale) return
 
         Cookies.set(LOCALE_COOKIE, next, { expires: 365, sameSite: "lax" })
-        if (Cookies.get("bizly_token")) {
-            // best effort: the cookie already switched the interface
-            await apiFetch("/api/v1/auth/me", { method: "PATCH", body: JSON.stringify({ locale: next }) }).catch(() => {})
-        }
+        // best effort: logged out this just gets a 401 (no redirect, unlike apiFetch)
+        await fetch("/api/v1/auth/me", {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ locale: next }),
+        }).catch(() => {})
         startTransition(() => router.refresh())
     }
 
