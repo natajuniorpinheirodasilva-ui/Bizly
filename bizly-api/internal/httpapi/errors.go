@@ -109,6 +109,19 @@ var (
 	errCompanyInvalidTimezone = apiError{"company.invalid_timezone", "Invalid time zone"}
 	errCompanyInvalidDuration = apiError{"company.invalid_duration", "Default length must be between 5 and 480 minutes"}
 
+	errBookingNotFound        = apiError{"booking.not_found", "This booking page doesn't exist or is turned off"}
+	errBookingInvalidSettings = apiError{"booking.invalid_settings", "Invalid online booking settings"}
+	errBookingInvalidDate     = apiError{"booking.invalid_date", "This day can't be booked"}
+	errBookingServiceNotFound = apiError{"booking.service_not_found", "Service not found"}
+	errBookingStaffNotFound   = apiError{"booking.staff_not_found", "Professional not found"}
+	errBookingSlotUnavailable = apiError{"booking.slot_unavailable", "This time is no longer available. Pick another one"}
+	errBookingSlotTaken       = apiError{"booking.slot_taken", "Someone just booked this time. Pick another one"}
+	errBookingNameRequired    = apiError{"booking.name_required", "Enter your name"}
+	errBookingNameTooLong     = apiError{"booking.name_too_long", "Name must have at most 120 characters"}
+	errBookingContactRequired = apiError{"booking.contact_required", "Enter a phone number or an email"}
+	errBookingInvalidPhone    = apiError{"booking.invalid_phone", "Invalid phone number"}
+	errBookingTooManyRequests = apiError{"booking.too_many_requests", "Too many attempts. Wait a few minutes and try again"}
+
 	errAccountNameRequired  = apiError{"account.name_required", "Name is required"}
 	errAccountNameTooLong   = apiError{"account.name_too_long", "Name must have at most 120 characters"}
 	errAccountWrongPassword = apiError{"account.wrong_password", "Current password is incorrect"}

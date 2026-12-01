@@ -1,0 +1,664 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"bizly-api/internal/database"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// Online booking: a public page where clients pick a service, a professional (or anyone), a day and a
+// free time. Generic: it works for any business that books appointments, not only barbershops.
+// The public routes have no token: the company comes from its slug, and everything runs inside
+// WithTenant(company id), so RLS still applies.
+
+const featureOnlineBooking = "online_booking"
+
+var bookingSteps = map[int]bool{10: true, 15: true, 20: true, 30: true, 60: true}
+
+// ---------- rate limiting (public routes) ----------
+
+// rateLimiter allows `limit` hits per key in a sliding `window`. In memory, per server instance.
+type rateLimiter struct {
+	mu     sync.Mutex
+	hits   map[string][]time.Time
+	limit  int
+	window time.Duration
+	now    func() time.Time
+}
+
+func newRateLimiter(limit int, window time.Duration) *rateLimiter {
+	return &rateLimiter{hits: map[string][]time.Time{}, limit: limit, window: window, now: time.Now}
+}
+
+func (l *rateLimiter) allow(key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	cutoff := now.Add(-l.window)
+	// keep the map small: drop everyone's old hits now and then
+	if len(l.hits) > 10_000 {
+		for k, ts := range l.hits {
+			if len(ts) == 0 || ts[len(ts)-1].Before(cutoff) {
+				delete(l.hits, k)
+			}
+		}
+	}
+	recent := l.hits[key][:0]
+	for _, t := range l.hits[key] {
+		if t.After(cutoff) {
+			recent = append(recent, t)
+		}
+	}
+	if len(recent) >= l.limit {
+		l.hits[key] = recent
+		return false
+	}
+	l.hits[key] = append(recent, now)
+	return true
+}
+
+// clientIP: the direct peer. Behind a proxy/CDN this must read the forwarded header instead (TODO).
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// ---------- availability ----------
+
+type busyInterval struct{ start, end time.Time }
+
+type bookingSlot struct {
+	Time  string   // HH:MM, company time zone
+	staff []string // professionals free at this time
+}
+
+// computeSlots lists the start times of a day where at least one of `staff` is free for `duration`.
+// day is midnight in the company's time zone; open/close are "HH:MM"; earliest is the first allowed start
+// (now + lead time). busy holds each professional's active appointments that touch the day.
+func computeSlots(day time.Time, open, close string, duration, step time.Duration, staff []string,
+	busy map[string][]busyInterval, earliest time.Time) []bookingSlot {
+	openAt, err1 := time.ParseInLocation(dateLayout+" "+timeLayout, day.Format(dateLayout)+" "+open, day.Location())
+	closeAt, err2 := time.ParseInLocation(dateLayout+" "+timeLayout, day.Format(dateLayout)+" "+close, day.Location())
+	if err1 != nil || err2 != nil || step <= 0 || duration <= 0 {
+		return nil
+	}
+	var slots []bookingSlot
+	for start := openAt; !start.Add(duration).After(closeAt); start = start.Add(step) {
+		if start.Before(earliest) {
+			continue
+		}
+		end := start.Add(duration)
+		var free []string
+		for _, id := range staff {
+			taken := false
+			for _, b := range busy[id] {
+				if start.Before(b.end) && b.start.Before(end) { // [start, end) overlaps [b.start, b.end)
+					taken = true
+					break
+				}
+			}
+			if !taken {
+				free = append(free, id)
+			}
+		}
+		if len(free) > 0 {
+			slots = append(slots, bookingSlot{Time: start.Format(timeLayout), staff: free})
+		}
+	}
+	return slots
+}
+
+// ---------- settings (owner/admin) ----------
+
+type bookingStaff struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Bookable bool   `json:"bookable"`
+}
+
+type bookingSettings struct {
+	Enabled      bool           `json:"enabled"`
+	Slug         string         `json:"slug"`
+	LeadMinutes  int            `json:"leadMinutes"`
+	MaxDaysAhead int            `json:"maxDaysAhead"`
+	StepMinutes  int            `json:"stepMinutes"`
+	Available    bool           `json:"available"` // the plan includes online booking
+	HasHours     bool           `json:"hasHours"`  // business hours are set (needed to offer times)
+	Staff        []bookingStaff `json:"staff"`
+}
+
+func (s *Server) loadBookingSettings(ctx context.Context, companyID string) (bookingSettings, error) {
+	var b bookingSettings
+	err := database.WithTenant(ctx, s.db, companyID, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			SELECT booking_enabled, slug, booking_lead_min, booking_max_days, booking_step_min,
+			       EXISTS (SELECT 1 FROM business_hours)
+			FROM companies WHERE id = $1`, companyID).
+			Scan(&b.Enabled, &b.Slug, &b.LeadMinutes, &b.MaxDaysAhead, &b.StepMinutes, &b.HasHours)
+		if err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT u.id, u.name, m.bookable FROM memberships m JOIN users u ON u.id = m.user_id
+			WHERE m.company_id = $1 AND m.removed_at IS NULL
+			ORDER BY u.name, u.id`, companyID)
+		if err != nil {
+			return err
+		}
+		b.Staff, err = pgx.CollectRows(rows, pgx.RowToStructByPos[bookingStaff])
+		return err
+	})
+	if err != nil {
+		return b, err
+	}
+	b.Available, err = s.hasFeature(ctx, companyID, featureOnlineBooking)
+	return b, err
+}
+
+func (s *Server) handleGetBookingSettings(w http.ResponseWriter, r *http.Request) {
+	claims := claimsFrom(r)
+	b, err := s.loadBookingSettings(r.Context(), claims.CompanyID)
+	if err != nil {
+		s.logger.Error("get booking settings", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
+}
+
+type bookingSettingsInput struct {
+	Enabled      bool `json:"enabled"`
+	LeadMinutes  int  `json:"leadMinutes"`
+	MaxDaysAhead int  `json:"maxDaysAhead"`
+	StepMinutes  int  `json:"stepMinutes"`
+	Staff        []struct {
+		ID       string `json:"id"`
+		Bookable bool   `json:"bookable"`
+	} `json:"staff"`
+}
+
+func (in bookingSettingsInput) validate() error {
+	if in.LeadMinutes < 0 || in.LeadMinutes > 10080 || in.MaxDaysAhead < 1 || in.MaxDaysAhead > 180 || !bookingSteps[in.StepMinutes] {
+		return errBookingInvalidSettings
+	}
+	return nil
+}
+
+// handlePutBookingSettings: owner/admin, active subscription. Turning it on needs the plan feature.
+func (s *Server) handlePutBookingSettings(w http.ResponseWriter, r *http.Request) {
+	claims := claimsFrom(r)
+	var in bookingSettingsInput
+	if err := decodeJSON(w, r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, errInvalidBody)
+		return
+	}
+	if err := in.validate(); err != nil {
+		writeError(w, http.StatusBadRequest, asAPIError(err))
+		return
+	}
+	ctx := r.Context()
+	if in.Enabled {
+		ok, err := s.hasFeature(ctx, claims.CompanyID, featureOnlineBooking)
+		if err != nil {
+			s.logger.Error("booking settings: plan", "err", err)
+			writeError(w, http.StatusInternalServerError, errInternal)
+			return
+		}
+		if !ok {
+			writeError(w, http.StatusForbidden, errPlanFeatureUnavailable)
+			return
+		}
+	}
+
+	err := database.WithTenant(ctx, s.db, claims.CompanyID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+			UPDATE companies SET booking_enabled = $1, booking_lead_min = $2, booking_max_days = $3, booking_step_min = $4
+			WHERE id = $5`, in.Enabled, in.LeadMinutes, in.MaxDaysAhead, in.StepMinutes, claims.CompanyID)
+		if err != nil {
+			return err
+		}
+		for _, st := range in.Staff {
+			// memberships has no RLS: filter by company; unknown ids are ignored
+			if _, err := tx.Exec(ctx, "UPDATE memberships SET bookable = $1 WHERE company_id = $2 AND user_id = $3",
+				st.Bookable, claims.CompanyID, st.ID); err != nil && !isNotFound(err) {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		s.logger.Error("put booking settings", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	b, err := s.loadBookingSettings(ctx, claims.CompanyID)
+	if err != nil {
+		s.logger.Error("put booking settings: reload", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
+}
+
+// ---------- public page ----------
+
+type publicCompany struct {
+	id, name, currency string
+	phone, address     *string
+	loc                *time.Location
+	lead               time.Duration
+	maxDays, stepMin   int
+}
+
+// loadPublicCompany returns ok=false when the page must not exist: unknown slug, booking off, plan without
+// the feature or a read-only subscription. The client can't tell these apart (always 404).
+func (s *Server) loadPublicCompany(ctx context.Context, slug string) (publicCompany, bool, error) {
+	var c publicCompany
+	var tz string
+	var enabled bool
+	var leadMin int
+	// companies has no RLS: read by slug
+	err := s.db.QueryRow(ctx, `
+		SELECT id, name, currency, phone, address, timezone, booking_enabled, booking_lead_min, booking_max_days, booking_step_min
+		FROM companies WHERE slug = $1`, strings.ToLower(slug)).
+		Scan(&c.id, &c.name, &c.currency, &c.phone, &c.address, &tz, &enabled, &leadMin, &c.maxDays, &c.stepMin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, false, nil
+	}
+	if err != nil || !enabled {
+		return c, false, err
+	}
+	sub, err := s.loadSubscription(ctx, c.id)
+	if errors.Is(err, errNoSubscription) {
+		return c, false, nil
+	}
+	if err != nil {
+		return c, false, err
+	}
+	if sub.Access != accessFull || !slices.Contains(sub.Features, featureOnlineBooking) {
+		return c, false, nil
+	}
+	if c.loc, err = time.LoadLocation(tz); err != nil {
+		c.loc = time.UTC
+	}
+	c.lead = time.Duration(leadMin) * time.Minute
+	return c, true, nil
+}
+
+// publicRequest runs the checks every public route shares. On failure it has written the response.
+func (s *Server) publicRequest(w http.ResponseWriter, r *http.Request, limiter *rateLimiter) (publicCompany, bool) {
+	if !limiter.allow(clientIP(r)) {
+		w.Header().Set("Retry-After", "60")
+		writeError(w, http.StatusTooManyRequests, errBookingTooManyRequests)
+		return publicCompany{}, false
+	}
+	c, ok, err := s.loadPublicCompany(r.Context(), r.PathValue("slug"))
+	if err != nil {
+		s.logger.Error("public booking: company", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return c, false
+	}
+	if !ok {
+		writeError(w, http.StatusNotFound, errBookingNotFound)
+		return c, false
+	}
+	return c, true
+}
+
+type publicService struct {
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	Duration    int     `json:"duration"`
+	Price       float64 `json:"price"`
+}
+
+type publicStaff struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type publicBookingPage struct {
+	Company struct {
+		Name    string  `json:"name"`
+		Phone   *string `json:"phone"`
+		Address *string `json:"address"`
+	} `json:"company"`
+	Currency     string          `json:"currency"`
+	Today        string          `json:"today"` // in the company's time zone
+	MaxDaysAhead int             `json:"maxDaysAhead"`
+	OpenDays     []int           `json:"openDays"` // 0 = Sunday
+	Services     []publicService `json:"services"`
+	Staff        []publicStaff   `json:"staff"`
+}
+
+// bookableStaff: active members that take clients.
+func bookableStaff(ctx context.Context, tx pgx.Tx, companyID string) ([]publicStaff, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT u.id, u.name FROM memberships m JOIN users u ON u.id = m.user_id
+		WHERE m.company_id = $1 AND m.removed_at IS NULL AND m.bookable
+		ORDER BY u.name, u.id`, companyID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[publicStaff])
+}
+
+// handlePublicBookingPage: GET /public/booking/{slug}.
+func (s *Server) handlePublicBookingPage(w http.ResponseWriter, r *http.Request) {
+	c, ok := s.publicRequest(w, r, s.publicReads)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	page := publicBookingPage{Currency: c.currency, MaxDaysAhead: c.maxDays, Today: time.Now().In(c.loc).Format(dateLayout)}
+	page.Company.Name, page.Company.Phone, page.Company.Address = c.name, c.phone, c.address
+	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, "SELECT id, name, description, duration_min, price_cents FROM services WHERE is_active ORDER BY name, id")
+		if err != nil {
+			return err
+		}
+		var id, name string
+		var desc *string
+		var dur int
+		var cents int64
+		page.Services = []publicService{}
+		if _, err := pgx.ForEachRow(rows, []any{&id, &name, &desc, &dur, &cents}, func() error {
+			page.Services = append(page.Services, publicService{ID: id, Name: name, Description: desc, Duration: dur, Price: centsToAmount(cents)})
+			return nil
+		}); err != nil {
+			return err
+		}
+		if page.Staff, err = bookableStaff(ctx, tx, c.id); err != nil {
+			return err
+		}
+		rows, err = tx.Query(ctx, "SELECT day_of_week FROM business_hours ORDER BY day_of_week")
+		if err != nil {
+			return err
+		}
+		page.OpenDays, err = pgx.CollectRows(rows, pgx.RowTo[int])
+		return err
+	})
+	if err != nil {
+		s.logger.Error("public booking page", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusOK, page)
+}
+
+// dayAvailability computes the free times of one day for a service and the chosen professional (or anyone).
+type dayAvailability struct {
+	date     time.Time // midnight, company time zone
+	duration time.Duration
+	slots    []bookingSlot
+	busy     map[string][]busyInterval
+	service  struct {
+		id, name   string
+		priceCents int64
+	}
+	staffNames map[string]string
+}
+
+func loadDayAvailability(ctx context.Context, tx pgx.Tx, c publicCompany, serviceID, staffID, dateStr string) (dayAvailability, error) {
+	var a dayAvailability
+	date, err := time.ParseInLocation(dateLayout, dateStr, c.loc)
+	now := time.Now().In(c.loc)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, c.loc)
+	if err != nil || date.Before(today) || date.After(today.AddDate(0, 0, c.maxDays)) {
+		return a, newHTTPError(http.StatusBadRequest, errBookingInvalidDate)
+	}
+	a.date = date
+
+	var durMin int
+	err = tx.QueryRow(ctx, "SELECT id, name, duration_min, price_cents FROM services WHERE id = $1 AND is_active", serviceID).
+		Scan(&a.service.id, &a.service.name, &durMin, &a.service.priceCents)
+	if isNotFound(err) {
+		return a, newHTTPError(http.StatusNotFound, errBookingServiceNotFound)
+	}
+	if err != nil {
+		return a, err
+	}
+	a.duration = time.Duration(durMin) * time.Minute
+
+	staff, err := bookableStaff(ctx, tx, c.id)
+	if err != nil {
+		return a, err
+	}
+	a.staffNames = map[string]string{}
+	var ids []string
+	for _, st := range staff {
+		if staffID == "" || st.ID == staffID {
+			ids = append(ids, st.ID)
+			a.staffNames[st.ID] = st.Name
+		}
+	}
+	if staffID != "" && len(ids) == 0 {
+		return a, newHTTPError(http.StatusBadRequest, errBookingStaffNotFound)
+	}
+
+	var open, close string
+	err = tx.QueryRow(ctx, "SELECT to_char(opens_at, 'HH24:MI'), to_char(closes_at, 'HH24:MI') FROM business_hours WHERE day_of_week = $1",
+		int(date.Weekday())).Scan(&open, &close)
+	if errors.Is(err, pgx.ErrNoRows) || len(ids) == 0 {
+		return a, nil // closed that day, or nobody takes clients: no times
+	}
+	if err != nil {
+		return a, err
+	}
+
+	rows, err := tx.Query(ctx, `
+		SELECT staff_user_id, starts_at, ends_at FROM appointments
+		WHERE staff_user_id = ANY ($1) AND status NOT IN ('CANCELLED', 'NO_SHOW')
+		  AND starts_at < $3 AND ends_at > $2`, ids, date, date.AddDate(0, 0, 1))
+	if err != nil {
+		return a, err
+	}
+	a.busy = map[string][]busyInterval{}
+	var id string
+	var b busyInterval
+	if _, err := pgx.ForEachRow(rows, []any{&id, &b.start, &b.end}, func() error {
+		a.busy[id] = append(a.busy[id], b)
+		return nil
+	}); err != nil {
+		return a, err
+	}
+	a.slots = computeSlots(date, open, close, a.duration, time.Duration(c.stepMin)*time.Minute, ids, a.busy, now.Add(c.lead))
+	return a, nil
+}
+
+// handlePublicSlots: GET /public/booking/{slug}/slots?service_id=&date=&staff_id= → {"date", "slots": ["09:00", ...]}
+func (s *Server) handlePublicSlots(w http.ResponseWriter, r *http.Request) {
+	c, ok := s.publicRequest(w, r, s.publicReads)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	ctx := r.Context()
+	var a dayAvailability
+	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+		var err error
+		a, err = loadDayAvailability(ctx, tx, c, q.Get("service_id"), strings.TrimSpace(q.Get("staff_id")), q.Get("date"))
+		return err
+	})
+	if writeHTTPError(w, err) {
+		return
+	}
+	if isNotFound(err) { // malformed service or staff id
+		writeError(w, http.StatusNotFound, errBookingServiceNotFound)
+		return
+	}
+	if err != nil {
+		s.logger.Error("public slots", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	times := make([]string, len(a.slots))
+	for i, sl := range a.slots {
+		times[i] = sl.Time
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"date": a.date.Format(dateLayout), "slots": times})
+}
+
+type publicBookingInput struct {
+	ServiceID string `json:"serviceId"`
+	StaffID   string `json:"staffId"` // "" = anyone
+	Date      string `json:"date"`
+	Time      string `json:"time"`
+	Name      string `json:"name"`
+	Phone     string `json:"phone"`
+	Email     string `json:"email"`
+	Notes     string `json:"notes"`
+	Website   string `json:"website"` // honeypot: hidden on the page, only bots fill it
+}
+
+var nonDigits = regexp.MustCompile(`\D`)
+
+func (in *publicBookingInput) normalize() {
+	in.StaffID = strings.TrimSpace(in.StaffID)
+	in.Name = strings.Join(strings.Fields(in.Name), " ")
+	in.Phone = strings.TrimSpace(in.Phone)
+	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
+	in.Notes = strings.TrimSpace(in.Notes)
+}
+
+func (in publicBookingInput) validate() error {
+	digits := len(nonDigits.ReplaceAllString(in.Phone, ""))
+	switch {
+	case in.Name == "":
+		return errBookingNameRequired
+	case utf8.RuneCountInString(in.Name) > 120:
+		return errBookingNameTooLong
+	case in.Phone == "" && in.Email == "":
+		return errBookingContactRequired
+	case in.Phone != "" && (digits < 8 || digits > 15 || utf8.RuneCountInString(in.Phone) > 30):
+		return errBookingInvalidPhone
+	case in.Email != "" && !validEmail(in.Email):
+		return errInvalidEmail
+	case utf8.RuneCountInString(in.Notes) > 500:
+		return errAppointmentNotesTooLong
+	}
+	return nil
+}
+
+type bookingConfirmation struct {
+	Company  string  `json:"company"`
+	Service  string  `json:"service"`
+	Staff    string  `json:"staff"`
+	Date     string  `json:"date"`
+	Time     string  `json:"time"`
+	EndTime  string  `json:"endTime"`
+	Price    float64 `json:"price"`
+	Currency string  `json:"currency"`
+}
+
+// handlePublicBook: POST /public/booking/{slug}/appointments. Re-checks the time against the current
+// schedule (never trusts the page), picks the least busy free professional for "anyone", reuses an
+// existing client with the same email or phone, and relies on the database to refuse a double booking.
+func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
+	c, ok := s.publicRequest(w, r, s.publicBookings)
+	if !ok {
+		return
+	}
+	var in publicBookingInput
+	if err := decodeJSON(w, r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, errInvalidBody)
+		return
+	}
+	in.normalize()
+	if in.Website != "" { // a bot: answer like a success, store nothing
+		writeJSON(w, http.StatusCreated, bookingConfirmation{Company: c.name, Date: in.Date, Time: in.Time})
+		return
+	}
+	if err := in.validate(); err != nil {
+		writeError(w, http.StatusBadRequest, asAPIError(err))
+		return
+	}
+
+	ctx := r.Context()
+	var conf bookingConfirmation
+	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+		a, err := loadDayAvailability(ctx, tx, c, in.ServiceID, in.StaffID, in.Date)
+		if err != nil {
+			return err
+		}
+		idx := slices.IndexFunc(a.slots, func(sl bookingSlot) bool { return sl.Time == in.Time })
+		if idx < 0 {
+			return newHTTPError(http.StatusConflict, errBookingSlotUnavailable)
+		}
+		// "anyone": the free professional with the fewest appointments that day
+		staffID := a.slots[idx].staff[0]
+		for _, id := range a.slots[idx].staff {
+			if len(a.busy[id]) < len(a.busy[staffID]) {
+				staffID = id
+			}
+		}
+		start, err := time.ParseInLocation(dateLayout+" "+timeLayout, in.Date+" "+in.Time, c.loc)
+		if err != nil {
+			return newHTTPError(http.StatusBadRequest, errBookingInvalidDate)
+		}
+		end := start.Add(a.duration)
+
+		var customerID string
+		err = tx.QueryRow(ctx, `
+			SELECT id FROM customers
+			WHERE ($1 <> '' AND email = $1) OR ($2 <> '' AND regexp_replace(COALESCE(phone, ''), '\D', '', 'g') = $2)
+			ORDER BY COALESCE(email = $1, false) DESC, created_at
+			LIMIT 1`, in.Email, nonDigits.ReplaceAllString(in.Phone, "")).Scan(&customerID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = tx.QueryRow(ctx, "INSERT INTO customers (company_id, name, email, phone) VALUES ($1, $2, $3, $4) RETURNING id",
+				c.id, in.Name, nullIfEmpty(in.Email), nullIfEmpty(in.Phone)).Scan(&customerID)
+		}
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.Exec(ctx, `
+			INSERT INTO appointments (company_id, customer_id, client_name, service_id, staff_user_id,
+			                          starts_at, ends_at, status, price_cents, notes, source)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, 'SCHEDULED', $8, $9, 'ONLINE')`,
+			c.id, customerID, in.Name, a.service.id, staffID, start, end, a.service.priceCents, nullIfEmpty(in.Notes))
+		if err != nil {
+			return err
+		}
+		conf = bookingConfirmation{
+			Company: c.name, Service: a.service.name, Staff: a.staffNames[staffID],
+			Date: in.Date, Time: in.Time, EndTime: end.In(c.loc).Format(timeLayout),
+			Price: centsToAmount(a.service.priceCents), Currency: c.currency,
+		}
+		return nil
+	})
+	if writeHTTPError(w, err) {
+		return
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23P01" { // someone booked the same time a moment earlier
+		writeError(w, http.StatusConflict, errBookingSlotTaken)
+		return
+	}
+	if isNotFound(err) {
+		writeError(w, http.StatusNotFound, errBookingServiceNotFound)
+		return
+	}
+	if err != nil {
+		s.logger.Error("public book", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusCreated, conf)
+}

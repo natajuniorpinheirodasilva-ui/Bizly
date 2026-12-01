@@ -15,10 +15,18 @@ type Server struct {
 	logger    *slog.Logger
 	jwtSecret string
 	exports   *exportGate // limits PDFs built at the same time (see exportlimits.go)
+	// public booking page, per client IP (see booking.go)
+	publicReads    *rateLimiter
+	publicBookings *rateLimiter
 }
 
 func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string) *Server {
-	return &Server{db: db, logger: logger, jwtSecret: jwtSecret, exports: newExportGate(2, 15*time.Second)}
+	return &Server{
+		db: db, logger: logger, jwtSecret: jwtSecret,
+		exports:        newExportGate(2, 15*time.Second),
+		publicReads:    newRateLimiter(120, time.Minute),
+		publicBookings: newRateLimiter(5, 10*time.Minute),
+	}
 }
 
 func (s *Server) Routes() http.Handler {
@@ -78,6 +86,13 @@ func (s *Server) Routes() http.Handler {
 	// public: whoever has the invitation link
 	mux.HandleFunc("GET /api/v1/invitations/{token}", s.handleGetInvitation)
 	mux.HandleFunc("POST /api/v1/invitations/{token}/accept", s.handleAcceptInvitation)
+	// online booking: settings for owner/admin; the page itself is public (rate limited per IP)
+	mux.HandleFunc("GET /api/v1/settings/booking", s.requireAuth(s.requireManager(s.handleGetBookingSettings)))
+	mux.HandleFunc("PUT /api/v1/settings/booking", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handlePutBookingSettings))))
+	mux.HandleFunc("GET /api/v1/public/booking/{slug}", s.handlePublicBookingPage)
+	mux.HandleFunc("GET /api/v1/public/booking/{slug}/slots", s.handlePublicSlots)
+	mux.HandleFunc("POST /api/v1/public/booking/{slug}/appointments", s.handlePublicBook)
+
 	mux.HandleFunc("GET /api/v1/settings/company", s.requireAuth(s.handleGetCompany))
 	mux.HandleFunc("PUT /api/v1/settings/company", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleUpdateCompany))))
 	// your own account: always editable, even with an inactive subscription (security: change a leaked password)
