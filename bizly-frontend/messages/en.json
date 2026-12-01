@@ -106,7 +106,8 @@
     "tabs": {
       "business": "Business",
       "hours": "Business hours",
-      "account": "Account"
+      "account": "Account",
+      "booking": "Online booking"
     },
     "business": {
       "profileTitle": "Business profile",
@@ -188,6 +189,37 @@
       "passwordSaved": "Password changed.",
       "passwordFailed": "Couldn't change the password.",
       "loadFailed": "Couldn't load your account."
+    },
+    "booking": {
+      "title": "Online booking",
+      "description": "Share a link so your clients book on their own, at any time, without calling you.",
+      "enable": "Accept online bookings",
+      "enableHint": "When off, the link shows that online booking is unavailable.",
+      "planLocked": "Online booking isn't included in your plan.",
+      "noHours": "Set your business hours first: clients can only book within them.",
+      "link": "Your booking link",
+      "copy": "Copy",
+      "copied": "Link copied.",
+      "open": "Open the page",
+      "linkOff": "The link works once you turn online booking on and save.",
+      "whatsappMessage": "Book your appointment online: {link}",
+      "lead": "Minimum notice",
+      "leadHint": "How long before the appointment clients can still book.",
+      "leadNone": "No minimum",
+      "leadMinutes": "{count} min",
+      "leadHours": "{count, plural, one {# hour} other {# hours}}",
+      "leadDays": "{count, plural, one {# day} other {# days}}",
+      "maxDays": "Book up to",
+      "maxDaysHint": "How far ahead clients can book.",
+      "days": "{count} days ahead",
+      "step": "Time options every",
+      "stepHint": "The distance between the start times offered.",
+      "staffTitle": "Who takes online bookings",
+      "staffHint": "Unchecked people don't show up on the booking page (e.g. an owner who doesn't serve clients).",
+      "save": "Save",
+      "saved": "Online booking settings saved.",
+      "saveFailed": "Couldn't save the online booking settings.",
+      "loadFailed": "Couldn't load the online booking settings."
     }
   },
   "services": {
@@ -406,6 +438,20 @@
       "name_required": "Enter your name.",
       "name_too_long": "Your name can have at most 120 characters.",
       "wrong_password": "The current password is incorrect."
+    },
+    "booking": {
+      "not_found": "This booking page doesn't exist or is turned off.",
+      "invalid_settings": "Invalid online booking settings.",
+      "invalid_date": "This day can't be booked.",
+      "service_not_found": "Service not found.",
+      "staff_not_found": "Professional not found.",
+      "slot_unavailable": "This time is no longer available. Pick another one.",
+      "slot_taken": "Someone just booked this time. Pick another one.",
+      "name_required": "Enter your name.",
+      "name_too_long": "Your name can have at most 120 characters.",
+      "contact_required": "Enter a phone number or an email.",
+      "invalid_phone": "Invalid phone number.",
+      "too_many_requests": "Too many attempts. Wait a few minutes and try again."
     }
   },
   "schedule": {
@@ -844,5 +890,45 @@
     "failed": "Couldn't generate the PDF.",
     "perDay": "Up to {count, plural, one {# PDF} other {# PDFs}} per day.",
     "trialNote": "During the free trial, PDFs cover up to 31 days. Paid plans allow longer periods (up to a year)."
+  },
+  "booking": {
+    "title": "Book an appointment",
+    "subtitle": "Choose a service, a time and you're done. {company} will be waiting for you.",
+    "steps": {
+      "service": "Service",
+      "staff": "Professional",
+      "when": "Day and time",
+      "details": "Your details"
+    },
+    "minutes": "{minutes} min",
+    "anyone": "No preference",
+    "anyoneHint": "First available professional",
+    "noTimes": "No free times on this day. Try another one.",
+    "unavailable": "Online booking isn't available right now. Please contact the business.",
+    "fields": {
+      "name": "Your name",
+      "phone": "Phone (WhatsApp)",
+      "email": "Email",
+      "notes": "Anything we should know? (optional)"
+    },
+    "contactHint": "Phone or email: we use it to confirm or reschedule.",
+    "nameRequired": "Enter your name.",
+    "contactRequired": "Enter a phone number or an email.",
+    "confirm": "Confirm booking · {price}",
+    "booking": "Booking...",
+    "bookFailed": "Couldn't book this time.",
+    "slotsFailed": "Couldn't load the times.",
+    "doneTitle": "You're booked!",
+    "doneBody": "Your appointment at {company} is confirmed.",
+    "doneContact": "Need to change it? Contact {phone}.",
+    "summary": {
+      "service": "Service",
+      "staff": "Professional",
+      "when": "When",
+      "price": "Price"
+    },
+    "notFoundTitle": "Booking page not found",
+    "notFoundBody": "This link doesn't exist or online booking is turned off. Contact the business directly.",
+    "poweredBy": "Online booking by <brand>Bizly</brand>"
   }
 }

@@ -106,7 +106,8 @@
     "tabs": {
       "business": "Negócio",
       "hours": "Horário de funcionamento",
-      "account": "Conta"
+      "account": "Conta",
+      "booking": "Agendamento online"
     },
     "business": {
       "profileTitle": "Dados do negócio",
@@ -188,6 +189,37 @@
       "passwordSaved": "Senha alterada.",
       "passwordFailed": "Não foi possível trocar a senha.",
       "loadFailed": "Não foi possível carregar a sua conta."
+    },
+    "booking": {
+      "title": "Agendamento online",
+      "description": "Compartilhe um link para os seus clientes agendarem sozinhos, a qualquer hora, sem precisar ligar.",
+      "enable": "Aceitar agendamentos online",
+      "enableHint": "Desligado, o link mostra que o agendamento online não está disponível.",
+      "planLocked": "O agendamento online não está incluído no seu plano.",
+      "noHours": "Defina antes o horário de funcionamento: os clientes só conseguem agendar dentro dele.",
+      "link": "Seu link de agendamento",
+      "copy": "Copiar",
+      "copied": "Link copiado.",
+      "open": "Abrir a página",
+      "linkOff": "O link passa a funcionar quando você ligar o agendamento online e salvar.",
+      "whatsappMessage": "Agende seu horário online: {link}",
+      "lead": "Antecedência mínima",
+      "leadHint": "Até quanto tempo antes do horário o cliente ainda pode agendar.",
+      "leadNone": "Sem mínimo",
+      "leadMinutes": "{count} min",
+      "leadHours": "{count, plural, one {# hora} other {# horas}}",
+      "leadDays": "{count, plural, one {# dia} other {# dias}}",
+      "maxDays": "Agendar até",
+      "maxDaysHint": "Com quantos dias de antecedência o cliente pode marcar.",
+      "days": "{count} dias à frente",
+      "step": "Horários a cada",
+      "stepHint": "A distância entre os horários de início oferecidos.",
+      "staffTitle": "Quem atende pelo agendamento online",
+      "staffHint": "Quem estiver desmarcado não aparece na página (ex.: um dono que não atende clientes).",
+      "save": "Salvar",
+      "saved": "Agendamento online salvo.",
+      "saveFailed": "Não foi possível salvar o agendamento online.",
+      "loadFailed": "Não foi possível carregar o agendamento online."
     }
   },
   "services": {
@@ -406,6 +438,20 @@
       "name_required": "Informe o seu nome.",
       "name_too_long": "O seu nome pode ter no máximo 120 caracteres.",
       "wrong_password": "A senha atual está incorreta."
+    },
+    "booking": {
+      "not_found": "Esta página de agendamento não existe ou está desligada.",
+      "invalid_settings": "Configurações de agendamento online inválidas.",
+      "invalid_date": "Este dia não pode ser agendado.",
+      "service_not_found": "Serviço não encontrado.",
+      "staff_not_found": "Profissional não encontrado.",
+      "slot_unavailable": "Este horário não está mais disponível. Escolha outro.",
+      "slot_taken": "Alguém acabou de agendar este horário. Escolha outro.",
+      "name_required": "Informe o seu nome.",
+      "name_too_long": "O seu nome pode ter no máximo 120 caracteres.",
+      "contact_required": "Informe um telefone ou um email.",
+      "invalid_phone": "Telefone inválido.",
+      "too_many_requests": "Muitas tentativas. Espere alguns minutos e tente de novo."
     }
   },
   "schedule": {
@@ -844,5 +890,45 @@
     "failed": "Não foi possível gerar o PDF.",
     "perDay": "Até {count, plural, one {# PDF} other {# PDFs}} por dia.",
     "trialNote": "No teste grátis, cada PDF cobre até 31 dias. Os planos pagos permitem períodos maiores (até um ano)."
+  },
+  "booking": {
+    "title": "Agende seu horário",
+    "subtitle": "Escolha o serviço e o horário e pronto. {company} espera por você.",
+    "steps": {
+      "service": "Serviço",
+      "staff": "Profissional",
+      "when": "Dia e horário",
+      "details": "Seus dados"
+    },
+    "minutes": "{minutes} min",
+    "anyone": "Sem preferência",
+    "anyoneHint": "O primeiro profissional disponível",
+    "noTimes": "Não há horários livres neste dia. Tente outro.",
+    "unavailable": "O agendamento online não está disponível agora. Entre em contato com o estabelecimento.",
+    "fields": {
+      "name": "Seu nome",
+      "phone": "Telefone (WhatsApp)",
+      "email": "Email",
+      "notes": "Algo que devemos saber? (opcional)"
+    },
+    "contactHint": "Telefone ou email: usamos para confirmar ou remarcar.",
+    "nameRequired": "Informe o seu nome.",
+    "contactRequired": "Informe um telefone ou um email.",
+    "confirm": "Confirmar agendamento · {price}",
+    "booking": "Agendando...",
+    "bookFailed": "Não foi possível agendar este horário.",
+    "slotsFailed": "Não foi possível carregar os horários.",
+    "doneTitle": "Agendado!",
+    "doneBody": "Seu horário em {company} está confirmado.",
+    "doneContact": "Precisa mudar? Fale com {phone}.",
+    "summary": {
+      "service": "Serviço",
+      "staff": "Profissional",
+      "when": "Quando",
+      "price": "Valor"
+    },
+    "notFoundTitle": "Página de agendamento não encontrada",
+    "notFoundBody": "Este link não existe ou o agendamento online está desligado. Fale direto com o estabelecimento.",
+    "poweredBy": "Agendamento online por <brand>Bizly</brand>"
   }
 }
