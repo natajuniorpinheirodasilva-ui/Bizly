@@ -1,4 +1,6 @@
 import Link from "next/link"
+import Image from "next/image"
+import { Check } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
 import SiteHeader from "@/components/landing/SiteHeader"
 import HeroDemo from "@/components/landing/HeroDemo"
@@ -22,13 +24,20 @@ async function getPlans(): Promise<Plan[]> {
     }
 }
 
+// photos: public/landing (credits in public/landing/CREDITS.md)
+const tiles = [
+    { id: "barbershop", src: "/landing/tile-barbershop.jpg" },
+    { id: "salon", src: "/landing/tile-salon.jpg" },
+    { id: "nails", src: "/landing/tile-nails.jpg" },
+] as const
+
 const planIds = ["SOLO", "TEAM", "BUSINESS"] as const
 const steps = ["services", "team", "link"] as const
 const faqs = ["card", "trialEnd", "app", "fit", "staff", "quota", "data"] as const
 // rows of the plan comparison; each plan's value is a translation key under landing.plans.values
 const planRows = ["staff", "bookings", "commissions", "pdf", "basics"] as const
 
-const primaryCta = "inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.7)] transition hover:bg-primary-hover hover:shadow-[0_16px_32px_-14px_rgba(37,99,235,0.8)] motion-safe:hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+const primaryCta = "inline-flex items-center justify-center rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_color-mix(in_oklab,var(--primary)_70%,transparent)] transition hover:bg-primary-hover hover:shadow-[0_16px_32px_-14px_color-mix(in_oklab,var(--primary)_80%,transparent)] motion-safe:hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 
 export default async function Home() {
     const t = await getTranslations("landing")
@@ -45,8 +54,8 @@ export default async function Home() {
             <SiteHeader />
 
             <main className="flex-1">
-                {/* hero: the booking link working */}
-                <section className="mx-auto grid max-w-6xl gap-12 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14 lg:pt-20 lg:pb-28">
+                {/* hero: a real barbershop, and the booking that just arrived from the link */}
+                <section className="mx-auto grid max-w-6xl gap-12 px-4 pt-12 pb-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:pt-16 lg:pb-24">
                     <div>
                         <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-6xl lg:text-[3.5rem] xl:text-[4rem]">
                             {t("hero.title")}
@@ -54,20 +63,77 @@ export default async function Home() {
                         <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-foreground-muted">
                             {t("hero.subtitle")}
                         </p>
-                        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                        <div className="mt-8">
                             <Link href="/register" className={primaryCta}>{t("cta")}</Link>
-                            <p className="text-sm text-foreground-muted">{t("ctaNote")}</p>
+                        </div>
+                        <ul className="mt-7 grid max-w-lg gap-x-6 gap-y-2.5 text-sm text-foreground sm:grid-cols-2">
+                            {(t.raw("trust") as string[]).map(item => (
+                                <li key={item} className="flex items-center gap-2">
+                                    <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                                    {item}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+                        <Image
+                            src="/landing/hero-barber.jpg"
+                            alt={t("heroPhotoAlt")}
+                            width={1100}
+                            height={1375}
+                            priority
+                            sizes="(min-width: 1024px) 480px, (min-width: 640px) 448px, 100vw"
+                            className="aspect-4/5 w-full rounded-4xl object-cover"
+                        />
+                        {/* the booking that came in through the link: the highlighter marks it, as in the schedule */}
+                        <div className="absolute -bottom-6 left-4 right-4 rounded-2xl border border-border bg-surface p-4 shadow-[0_24px_48px_-24px_rgba(42,31,27,0.55)] sm:-left-8 sm:right-auto sm:w-80">
+                            <div className="flex items-center gap-3">
+                                <span className="rounded-md bg-highlight px-2.5 py-1.5 font-display text-lg font-bold tabular-nums text-highlight-foreground">
+                                    {t("heroCard.time")}
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="font-semibold text-foreground">{t("heroCard.title")}</p>
+                                    <p className="text-sm text-foreground-muted">{t("heroCard.text")}</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <HeroDemo />
                 </section>
 
-                {/* who it is for: hovering a business type runs the highlighter over it */}
+                {/* the interactive demo: the visitor books like a client would */}
+                <section className="border-t border-border bg-surface">
+                    <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:py-24">
+                        <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{t("tryIt.title")}</h2>
+                        <p className="mt-3 max-w-2xl text-lg text-foreground-muted">{t("tryIt.subtitle")}</p>
+                        <div className="mt-10">
+                            <HeroDemo />
+                        </div>
+                    </div>
+                </section>
+
+                {/* who it is for: three photos, then the rest of the trades; hovering one runs the highlighter */}
                 <section className="border-t border-border">
-                    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-                        <h2 className="text-base font-semibold text-foreground-muted">{t("band.title")}</h2>
-                        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 font-display text-2xl font-bold leading-snug text-ink sm:text-3xl">
-                            {(t.raw("band.types") as string[]).map(type => (
+                    <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
+                        <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{t("band.title")}</h2>
+                        <ul className="mt-10 grid gap-6 sm:grid-cols-3">
+                            {tiles.map(tile => (
+                                <li key={tile.id}>
+                                    <Image
+                                        src={tile.src}
+                                        alt={t(`tiles.${tile.id}.alt`)}
+                                        width={800}
+                                        height={1000}
+                                        sizes="(min-width: 1152px) 352px, (min-width: 640px) 31vw, 100vw"
+                                        className="aspect-4/5 w-full rounded-2xl object-cover"
+                                    />
+                                    <p className="mt-3 font-display text-xl font-bold text-ink">{t(`tiles.${tile.id}.label`)}</p>
+                                </li>
+                            ))}
+                        </ul>
+                        <h3 className="mt-14 text-base font-semibold text-foreground-muted">{t("othersTitle")}</h3>
+                        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-display text-2xl font-bold leading-snug text-ink sm:text-3xl">
+                            {(t.raw("band.types") as string[]).slice(3).map(type => (
                                 <span key={type} className="cursor-default rounded bg-[linear-gradient(var(--highlight),var(--highlight))] bg-[length:0%_70%] bg-[position:0_85%] bg-no-repeat px-1 transition-[background-size,color] duration-300 hover:bg-[length:100%_70%] hover:text-highlight-foreground">
                                     {type}
                                 </span>
@@ -190,14 +256,24 @@ export default async function Home() {
                     </div>
                 </section>
 
-                <section className="border-t border-border bg-ink text-background">
-                    <div className="mx-auto max-w-6xl px-4 py-20 text-center sm:px-6">
-                        <h2 className="mx-auto max-w-2xl font-display text-3xl font-bold tracking-tight sm:text-4xl">{t("final.title")}</h2>
-                        <div className="mt-8 flex flex-col items-center gap-3">
-                            <Link href="/register" className="inline-flex items-center justify-center rounded-xl bg-background px-6 py-3.5 text-base font-semibold text-ink transition hover:bg-highlight hover:text-highlight-foreground motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background">
+                {/* closing call over the shop floor; the photo is always dark, so colors are fixed here */}
+                <section className="relative isolate overflow-hidden border-t border-border text-[#faf9f7]">
+                    <Image
+                        src="/landing/final-interior.jpg"
+                        alt={t("finalPhotoAlt")}
+                        fill
+                        sizes="100vw"
+                        className="-z-10 object-cover"
+                    />
+                    <div className="absolute inset-0 -z-10 bg-[#2a1f1b]/80" aria-hidden="true" />
+                    <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6 lg:py-32">
+                        <h2 className="max-w-3xl text-balance font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{t("final.title")}</h2>
+                        <p className="mt-4 max-w-xl text-lg text-[#e8ded7]">{t("finalSubtitle")}</p>
+                        <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
+                            <Link href="/register" className="inline-flex items-center justify-center rounded-xl bg-[#faf9f7] px-6 py-3.5 text-base font-semibold text-[#2a1f1b] transition hover:bg-highlight hover:text-highlight-foreground motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#faf9f7]">
                                 {t("cta")}
                             </Link>
-                            <p className="text-sm opacity-80">{t("ctaNote")}</p>
+                            <p className="text-sm text-[#e8ded7]">{t("ctaNote")}</p>
                         </div>
                     </div>
                 </section>

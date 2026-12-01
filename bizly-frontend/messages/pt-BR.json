@@ -1264,7 +1264,40 @@
         "Massagem",
         "Aulas particulares"
       ]
-    }
+    },
+    "heroPhotoAlt": "Um barbeiro acerta o cabelo de um cliente com a máquina",
+    "heroCard": {
+      "time": "13:00",
+      "title": "Novo horário",
+      "text": "Lucas marcou pelo seu link"
+    },
+    "trust": [
+      "14 dias grátis, tudo liberado",
+      "Sem cartão de crédito",
+      "Cancele quando quiser",
+      "Preço fixo em reais"
+    ],
+    "tryIt": {
+      "title": "Teste como se fosse o seu cliente",
+      "subtitle": "Toque num horário livre no celular e veja ele cair na agenda."
+    },
+    "tiles": {
+      "barbershop": {
+        "label": "Barbearias",
+        "alt": "Um barbeiro acerta a barba de um cliente com a navalha"
+      },
+      "salon": {
+        "label": "Salões",
+        "alt": "Uma cabeleireira faz escova no cabelo de uma cliente"
+      },
+      "nails": {
+        "label": "Esmalterias",
+        "alt": "Uma manicure pinta as unhas de uma cliente"
+      }
+    },
+    "othersTitle": "E todo mundo que trabalha com hora marcada",
+    "finalPhotoAlt": "Cadeiras de couro numa barbearia com paredes de tijolo",
+    "finalSubtitle": "Cadastre seus serviços, mande o link e veja o primeiro horário chegar."
   },
   "theme": {
     "label": "Tema: {theme}. Clique para trocar.",

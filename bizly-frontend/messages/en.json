@@ -1264,7 +1264,40 @@
         "Massage",
         "Private lessons"
       ]
-    }
+    },
+    "heroPhotoAlt": "A barber trims a client's hair with clippers",
+    "heroCard": {
+      "time": "1:00 PM",
+      "title": "New booking",
+      "text": "Lucas booked through your link"
+    },
+    "trust": [
+      "14 days free, all included",
+      "No credit card",
+      "Cancel anytime",
+      "Fixed monthly price"
+    ],
+    "tryIt": {
+      "title": "Try it like your client would",
+      "subtitle": "Tap a free time on the phone and watch it land in the schedule."
+    },
+    "tiles": {
+      "barbershop": {
+        "label": "Barbershops",
+        "alt": "A barber shapes a client's beard with a straight razor"
+      },
+      "salon": {
+        "label": "Hair salons",
+        "alt": "A stylist blow-dries a client's hair with a round brush"
+      },
+      "nails": {
+        "label": "Nail studios",
+        "alt": "A manicurist paints a client's nails"
+      }
+    },
+    "othersTitle": "And anyone who works by appointment",
+    "finalPhotoAlt": "Leather barber chairs in a barbershop with brick walls",
+    "finalSubtitle": "Set up your services, send the link and see the first booking arrive."
   },
   "theme": {
     "label": "Theme: {theme}. Click to change.",

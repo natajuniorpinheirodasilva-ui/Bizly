@@ -54,7 +54,7 @@ export default function FeatureShowcase() {
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_30px_60px_-30px_rgba(15,47,95,0.35)]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_30px_60px_-30px_rgba(42,31,27,0.35)]">
             <div className="flex items-center gap-1.5 border-b border-border bg-surface px-4 py-2.5" aria-hidden="true">
                 <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
                 <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
@@ -220,7 +220,7 @@ function Preview({ feature }: { feature: Feature }) {
             return (
                 <Frame title={title}>
                     <div className="mx-auto max-w-64 rotate-[-1.5deg] rounded-md border border-border bg-white p-5 shadow-md">
-                        <p className="font-display font-bold text-[#0f2f5f]">{t("pdf.doc")}</p>
+                        <p className="font-display font-bold text-[#2a1f1b]">{t("pdf.doc")}</p>
                         <p className="text-[11px] text-slate-500">{t("pdf.period")}</p>
                         <div className="mt-4 space-y-2" aria-hidden="true">
                             {[90, 75, 82, 60, 88, 70, 66].map((w, i) => (

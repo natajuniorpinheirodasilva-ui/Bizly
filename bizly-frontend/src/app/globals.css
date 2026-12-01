@@ -9,17 +9,17 @@
 }
 
 :root {
-  /* Primary */
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-light: #eff6ff;
-  --primary-border: #bfdbfe;
-  --primary-muted: #93c5fd;
-  --primary-dark: #1e40af;
+  /* Primary: petrol, the blue-green of the disinfectant jar on every barber's counter */
+  --primary: #0e6e73;
+  --primary-hover: #0b5a5e;
+  --primary-light: #e6f2f2;
+  --primary-border: #a9d3d4;
+  --primary-muted: #7fbfc1;
+  --primary-dark: #084449;
 
-  /* Accent */
-  --accent: #0f2f5f;
-  --accent-hover: #0b2448;
+  /* Accent: espresso, the leather and brick of the shop */
+  --accent: #2a1f1b;
+  --accent-hover: #1a1310;
 
   /* Danger */
   --danger: #dc2626;
@@ -29,31 +29,31 @@
   --danger-dark: #7f1d1d;
 
   /* Background */
-  --background: #f6f8fc;
+  --background: #f6f5f3;
   --surface: #ffffff;
-  --surface-muted: #e9eef6;
-  --surface-elevated: #f8fafc;
+  --surface-muted: #ece9e5;
+  --surface-elevated: #faf9f7;
 
   /* Input */
   --input: #ffffff;
 
   /* Navbar */
-  --navbar: #0f172a;
-  --navbar-hover: #1e293b;
-  --navbar-foreground: #f8fafc;
-  --navbar-muted: #cbd5e1;
+  --navbar: #2a1f1b;
+  --navbar-hover: #3a2c26;
+  --navbar-foreground: #faf9f7;
+  --navbar-muted: #d6ccc5;
 
   /* Text */
-  --foreground: #0f172a;
-  --foreground-muted: #64748b;
-  --foreground-subtle: #94a3b8;
+  --foreground: #231b17;
+  --foreground-muted: #6e625b;
+  --foreground-subtle: #9c918a;
 
   /* Borders */
-  --border: #dbe2ea;
-  --border-strong: #cbd5e1;
+  --border: #e4dfda;
+  --border-strong: #d2cbc4;
 
   /* Brand: ink for headlines, highlighter only for a booked slot (landing demo) */
-  --ink: #0f2f5f;
+  --ink: #2a1f1b;
   --highlight: #ffe45c;
   --highlight-foreground: #3a2f00;
 
@@ -144,27 +144,30 @@ body {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --background: #0f172a;
-    --surface: #1e293b;
-    --surface-muted: #334155;
-    --surface-elevated: #1e293b;
+    --background: #161210;
+    --surface: #211b18;
+    --surface-muted: #2e2622;
+    --surface-elevated: #211b18;
 
-    --input: #1e293b;
+    --input: #211b18;
 
-    --foreground: #f8fafc;
-    --foreground-muted: #94a3b8;
-    --foreground-subtle: #64748b;
+    --foreground: #f4eeea;
+    --foreground-muted: #b3a69e;
+    --foreground-subtle: #85786f;
 
-    --border: #334155;
-    --border-strong: #475569;
+    --border: #3a302b;
+    --border-strong: #4d413a;
 
-    --popover: #1e293b;
-    --popover-foreground: #f8fafc;
+    --popover: #211b18;
+    --popover-foreground: #f4eeea;
 
     /* tinted surfaces (banners, notices) need dark versions too */
-    --primary-light: #172554;
-    --primary-border: #1e3a8a;
-    --primary-dark: #bfdbfe;
+    --primary: #1a8a8f;
+    --primary-hover: #21a0a5;
+    --primary-muted: #2c7377;
+    --primary-light: #0f2e30;
+    --primary-border: #1c5558;
+    --primary-dark: #b7e3e4;
     --danger-light: #3b0d0d;
     --danger-border: #7f1d1d;
     --danger-dark: #fecaca;
@@ -176,34 +179,38 @@ body {
     --chart-axis: #475569;
     --success-text: #0ca30c;
 
-    --ink: #dbe6fb;
+    --ink: #f1e7df;
+    --navbar: #0f0c0a;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #0f172a;
-  --surface: #1e293b;
-  --surface-muted: #334155;
-  --surface-elevated: #1e293b;
+  --background: #161210;
+  --surface: #211b18;
+  --surface-muted: #2e2622;
+  --surface-elevated: #211b18;
 
-  --input: #1e293b;
+  --input: #211b18;
 
-  --foreground: #f8fafc;
-  --foreground-muted: #94a3b8;
-  --foreground-subtle: #64748b;
+  --foreground: #f4eeea;
+  --foreground-muted: #b3a69e;
+  --foreground-subtle: #85786f;
 
-  --border: #334155;
-  --border-strong: #475569;
+  --border: #3a302b;
+  --border-strong: #4d413a;
 
-  --popover: #1e293b;
-  --popover-foreground: #f8fafc;
+  --popover: #211b18;
+  --popover-foreground: #f4eeea;
 
   /* tinted surfaces (banners, notices) need dark versions too */
-  --primary-light: #172554;
-  --primary-border: #1e3a8a;
-  --primary-dark: #bfdbfe;
+  --primary: #1a8a8f;
+    --primary-hover: #21a0a5;
+    --primary-muted: #2c7377;
+    --primary-light: #0f2e30;
+  --primary-border: #1c5558;
+  --primary-dark: #b7e3e4;
   --danger-light: #3b0d0d;
   --danger-border: #7f1d1d;
   --danger-dark: #fecaca;
@@ -215,7 +222,8 @@ body {
   --chart-axis: #475569;
   --success-text: #0ca30c;
 
-  --ink: #dbe6fb;
+  --ink: #f1e7df;
+    --navbar: #0f0c0a;
 }
 
 /* landing demo: a highlighter stroke across the slot that was just booked */

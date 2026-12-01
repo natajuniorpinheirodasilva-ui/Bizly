@@ -55,7 +55,7 @@ export default function HeroDemo() {
 
             <div className="grid gap-5 sm:grid-cols-[15rem_1fr] sm:items-start">
                 {/* client's phone */}
-                <div className="mx-auto w-full max-w-60 rounded-[2.25rem] border-[6px] border-ink bg-surface p-4 shadow-[0_24px_48px_-24px_rgba(15,47,95,0.45)]">
+                <div className="mx-auto w-full max-w-60 rounded-[2.25rem] border-[6px] border-ink bg-surface p-4 shadow-[0_24px_48px_-24px_rgba(42,31,27,0.45)]">
                     <div className="mx-auto mb-4 h-1.5 w-14 rounded-full bg-border-strong" aria-hidden="true" />
                     <p className="font-display text-lg font-bold leading-tight text-ink">{b("business")}</p>
                     <p className="mt-1 text-xs text-foreground-muted">{t("bookingWith", { pro: b("pro") })}</p>

@@ -71,4 +71,4 @@ export function PasswordInput(props: Omit<ComponentPropsWithoutRef<"input">, "ty
 }
 
 export const authButtonClass =
-    "w-full cursor-pointer rounded-xl bg-primary py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.7)] transition hover:bg-primary-hover motion-safe:hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-70"
+    "w-full cursor-pointer rounded-xl bg-primary py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_color-mix(in_oklab,var(--primary)_70%,transparent)] transition hover:bg-primary-hover motion-safe:hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-70"
