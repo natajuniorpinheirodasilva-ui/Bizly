@@ -79,6 +79,17 @@ var (
 	errTeamInviteNameRequired = apiError{"team.name_required", "Name is required"}
 	errTeamInviteNameTooLong  = apiError{"team.name_too_long", "Name must have at most 120 characters"}
 
+	errTransactionNotFound            = apiError{"transaction.not_found", "Entry not found"}
+	errTransactionInvalidType         = apiError{"transaction.invalid_type", "Type must be INCOME or EXPENSE"}
+	errTransactionInvalidCategory     = apiError{"transaction.invalid_category", "Invalid category for this type"}
+	errTransactionDescriptionRequired = apiError{"transaction.description_required", "Description is required"}
+	errTransactionDescriptionTooLong  = apiError{"transaction.description_too_long", "Description must have at most 200 characters"}
+	errTransactionInvalidAmount       = apiError{"transaction.invalid_amount", "Amount must be greater than 0 and at most 10,000,000"}
+	errTransactionInvalidDate         = apiError{"transaction.invalid_date", "Invalid date. Use YYYY-MM-DD"}
+	errTransactionInvalidRange        = apiError{"transaction.invalid_range", "Invalid period. Use from and to as YYYY-MM-DD, with to after from"}
+
+	errAnalyticsInvalidPeriod = apiError{"analytics.invalid_period", "Period must be 3, 6 or 12 months"}
+
 	errCompanyNotFound = apiError{"company.not_found", "Company not found"}
 
 	errSubscriptionInactive = apiError{"subscription.inactive", "Your subscription is inactive. Choose a plan to keep making changes."}

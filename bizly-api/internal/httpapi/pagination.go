@@ -48,8 +48,11 @@ func parsePagination(r *http.Request) (page, limit int) {
 	return page, limit
 }
 
+// searchPattern builds the ILIKE pattern for ?q=. Invalid UTF-8 (e.g. a terminal sending Latin-1)
+// is dropped: Postgres rejects it and the search would fail with a 500.
 func searchPattern(r *http.Request) string {
-	q := likeEscaper.Replace(strings.TrimSpace(r.URL.Query().Get("q")))
+	q := strings.ToValidUTF8(r.URL.Query().Get("q"), "")
+	q = likeEscaper.Replace(strings.TrimSpace(q))
 
 	return "%" + q + "%"
 }

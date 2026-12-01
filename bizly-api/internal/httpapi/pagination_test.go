@@ -57,6 +57,8 @@ func TestSearchPattern(t *testing.T) {
 		{"/clients?q=100%25", `%100\%%`},
 		{"/clients?q=joao_silva", `%joao\_silva%`},
 		{`/clients?q=a\b`, `%a\\b%`},
+		{"/clients?q=l%C3%A2mina", `%lâmina%`},
+		{"/clients?q=l%E2mina", `%lmina%`}, // Latin-1 "â" is invalid UTF-8 and is dropped
 	}
 
 	for _, tt := range tests {

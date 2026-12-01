@@ -49,6 +49,14 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PATCH /api/v1/appointments/{id}/status", s.requireAuth(s.requireWriteAccess(s.handleUpdateAppointmentStatus)))
 	mux.HandleFunc("DELETE /api/v1/appointments/{id}", s.requireAuth(s.requireWriteAccess(s.handleDeleteAppointment)))
 
+	// money: owner and admins only; the dashboard hides the money part from STAFF itself
+	mux.HandleFunc("GET /api/v1/dashboard/stats", s.requireAuth(s.handleDashboardStats))
+	mux.HandleFunc("GET /api/v1/analytics", s.requireAuth(s.requireManager(s.handleAnalytics)))
+	mux.HandleFunc("GET /api/v1/transactions", s.requireAuth(s.requireManager(s.handleListTransactions)))
+	mux.HandleFunc("POST /api/v1/transactions", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleCreateTransaction))))
+	mux.HandleFunc("PUT /api/v1/transactions/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleUpdateTransaction))))
+	mux.HandleFunc("DELETE /api/v1/transactions/{id}", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleDeleteTransaction))))
+
 	mux.HandleFunc("GET /api/v1/members", s.requireAuth(s.handleListMembers))
 
 	// team management: owner and admins only
