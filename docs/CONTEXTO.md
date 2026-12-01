@@ -9,7 +9,8 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo (MVP):** visual do painel no estilo da landing, termos/privacidade, pagamento e deploy. Preços em BRL
+**Próximo (MVP):** apresentar pela internet com `deploy/local-tunnel/` (a Oracle pede CNPJ), visual do painel no
+estilo da landing, termos/privacidade e pagamento. Preços em BRL
 definidos (Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90) e landing nova feitos em 01/12. Recuperação de senha
 adiada até ter SMTP. O lembrete no
 WhatsApp (API da Meta) ficou para depois, a pedido do usuário. Segurança feita em 01/12: sessões revogáveis, cookie

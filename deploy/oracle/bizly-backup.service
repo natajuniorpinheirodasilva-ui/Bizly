@@ -1,0 +1,9 @@
+[Unit]
+Description=Bizly database backup
+Requires=postgresql.service
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/usr/local/bin/bizly-backup

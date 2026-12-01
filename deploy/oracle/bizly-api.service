@@ -1,0 +1,24 @@
+[Unit]
+Description=Bizly API (Go)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+User=bizly
+Group=bizly
+EnvironmentFile=/etc/bizly/api.env
+WorkingDirectory=/opt/bizly
+ExecStart=/opt/bizly/bin/bizly-api
+Restart=always
+RestartSec=3
+# hardening: the API only talks to Postgres and writes nothing to disk
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

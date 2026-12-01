@@ -1,0 +1,17 @@
+# {{DOMAIN}} is replaced by setup.sh. Caddy gets and renews the HTTPS certificate by itself.
+{{DOMAIN}} {
+	encode zstd gzip
+
+	reverse_proxy 127.0.0.1:3000 {
+		# the client's real address, overwriting anything the client sent: Next passes it on and
+		# the API uses it for the per-IP limits (login, sign-up, online booking)
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

@@ -5,6 +5,51 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Demo pela internet a partir do PC (Cloudflare Tunnel)
+
+Ainda sem commit.
+
+**O que:** a Oracle exige CNPJ para criar conta (informado pelo usuário). Para apresentar o MVP de graça:
+`deploy/local-tunnel/start-demo.ps1` sobe a API (`go run`, Postgres embutido do `.env`), compila o frontend e
+sobe com `next start` na porta 3100 (o `next dev` bloqueia acesso de outros endereços e fica livre na 3000) e abre
+um quick tunnel da Cloudflare (`cloudflared`, instalado pelo winget se faltar). README em pt-BR na mesma pasta.
+O kit da Oracle continua valendo para qualquer Ubuntu (VPS paga ou quando houver CNPJ).
+
+**Verificação:** rodei o script aqui com `-NoTunnel`: subiu a API e o site na 3100; pela 3100 a landing mostra
+R$ 59,90 / 119,90 / 199,90, cadastro, login (cookie), `/auth/me` e `/dashboard` responderam 200. **O túnel em si
+não foi testado** (não instalei o `cloudflared` neste PC).
+
+**Para revisar:** o teste criou uma empresa "Demo" (`demo...@test.dev`) no banco local deste PC.
+
+---
+
+## 01/12/2026 — Deploy grátis na Oracle Cloud
+
+Ainda sem commit.
+
+**O que** (usuário escolheu a Oracle Always Free para apresentar o MVP): pasta `deploy/oracle/` com passo a passo
+(README em pt-BR) e scripts. Uma máquina ARM só: Caddy (HTTPS automático) → Next `:3000` → API `:8080` →
+Postgres 17 (do apt, não o embutido, que a API já proíbe em produção). Só o Caddy fica exposto.
+
+**Como:**
+- `setup.sh` (root, idempotente): instala Postgres 17 (PGDG), Caddy, Node 24, Go 1.27.4; gera senhas e
+  `JWT_SECRET` em `/etc/bizly/api.env` (chmod 600, mantidos se já existirem); cria `bizly_owner` (dono das
+  tabelas, sem superusuário) e `bizly_app` (`NOBYPASSRLS`), o banco e o `btree_gist`; compila; instala os serviços
+  systemd; abre 80/443 no iptables da imagem da Oracle.
+- `build.sh` compila como o usuário `bizly`; `update.sh` faz backup, `git pull`, recompila e reinicia.
+- Backup diário (`pg_dump`, 14 dias) por timer do systemd.
+- O Caddy sobrescreve `X-Forwarded-For` com o IP real (resolve o achado da entrada de segurança).
+- `.gitattributes`: `deploy/**` sempre com LF.
+
+**Verificação:** `bash -n` nos scripts. Simulei o banco de produção num Postgres 17 descartável: os mesmos papéis
+do `setup.sh`, migrations rodando como `bizly_owner` sem superusuário (passou), `bizly_app` lê `plan_prices`
+(3 linhas), sem bypass de RLS, sem criar tabela e sem escrever em `plan_prices`. **O `setup.sh` inteiro não foi
+rodado num Ubuntu de verdade**: o primeiro uso é na máquina da Oracle.
+
+**Para revisar:** os backups ficam na mesma máquina (o README ensina a baixar).
+
+---
+
 ## 01/12/2026 — Tema claro/escuro, hover e landing mais viva
 
 Ainda sem commit.
