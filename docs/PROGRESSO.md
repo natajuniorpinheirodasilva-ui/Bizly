@@ -5,6 +5,40 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Configurações (negócio, conta e senha)
+
+Commits `84dd570` (API) e `9db9f09` (frontend).
+
+**O que:** a aba "Negócio" passa a salvar (nome, contato, endereço, site, CNPJ/CPF, moeda, fuso, duração padrão); cada
+pessoa edita o próprio nome e email de login e troca a senha (precisa da atual). As três abas foram traduzidas. O
+profissional (STAFF) vê só "Minha conta"; "Negócio" e "Horários" são de dono/admin.
+
+**Como:**
+- `internal/httpapi/settings_edit.go`: `PUT /settings/company` (dono/admin, assinatura ativa; `companyInput` com
+  `normalize`/`validate`: nome 1–120, email opcional válido, telefone/CNPJ até 30, endereço/site até 200, moeda
+  BRL/USD/EUR/GBP, fuso IANA válido e não "Local", duração 5–480); `GET`/`PUT /settings/account` (nome, email; email
+  repetido → `auth.email_taken`); `PUT /settings/account/password` (senha atual errada → `account.wrong_password`;
+  nova com as regras do cadastro). Conta e senha funcionam mesmo com a assinatura inativa (trocar uma senha vazada).
+- Frontend: `BusinessTab`, `HoursTab` e `AccountTab` com `useTranslations` e `useApiError`; dias da semana pelo `Intl`;
+  aviso "mudar a moeda não converte os valores"; selo do cargo no perfil; `errorMessage` (do Python) removido — com
+  isso sumiram os 2 erros antigos de `eslint` em `settings/`.
+
+**Junto, a pedido do usuário:** o painel (`dashboard/layout.tsx`) passou a ter a altura da janela (`h-dvh`): o menu
+lateral e o cabeçalho ficam parados e só o conteúdo rola. Antes a página inteira rolava e, numa lista longa de
+clientes, era preciso subir até o topo para clicar no menu.
+
+**Decisões tomadas sem confirmação (revisar):** STAFF não vê as abas do negócio; trocar a senha **ainda não derruba
+as outras sessões** (o JWT antigo vale até vencer; é o item "invalidar tokens" do TODO).
+
+**Verificação:** `TestCompanyInputValidate` (15 casos), `TestCompanyInputNormalize`; `go vet`, `go test ./...`, `tsc`,
+`eslint` em `settings/` sem erros, `next build`; 642 chaves e 88 códigos de erro traduzidos. Ponta a ponta, **26
+cenários**: salvar o negócio (email em minúsculas), barbeiro lê as configurações novas, nome novo no cabeçalho,
+campos opcionais limpos viram `null`, 7 validações (400 com `code`), barbeiro barrado (403), campo desconhecido (400);
+barbeiro troca nome e email e entra com o email novo, email de outra conta (400), nome vazio e email inválido;
+senha atual errada, curta e longa demais (400), troca (204), a antiga para de funcionar e a nova funciona, sem token (401).
+
+---
+
 ## 01/12/2026 — PDFs: limite do teste grátis e cota diária
 
 Commits `ce9bb59` (API) e `8c555b7` (frontend), junto com as duas entradas abaixo.

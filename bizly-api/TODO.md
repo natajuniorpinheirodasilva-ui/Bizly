@@ -45,7 +45,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] A API devolve `{"code", "detail"}`; erros centralizados em `errors.go`; o frontend traduz pelo código (`useApiError`).
 - [x] Idioma salvo por usuário (`users.locale`), enviado no register, devolvido no login e no `/me`, trocado com `PATCH /api/v1/auth/me`.
 - [x] Traduzidos: cabeçalho, menu lateral, aviso de assinatura, rodapé, login, cadastro, recuperação de senha e clientes.
-- [ ] Traduzir as demais páginas **quando forem portadas**: configurações e landing page (painel, agenda e financeiro já estão).
+- [ ] Traduzir a landing page (o painel inteiro já está traduzido).
 - [ ] Datas e moedas pelo idioma: clientes usa `toLocaleDateString(locale)`; repetir nas próximas páginas
   (dinheiro com `Intl.NumberFormat(locale, { style: "currency", currency })`, moeda da empresa).
 - [ ] Novos idiomas (alemão, francês): arquivo em `messages/`, `locales` em `src/i18n/config.ts`,
@@ -76,7 +76,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] Decidir se STAFF vê a agenda de todos ou só a própria (hoje vê e altera a de todos).
 - [ ] **Configuração do dono:** permitir ou não que o profissional altere atendimentos de outros (regra na API,
   não só na tela). Hoje há só a pergunta de confirmação na agenda.
-- [ ] Corrigir os 2 erros antigos de `eslint` em `settings/` (`any` em `ui.tsx` e `setState` dentro de efeito).
+- [x] Corrigir os 2 erros antigos de `eslint` em `settings/`.
 
 ## Equipe
 
@@ -97,9 +97,9 @@ Referência: `git show python-backend-final:bizly-backend/app/api/<arquivo>.py`
 - [x] Services (`/services`)
 - [x] Appointments (`/appointments`), com profissional e conflito no banco
 - [x] PDF da agenda (`/appointments/export/pdf`) e dos clientes
-- [ ] `PUT /settings/company` (a aba "Negócio" ainda não salva) e as abas de configurações traduzidas
-- [ ] Conta e senha (`/settings/account`, `/settings/account/password`)
-- [ ] Settings (`/settings/company`, `/settings/hours`, `/settings/account`, `/settings/account/password`)
+- [x] `PUT /settings/company` e as abas de configurações traduzidas
+- [x] Conta e senha (`/settings/account`, `/settings/account/password`)
+- [x] Settings (`/settings/company`, `/settings/hours`, `/settings/account`, `/settings/account/password`)
 - [x] Expenses e incomes → uma rota só, `/transactions` (paginada, com filtro por tipo e período)
 - [x] Dashboard (`/dashboard/stats`)
 - [x] Analytics (`/analytics`)

@@ -10,7 +10,7 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 ## Onde paramos
 
 **Próximo: link de agendamento para o cliente final (plano de R$ 150).**
-PDFs, comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
+Configurações, PDFs, comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
 Financeiro, comissões e PDFs (01/12) têm decisões para revisar (ver PROGRESSO.md).
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
@@ -123,7 +123,7 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET /api/v1/dashboard/stats` (valores só para dono/admin), `GET /api/v1/analytics?months=3\|6\|12` (só dono/admin) | feito |
 | `PUT /api/v1/team/members/{id}/commission` (só dono), `GET /api/v1/reports/commissions?from=&to=` (dono/admin, plano Equipe+) | feito |
 | `GET /api/v1/clients/export/pdf?q=` (dono/admin), `GET /api/v1/appointments/export/pdf?start=&end=&staff_id=` | feito |
-| `PUT /settings/company`, conta e senha | a portar |
+| `PUT /api/v1/settings/company` (dono/admin), `GET/PUT /api/v1/settings/account`, `PUT /api/v1/settings/account/password` | feito |
 
 O backend Python foi removido. Para consultar uma regra antiga:
 `git show python-backend-final:bizly-backend/app/api/appointments.py`
