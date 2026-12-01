@@ -15,17 +15,26 @@ type Server struct {
 	logger    *slog.Logger
 	jwtSecret string
 	exports   *exportGate // limits PDFs built at the same time (see exportlimits.go)
+	// session cookie only over HTTPS (production); local development runs on plain HTTP
+	secureCookies bool
 	// public booking page, per client IP (see booking.go)
 	publicReads    *rateLimiter
 	publicBookings *rateLimiter
+	// password guessing and sign-up abuse, per client IP and per account email (see auth.go)
+	loginByIP    *rateLimiter
+	loginByEmail *rateLimiter
+	signupByIP   *rateLimiter
 }
 
-func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string) *Server {
+func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCookies bool) *Server {
 	return &Server{
-		db: db, logger: logger, jwtSecret: jwtSecret,
+		db: db, logger: logger, jwtSecret: jwtSecret, secureCookies: secureCookies,
 		exports:        newExportGate(2, 15*time.Second),
 		publicReads:    newRateLimiter(120, time.Minute),
 		publicBookings: newRateLimiter(5, 10*time.Minute),
+		loginByIP:      newRateLimiter(30, 15*time.Minute),
+		loginByEmail:   newRateLimiter(10, 15*time.Minute),
+		signupByIP:     newRateLimiter(10, time.Hour),
 	}
 }
 
@@ -35,6 +44,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/v1/auth/register", s.handleRegister)
 	mux.HandleFunc("GET /api/v1/auth/me", s.requireAuth(s.handleMe))
+	mux.HandleFunc("POST /api/v1/auth/logout", s.requireAuth(s.handleLogout))
+	mux.HandleFunc("POST /api/v1/auth/logout-others", s.requireAuth(s.handleLogoutOthers))
 	// own preferences stay editable even with an inactive subscription
 	mux.HandleFunc("PATCH /api/v1/auth/me", s.requireAuth(s.handleUpdateMe))
 	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)

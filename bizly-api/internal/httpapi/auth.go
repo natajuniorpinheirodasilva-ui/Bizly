@@ -24,6 +24,7 @@ type registerRequest struct {
 type loginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	Remember bool   `json:"remember"` // keep the cookie after the browser closes (up to the session's 7 days)
 }
 
 type userResponse struct {
@@ -114,6 +115,13 @@ func (s *Server) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
+
+	// sign-ups hash a password and create a company: limited per IP
+	if !s.signupByIP.allow(clientIP(r)) {
+		w.Header().Set("Retry-After", "3600")
+		writeError(w, http.StatusTooManyRequests, errTooManyAttempts)
+		return
+	}
 
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, errInvalidBody)
@@ -228,6 +236,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
+	// before checking the password: guessing is limited per account and per IP, and every check
+	// costs a hash (~27 ms, 19 MiB)
+	if !s.loginByIP.allow(clientIP(r)) || !s.loginByEmail.allow(req.Email) {
+		w.Header().Set("Retry-After", "900")
+		writeError(w, http.StatusTooManyRequests, errTooManyAttempts)
+		return
+	}
+
 	ctx := r.Context()
 
 	var userID, name, passwordHash, locale string
@@ -250,6 +266,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, errInvalidCredentials)
 		return
 	}
+	// hashes made with older params are replaced now that we have the password (best effort)
+	if auth.NeedsRehash(passwordHash) {
+		if newHash, err := auth.HashPassword(req.Password); err == nil {
+			if _, err := s.db.Exec(ctx, "UPDATE users SET password_hash = $1 WHERE id = $2", newHash, userID); err != nil {
+				s.logger.Error("login: rehash password", "err", err)
+			}
+		}
+	}
 
 	var companyID, role string
 	err = s.db.QueryRow(ctx, "SELECT company_id, role FROM memberships WHERE user_id = $1 AND removed_at IS NULL ORDER BY created_at LIMIT 1", userID).Scan(&companyID, &role)
@@ -264,23 +288,14 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := auth.IssueToken(userID, req.Email, role, companyID, s.jwtSecret, tokenTTL)
+	user := userResponse{ID: userID, Name: name, Email: req.Email, Role: role, CompanyID: companyID, Locale: locale}
+	// the browser keeps the token in an HttpOnly cookie; the body still has it for other clients
+	token, err := s.startSession(ctx, w, r, user, req.Remember)
 	if err != nil {
-		s.logger.Error("login: issue token", "err", err)
+		s.logger.Error("login: start session", "err", err)
 		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, loginResponse{
-		AccessToken: token,
-		TokenType:   "bearer",
-		User: userResponse{
-			ID:        userID,
-			Name:      name,
-			Email:     req.Email,
-			Role:      role,
-			CompanyID: companyID,
-			Locale:    locale,
-		},
-	})
+	writeJSON(w, http.StatusOK, loginResponse{AccessToken: token, TokenType: "bearer", User: user})
 }

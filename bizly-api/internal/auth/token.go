@@ -13,7 +13,9 @@ type Claims struct {
 	CompanyID string `json:"company_id"`
 }
 
-func IssueToken(userID, email, role, companyID, secret string, ttl time.Duration) (string, error) {
+// IssueToken signs a token for one login session: sessionID goes in the standard "jti" claim and is
+// checked against the sessions table on every request, so logging out ends it before it expires.
+func IssueToken(sessionID, userID, email, role, companyID, secret string, ttl time.Duration) (string, error) {
 	now := time.Now()
 
 	claims := Claims{
@@ -21,6 +23,7 @@ func IssueToken(userID, email, role, companyID, secret string, ttl time.Duration
 		Role:      role,
 		CompanyID: companyID,
 		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        sessionID,
 			Subject:   userID,
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),

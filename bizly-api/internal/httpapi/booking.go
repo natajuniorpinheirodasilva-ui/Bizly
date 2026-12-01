@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -65,15 +64,6 @@ func (l *rateLimiter) allow(key string) bool {
 	}
 	l.hits[key] = append(recent, now)
 	return true
-}
-
-// clientIP: the direct peer. Behind a proxy/CDN this must read the forwarded header instead (TODO).
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
 
 // ---------- availability ----------

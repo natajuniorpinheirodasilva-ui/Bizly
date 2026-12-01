@@ -65,7 +65,7 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewServer(pool, logger, cfg.JWTSecret).Routes(),
+		Handler:           httpapi.NewServer(pool, logger, cfg.JWTSecret, cfg.Env == "production").Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

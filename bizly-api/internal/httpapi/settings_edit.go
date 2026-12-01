@@ -245,5 +245,9 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
+	// whoever knew the old password is logged out everywhere else; this device stays in
+	if _, err := s.revokeOtherSessions(ctx, claims.Subject, claims.ID); err != nil {
+		s.logger.Error("change password: end other sessions", "err", err)
+	}
 	w.WriteHeader(http.StatusNoContent)
 }

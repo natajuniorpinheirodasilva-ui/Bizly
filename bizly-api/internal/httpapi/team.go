@@ -443,9 +443,9 @@ func (s *Server) handleAcceptInvitation(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	token, err := auth.IssueToken(user.ID, user.Email, user.Role, user.CompanyID, s.jwtSecret, tokenTTL)
+	token, err := s.startSession(ctx, w, r, user, true)
 	if err != nil {
-		s.logger.Error("accept invitation: token", "err", err)
+		s.logger.Error("accept invitation: start session", "err", err)
 		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}

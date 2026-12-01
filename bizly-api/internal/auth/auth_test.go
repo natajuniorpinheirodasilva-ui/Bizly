@@ -3,6 +3,8 @@ package auth
 import (
 	"testing"
 	"time"
+
+	"github.com/alexedwards/argon2id"
 )
 
 func TestPassword(t *testing.T) {
@@ -35,7 +37,7 @@ func TestToken(t *testing.T) {
 	role := "OWNER"
 	companyID := "2"
 
-	token, err := IssueToken(userID, email, role, companyID, secret, time.Hour)
+	token, err := IssueToken("session-1", userID, email, role, companyID, secret, time.Hour)
 	if err != nil {
 		t.Fatalf("could not issue token: %v", err)
 	}
@@ -63,7 +65,7 @@ func TestToken(t *testing.T) {
 }
 
 func TestWrongSecret(t *testing.T) {
-	token, err := IssueToken("user-1", "test@gmail.com", "OWNER", "company-1", "test-secret", time.Hour)
+	token, err := IssueToken("session-1", "user-1", "test@gmail.com", "OWNER", "company-1", "test-secret", time.Hour)
 	if err != nil {
 		t.Fatalf("could not issue token: %v", err)
 	}
@@ -75,7 +77,7 @@ func TestWrongSecret(t *testing.T) {
 }
 
 func TestExpiredToken(t *testing.T) {
-	token, err := IssueToken("user-1", "test@gmail.com", "OWNER", "company-1", "test-secret", -time.Hour)
+	token, err := IssueToken("session-1", "user-1", "test@gmail.com", "OWNER", "company-1", "test-secret", -time.Hour)
 	if err != nil {
 		t.Fatalf("could not issue token: %v", err)
 	}
@@ -83,5 +85,22 @@ func TestExpiredToken(t *testing.T) {
 	_, err = ParseToken(token, "test-secret")
 	if err == nil {
 		t.Fatalf("expired token was accepted")
+	}
+}
+
+func TestNeedsRehash(t *testing.T) {
+	current, _ := HashPassword("senha12345")
+	if NeedsRehash(current) {
+		t.Error("a hash made with the current params doesn't need a rehash")
+	}
+	old, _ := argon2id.CreateHash("senha12345", argon2id.DefaultParams)
+	if !NeedsRehash(old) {
+		t.Error("a hash with the old default params needs a rehash")
+	}
+	if !CheckPassword(old, "senha12345") {
+		t.Error("old hashes must keep working")
+	}
+	if !NeedsRehash("not a hash") {
+		t.Error("garbage needs a rehash")
 	}
 }

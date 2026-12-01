@@ -2,14 +2,10 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"bizly-api/internal/auth"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type statusRecorder struct {
@@ -66,35 +62,43 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 // auth validation
 func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		authorization := r.Header.Get("Authorization")
-		token, found := strings.CutPrefix(authorization, "Bearer ")
-		if !found || token == "" {
+		token := requestToken(r) // HttpOnly cookie, or "Authorization: Bearer"
+		if token == "" {
 			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
 
 		claims, err := auth.ParseToken(token, s.jwtSecret)
-		if err != nil {
+		if err != nil || claims.ID == "" {
 			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
 
-		// The token lives 7 days, so it can't be trusted for membership: someone removed from the
-		// team must lose access now, and a role change must apply now. Read both from the database.
-		var role string
-		err = s.db.QueryRow(r.Context(),
-			"SELECT role FROM memberships WHERE company_id = $1 AND user_id = $2 AND removed_at IS NULL",
-			claims.CompanyID, claims.Subject).Scan(&role)
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, http.StatusUnauthorized, errAccessRevoked)
+		// The token lives 7 days, so it can't be trusted on its own: the session may have been ended
+		// (logout, password change), and someone removed from the team must lose access now, with role
+		// changes applying now. One query reads both.
+		var sessionOK bool
+		var role *string
+		err = s.db.QueryRow(r.Context(), `
+			SELECT
+				EXISTS (SELECT 1 FROM sessions WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()),
+				(SELECT role::text FROM memberships WHERE company_id = $3 AND user_id = $2 AND removed_at IS NULL)`,
+			claims.ID, claims.Subject, claims.CompanyID).Scan(&sessionOK, &role)
+		if isNotFound(err) || (err == nil && !sessionOK) { // malformed ids, or the session is over
+			s.clearSessionCookie(w)
+			writeError(w, http.StatusUnauthorized, errNotAuthenticated)
 			return
 		}
 		if err != nil {
-			s.logger.Error("check membership", "err", err)
+			s.logger.Error("check session and membership", "err", err)
 			writeError(w, http.StatusInternalServerError, errInternal)
 			return
 		}
-		claims.Role = role
+		if role == nil {
+			writeError(w, http.StatusUnauthorized, errAccessRevoked)
+			return
+		}
+		claims.Role = *role
 
 		ctx := context.WithValue(r.Context(), claimsKey, claims)
 

@@ -29,6 +29,7 @@ var (
 	errSignupNameTooLong  = apiError{"auth.name_too_long", "Name and company name must be at most 120 characters"}
 	errAccessRevoked      = apiError{"auth.access_revoked", "You no longer have access to this business"}
 	errNoCompany          = apiError{"auth.no_company", "Your account is not part of any business anymore"}
+	errTooManyAttempts    = apiError{"auth.too_many_attempts", "Too many attempts. Wait a few minutes and try again"}
 	errUserNotFound       = apiError{"auth.user_not_found", "User not found"}
 
 	errClientNotFound        = apiError{"client.not_found", "Client not found"}
