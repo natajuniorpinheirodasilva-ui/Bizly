@@ -102,7 +102,16 @@ var (
 	errExportBusy         = apiError{"export.busy", "Too many exports right now. Try again in a few seconds"}
 	errExportDailyLimit   = apiError{"export.daily_limit", "You reached the limit of {max} exports per day of your plan"}
 
-	errCompanyNotFound = apiError{"company.not_found", "Company not found"}
+	errCompanyNotFound        = apiError{"company.not_found", "Company not found"}
+	errCompanyNameRequired    = apiError{"company.name_required", "Business name is required"}
+	errCompanyNameTooLong     = apiError{"company.name_too_long", "Business name must have at most 120 characters"}
+	errCompanyFieldTooLong    = apiError{"company.field_too_long", "Phone and tax ID can have up to 30 characters; address and website up to 200"}
+	errCompanyInvalidTimezone = apiError{"company.invalid_timezone", "Invalid time zone"}
+	errCompanyInvalidDuration = apiError{"company.invalid_duration", "Default length must be between 5 and 480 minutes"}
+
+	errAccountNameRequired  = apiError{"account.name_required", "Name is required"}
+	errAccountNameTooLong   = apiError{"account.name_too_long", "Name must have at most 120 characters"}
+	errAccountWrongPassword = apiError{"account.wrong_password", "Current password is incorrect"}
 
 	errSubscriptionInactive = apiError{"subscription.inactive", "Your subscription is inactive. Choose a plan to keep making changes."}
 	errSubscriptionNotFound = apiError{"subscription.not_found", "Subscription not found"}
