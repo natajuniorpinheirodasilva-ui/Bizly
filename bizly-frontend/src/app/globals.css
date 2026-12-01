@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* dark: utilities follow the same rule as the variables below */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) { @slot; }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+}
+
 :root {
   /* Primary */
   --primary: #2563eb;
@@ -44,8 +52,14 @@
   --border: #dbe2ea;
   --border-strong: #cbd5e1;
 
+  /* Brand: ink for headlines, highlighter only for a booked slot (landing demo) */
+  --ink: #0f2f5f;
+  --highlight: #ffe45c;
+  --highlight-foreground: #3a2f00;
+
   /* Fonts */
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-schibsted);
   --font-mono: var(--font-geist-mono);
 
   /* Shadcn compat */
@@ -69,6 +83,12 @@
   --color-primary-border: var(--primary-border);
   --color-primary-muted: var(--primary-muted);
   --color-primary-dark: var(--primary-dark);
+
+  /* Brand */
+  --color-ink: var(--ink);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --font-display: var(--font-schibsted);
 
   /* Accent */
   --color-accent: var(--accent);
@@ -117,8 +137,13 @@ body {
 
 }
 
+/* Theme: follows the system unless the user picked one (html[data-theme], cookie bizly_theme) */
+:root { color-scheme: light; }
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
     --background: #0f172a;
     --surface: #1e293b;
     --surface-muted: #334155;
@@ -150,5 +175,51 @@ body {
     --chart-grid: #2b3a50;
     --chart-axis: #475569;
     --success-text: #0ca30c;
+
+    --ink: #dbe6fb;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #0f172a;
+  --surface: #1e293b;
+  --surface-muted: #334155;
+  --surface-elevated: #1e293b;
+
+  --input: #1e293b;
+
+  --foreground: #f8fafc;
+  --foreground-muted: #94a3b8;
+  --foreground-subtle: #64748b;
+
+  --border: #334155;
+  --border-strong: #475569;
+
+  --popover: #1e293b;
+  --popover-foreground: #f8fafc;
+
+  /* tinted surfaces (banners, notices) need dark versions too */
+  --primary-light: #172554;
+  --primary-border: #1e3a8a;
+  --primary-dark: #bfdbfe;
+  --danger-light: #3b0d0d;
+  --danger-border: #7f1d1d;
+  --danger-dark: #fecaca;
+
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-negative: #e66767;
+  --chart-grid: #2b3a50;
+  --chart-axis: #475569;
+  --success-text: #0ca30c;
+
+  --ink: #dbe6fb;
+}
+
+/* landing demo: a highlighter stroke across the slot that was just booked */
+@keyframes stroke {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

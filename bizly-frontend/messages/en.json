@@ -41,7 +41,9 @@
     "trial": "{days, plural, one {Last day of your free trial.} other {# days left in your free trial.}}"
   },
   "footer": {
-    "rights": "© {year} Bizly. All rights reserved."
+    "rights": "© {year} Bizly. All rights reserved.",
+    "terms": "Terms of use",
+    "privacy": "Privacy"
   },
   "auth": {
     "fieldsRequired": "Please fill in all fields.",
@@ -51,31 +53,33 @@
     "password": "Password",
     "emailPlaceholder": "name@company.com",
     "login": {
-      "title": "Log in to your account",
+      "title": "Log in to Bizly",
       "rememberMe": "Remember me",
-      "submit": "LOG IN",
-      "submitting": "LOGGING IN...",
+      "submit": "Log in",
+      "submitting": "Logging in...",
       "forgot": "Forgot your password?",
-      "noAccount": "Don't have an account?",
-      "register": "Register"
+      "noAccount": "No account yet?",
+      "register": "Start the free trial"
     },
     "register": {
-      "title": "Register an account",
-      "success": "Account created successfully",
+      "title": "Create your account",
+      "success": "Account created. Log in with your email and password.",
       "companyName": "Your company name",
       "companyPlaceholder": "Downtown Barbershop",
       "name": "Name",
       "namePlaceholder": "John Smith",
       "terms": "By signing up, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
-      "submit": "CREATE ACCOUNT",
-      "submitting": "CREATING...",
+      "submit": "Create account and start",
+      "submitting": "Creating account...",
       "haveAccount": "Already have an account?",
-      "login": "Log in"
+      "login": "Log in",
+      "subtitle": "14 days with everything unlocked. No card needed.",
+      "passwordHint": "At least 8 characters."
     },
     "reset": {
-      "title": "Password reset",
-      "placeholder": "Enter your account email",
-      "submit": "SEND"
+      "title": "Forgot your password?",
+      "unavailable": "Resetting your password by email isn't available yet. It's coming soon.",
+      "back": "Back to login"
     }
   },
   "dashboard": {
@@ -994,5 +998,278 @@
     "enabled": "Pay as you go turned on: your link is taking bookings again.",
     "enableFailed": "Couldn't turn on pay as you go.",
     "overage": "{extra, plural, one {# extra online booking} other {# extra online bookings}} this month: {cost} on your next bill."
+  },
+  "landing": {
+    "header": {
+      "navLabel": "Page sections",
+      "features": "Features",
+      "pricing": "Pricing",
+      "faq": "Questions",
+      "login": "Log in",
+      "start": "Try it free"
+    },
+    "cta": "Start free trial",
+    "ctaNote": "14 days with everything unlocked. No card needed.",
+    "hero": {
+      "title": "Your clients book themselves. You just check the schedule.",
+      "subtitle": "Schedule, clients, cash and commissions for barbershops, salons, studios and clinics. Share a link and bookings land straight in your schedule."
+    },
+    "demo": {
+      "switchLabel": "Example business type",
+      "bookingWith": "Book with {pro}",
+      "serviceMeta": "{minutes} min, {price}",
+      "today": "Free times today",
+      "confirmed": "Booked",
+      "confirmedDetail": "Today at {time} with {pro}",
+      "pickAnother": "Pick another time",
+      "scheduleTitle": "Today's schedule",
+      "newClient": "You",
+      "viaLink": "booked via link",
+      "free": "free",
+      "announce": "{time} booked in the schedule.",
+      "hint": "Tap a free time on the phone to see it land in the schedule.",
+      "hintDone": "That's how the booking arrived: no call, no message to answer.",
+      "businesses": {
+        "barber": {
+          "label": "Barbershop",
+          "business": "Navalha Barbershop",
+          "pro": "Léo",
+          "service": "Haircut and beard",
+          "minutes": "50",
+          "short": "haircut"
+        },
+        "beauty": {
+          "label": "Beauty",
+          "business": "Lima Studio",
+          "pro": "Carla",
+          "service": "Eyebrow design",
+          "minutes": "40",
+          "short": "eyebrows"
+        },
+        "clinic": {
+          "label": "Clinic",
+          "business": "Fisio Bem",
+          "pro": "Dr. Ana",
+          "service": "Physiotherapy session",
+          "minutes": "50",
+          "short": "session"
+        }
+      }
+    },
+    "features": {
+      "title": "Your whole business day in one place",
+      "subtitle": "From the booked time to the money in the till, without a paper book or spreadsheets.",
+      "items": {
+        "schedule": {
+          "title": "Schedule",
+          "text": "One column per professional. Two clients can never be booked at the same time."
+        },
+        "link": {
+          "title": "Booking link",
+          "text": "Clients pick the service and time on their phone, with nothing to install. The booking lands straight in the schedule."
+        },
+        "clients": {
+          "title": "Clients",
+          "text": "Phone and notes for every client, with search to find anyone in seconds."
+        },
+        "services": {
+          "title": "Services",
+          "text": "Price and length of each service. The schedule uses the length to show only times that fit."
+        },
+        "cash": {
+          "title": "Cash",
+          "text": "Income, expenses and the month's result. You can add what's already planned, like next month's new equipment."
+        },
+        "commissions": {
+          "title": "Commissions",
+          "text": "Set each professional's percentage. Everyone sees what they earned, and only you see the revenue."
+        },
+        "team": {
+          "title": "Team",
+          "text": "Invite by link. Each person sees the schedule and their own earnings, nothing more than they need."
+        },
+        "pdf": {
+          "title": "PDF reports",
+          "text": "Export the schedule and the client list for the period you choose."
+        }
+      }
+    },
+    "steps": {
+      "title": "How to start",
+      "items": {
+        "services": {
+          "title": "Add your services",
+          "text": "Name, length and price. It takes about five minutes."
+        },
+        "team": {
+          "title": "Invite your team",
+          "text": "Send the invite by link. If you work alone, skip this step."
+        },
+        "link": {
+          "title": "Share your link",
+          "text": "Put it in your Instagram bio or send it on WhatsApp. Bookings start coming in."
+        }
+      }
+    },
+    "plans": {
+      "title": "Pricing",
+      "subtitle": "A fixed monthly price. Plans differ by team size and how many bookings come through the link.",
+      "perMonth": "per month",
+      "priceUnavailable": "Price coming soon",
+      "names": {
+        "SOLO": "Solo",
+        "TEAM": "Team",
+        "BUSINESS": "Business"
+      },
+      "rows": {
+        "staff": "Professionals",
+        "bookings": "Link bookings per month",
+        "commissions": "Per-professional commissions",
+        "pdf": "Period per PDF",
+        "basics": "Schedule, clients, services and cash"
+      },
+      "values": {
+        "SOLO": {
+          "staff": "1",
+          "bookings": "200",
+          "commissions": "Not needed",
+          "pdf": "Up to 1 month",
+          "basics": "Included"
+        },
+        "TEAM": {
+          "staff": "Up to 10",
+          "bookings": "1,000",
+          "commissions": "Included",
+          "pdf": "Up to 3 months",
+          "basics": "Included"
+        },
+        "BUSINESS": {
+          "staff": "Unlimited",
+          "bookings": "Unlimited",
+          "commissions": "Included",
+          "pdf": "Up to 1 year",
+          "basics": "Included"
+        }
+      },
+      "overage": "Went past the month's bookings? You choose: turn on {price} per extra booking or pause the link until the next month. Bookings you add yourself in the dashboard don't count.",
+      "trialNote": "During the trial: everything unlocked and up to 50 link bookings."
+    },
+    "faq": {
+      "title": "Questions",
+      "items": {
+        "card": {
+          "q": "Do I need a card to try it?",
+          "a": "No. Create your account and use it for 14 days without a card."
+        },
+        "trialEnd": {
+          "q": "What happens when the trial ends?",
+          "a": "Nothing is deleted. The account becomes read-only until you pick a plan, then everything works again."
+        },
+        "app": {
+          "q": "Do my clients need to install an app?",
+          "a": "No. The link opens in the phone's browser. Clients pick the service and time and enter their name and phone."
+        },
+        "fit": {
+          "q": "Does it work for my kind of business?",
+          "a": "It works for any service with appointments: barbershops, salons, nails, beauty, tattoo, personal training, physiotherapy, clinics."
+        },
+        "staff": {
+          "q": "Will my staff see the revenue?",
+          "a": "No. Professionals see the schedule and their own commission. Cash, reports and team stay with you."
+        },
+        "quota": {
+          "q": "What if I go past my plan's bookings?",
+          "a": "We let you know when you're close. You can turn on per-booking billing or keep the link paused until next month."
+        },
+        "data": {
+          "q": "Is my data protected?",
+          "a": "Each business only sees its own data, and passwords are stored encrypted. You can log out of every device with one click."
+        }
+      }
+    },
+    "final": {
+      "title": "Try it in your business for 14 days."
+    },
+    "preview": {
+      "minutes": "{n} min",
+      "schedule": {
+        "title": "Schedule",
+        "note": "A taken time never shows up again for clients."
+      },
+      "link": {
+        "title": "Booking page",
+        "pick": "Pick a service",
+        "choose": "Choose",
+        "services": {
+          "haircut": "Haircut",
+          "beard": "Beard",
+          "both": "Haircut and beard",
+          "color": "Coloring"
+        }
+      },
+      "clients": {
+        "title": "Clients",
+        "note1": "Likes a #2 clipper on the sides.",
+        "note2": "Allergic to ammonia."
+      },
+      "services": {
+        "title": "Services",
+        "note": "The length decides which times show up on the link."
+      },
+      "cash": {
+        "title": "Cash",
+        "in": "Income",
+        "out": "Expenses",
+        "result": "Result",
+        "planned": "Planned: new clipper, {amount} in January."
+      },
+      "commissions": {
+        "title": "This month's commissions",
+        "pro": "Professional",
+        "rate": "Rate",
+        "earned": "To pay",
+        "note": "Each professional sees only their own row, in \"My earnings\"."
+      },
+      "team": {
+        "title": "Team",
+        "you": "You",
+        "sees": {
+          "OWNER": "Sees and changes everything.",
+          "ADMIN": "Schedule, clients, cash and team.",
+          "STAFF": "The schedule and their own earnings."
+        }
+      },
+      "pdf": {
+        "title": "Reports",
+        "doc": "November schedule",
+        "period": "Nov 1 to Nov 30",
+        "note": "Pick the period and download the PDF."
+      }
+    },
+    "band": {
+      "title": "Made for anyone who works by appointment",
+      "types": [
+        "Barbershop",
+        "Salon",
+        "Nails",
+        "Beauty",
+        "Tattoo",
+        "Pilates",
+        "Personal training",
+        "Physiotherapy",
+        "Therapy",
+        "Nutrition",
+        "Pet grooming",
+        "Lash studio",
+        "Massage",
+        "Private lessons"
+      ]
+    }
+  },
+  "theme": {
+    "label": "Theme: {theme}. Click to change.",
+    "system": "same as device",
+    "light": "light",
+    "dark": "dark"
   }
 }

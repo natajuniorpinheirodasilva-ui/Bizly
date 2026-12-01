@@ -41,7 +41,9 @@
     "trial": "{days, plural, one {Último dia do seu teste grátis.} other {Faltam # dias no seu teste grátis.}}"
   },
   "footer": {
-    "rights": "© {year} Bizly. Todos os direitos reservados."
+    "rights": "© {year} Bizly. Todos os direitos reservados.",
+    "terms": "Termos de uso",
+    "privacy": "Privacidade"
   },
   "auth": {
     "fieldsRequired": "Preencha todos os campos.",
@@ -51,31 +53,33 @@
     "password": "Senha",
     "emailPlaceholder": "nome@empresa.com",
     "login": {
-      "title": "Entre na sua conta",
+      "title": "Entrar no Bizly",
       "rememberMe": "Lembrar de mim",
-      "submit": "ENTRAR",
-      "submitting": "ENTRANDO...",
-      "forgot": "Esqueceu sua senha?",
-      "noAccount": "Não tem uma conta?",
-      "register": "Cadastre-se"
+      "submit": "Entrar",
+      "submitting": "Entrando...",
+      "forgot": "Esqueceu a senha?",
+      "noAccount": "Ainda não tem conta?",
+      "register": "Comece o teste grátis"
     },
     "register": {
       "title": "Crie sua conta",
-      "success": "Conta criada com sucesso",
+      "success": "Conta criada. Entre com seu e-mail e senha.",
       "companyName": "Nome da sua empresa",
       "companyPlaceholder": "Barbearia do Centro",
       "name": "Nome",
       "namePlaceholder": "João Silva",
       "terms": "Ao se cadastrar, você concorda com os <terms>Termos de Uso</terms> e a <privacy>Política de Privacidade</privacy>.",
-      "submit": "CRIAR CONTA",
-      "submitting": "CRIANDO...",
+      "submit": "Criar conta e começar",
+      "submitting": "Criando conta...",
       "haveAccount": "Já tem uma conta?",
-      "login": "Entrar"
+      "login": "Entrar",
+      "subtitle": "14 dias com tudo liberado. Sem cartão.",
+      "passwordHint": "Pelo menos 8 caracteres."
     },
     "reset": {
-      "title": "Redefinir senha",
-      "placeholder": "Digite o email da sua conta",
-      "submit": "ENVIAR"
+      "title": "Esqueceu a senha?",
+      "unavailable": "Ainda não dá para redefinir a senha por e-mail. Esse recurso chega em breve.",
+      "back": "Voltar para o login"
     }
   },
   "dashboard": {
@@ -994,5 +998,278 @@
     "enabled": "Pague pelo uso ativado: o seu link voltou a aceitar agendamentos.",
     "enableFailed": "Não foi possível ativar o pague pelo uso.",
     "overage": "{extra, plural, one {# agendamento online extra} other {# agendamentos online extras}} neste mês: {cost} na próxima fatura."
+  },
+  "landing": {
+    "header": {
+      "navLabel": "Seções da página",
+      "features": "Recursos",
+      "pricing": "Planos",
+      "faq": "Perguntas",
+      "login": "Entrar",
+      "start": "Testar grátis"
+    },
+    "cta": "Começar teste grátis",
+    "ctaNote": "14 dias com tudo liberado. Sem cartão.",
+    "hero": {
+      "title": "Seus clientes marcam sozinhos. Você só confere a agenda.",
+      "subtitle": "Agenda, clientes, caixa e comissões para barbearias, salões, estúdios e consultórios. Mande um link e o horário cai direto na sua agenda."
+    },
+    "demo": {
+      "switchLabel": "Tipo de negócio do exemplo",
+      "bookingWith": "Agendar com {pro}",
+      "serviceMeta": "{minutes} min, {price}",
+      "today": "Horários livres hoje",
+      "confirmed": "Horário marcado",
+      "confirmedDetail": "Hoje às {time} com {pro}",
+      "pickAnother": "Escolher outro horário",
+      "scheduleTitle": "Agenda de hoje",
+      "newClient": "Você",
+      "viaLink": "marcou pelo link",
+      "free": "livre",
+      "announce": "Horário das {time} marcado na agenda.",
+      "hint": "Toque num horário livre no celular para ver como chega na agenda.",
+      "hintDone": "Foi assim que o horário chegou: sem ligação, sem mensagem para responder.",
+      "businesses": {
+        "barber": {
+          "label": "Barbearia",
+          "business": "Barbearia Navalha",
+          "pro": "Léo",
+          "service": "Corte e barba",
+          "minutes": "50",
+          "short": "corte"
+        },
+        "beauty": {
+          "label": "Estética",
+          "business": "Estúdio Lima",
+          "pro": "Carla",
+          "service": "Design de sobrancelha",
+          "minutes": "40",
+          "short": "sobrancelha"
+        },
+        "clinic": {
+          "label": "Consultório",
+          "business": "Fisio Bem",
+          "pro": "Dra. Ana",
+          "service": "Sessão de fisioterapia",
+          "minutes": "50",
+          "short": "sessão"
+        }
+      }
+    },
+    "features": {
+      "title": "O dia inteiro do negócio num lugar só",
+      "subtitle": "Do horário marcado ao dinheiro no caixa, sem caderno e sem planilha.",
+      "items": {
+        "schedule": {
+          "title": "Agenda",
+          "text": "Uma coluna para cada profissional. O sistema não deixa marcar dois clientes no mesmo horário."
+        },
+        "link": {
+          "title": "Link de agendamento",
+          "text": "O cliente escolhe o serviço e o horário pelo celular, sem baixar nada. O horário cai direto na agenda."
+        },
+        "clients": {
+          "title": "Clientes",
+          "text": "Telefone e observações de cada cliente, com busca para achar qualquer um em segundos."
+        },
+        "services": {
+          "title": "Serviços",
+          "text": "Preço e duração de cada serviço. A agenda usa a duração para mostrar só os horários que cabem."
+        },
+        "cash": {
+          "title": "Caixa",
+          "text": "Entradas, despesas e o resultado do mês. Dá para lançar o que já está previsto, como a máquina nova do mês que vem."
+        },
+        "commissions": {
+          "title": "Comissões",
+          "text": "Defina o percentual de cada profissional. Cada um vê quanto ganhou, e só você vê o faturamento."
+        },
+        "team": {
+          "title": "Equipe",
+          "text": "Convide pelo link. Cada pessoa vê a agenda e os próprios ganhos, e nada além do que precisa."
+        },
+        "pdf": {
+          "title": "Relatórios em PDF",
+          "text": "Exporte a agenda e a lista de clientes do período que você escolher."
+        }
+      }
+    },
+    "steps": {
+      "title": "Como começar",
+      "items": {
+        "services": {
+          "title": "Cadastre seus serviços",
+          "text": "Nome, duração e preço. Leva uns cinco minutos."
+        },
+        "team": {
+          "title": "Chame a equipe",
+          "text": "Mande o convite por link. Se você trabalha sozinho, pule este passo."
+        },
+        "link": {
+          "title": "Divulgue seu link",
+          "text": "Coloque na bio do Instagram ou mande no WhatsApp. Os horários começam a chegar."
+        }
+      }
+    },
+    "plans": {
+      "title": "Planos",
+      "subtitle": "Preço fixo por mês. O que muda entre os planos é o tamanho da equipe e quantos agendamentos chegam pelo link.",
+      "perMonth": "por mês",
+      "priceUnavailable": "Preço em breve",
+      "names": {
+        "SOLO": "Solo",
+        "TEAM": "Equipe",
+        "BUSINESS": "Negócio"
+      },
+      "rows": {
+        "staff": "Profissionais",
+        "bookings": "Agendamentos pelo link, por mês",
+        "commissions": "Comissões por profissional",
+        "pdf": "Período de cada PDF",
+        "basics": "Agenda, clientes, serviços e caixa"
+      },
+      "values": {
+        "SOLO": {
+          "staff": "1",
+          "bookings": "200",
+          "commissions": "Não precisa",
+          "pdf": "Até 1 mês",
+          "basics": "Incluso"
+        },
+        "TEAM": {
+          "staff": "Até 10",
+          "bookings": "1.000",
+          "commissions": "Incluso",
+          "pdf": "Até 3 meses",
+          "basics": "Incluso"
+        },
+        "BUSINESS": {
+          "staff": "Sem limite",
+          "bookings": "Sem limite",
+          "commissions": "Incluso",
+          "pdf": "Até 1 ano",
+          "basics": "Incluso"
+        }
+      },
+      "overage": "Passou dos agendamentos do mês? Você escolhe: ativar {price} por agendamento extra ou pausar o link até o mês virar. Agendamentos feitos por você no painel não contam.",
+      "trialNote": "No teste: tudo liberado e até 50 agendamentos pelo link."
+    },
+    "faq": {
+      "title": "Perguntas",
+      "items": {
+        "card": {
+          "q": "Preciso de cartão para testar?",
+          "a": "Não. Você cria a conta e usa por 14 dias sem informar cartão."
+        },
+        "trialEnd": {
+          "q": "O que acontece quando o teste acaba?",
+          "a": "Nada é apagado. A conta fica só para consulta até você escolher um plano, e aí volta a funcionar normalmente."
+        },
+        "app": {
+          "q": "Meus clientes precisam baixar um aplicativo?",
+          "a": "Não. O link abre no navegador do celular. O cliente escolhe o serviço, o horário e informa nome e telefone."
+        },
+        "fit": {
+          "q": "Serve para o meu tipo de negócio?",
+          "a": "Serve para qualquer serviço com horário marcado: barbearia, salão, manicure, estética, tatuagem, personal, fisioterapia, consultório."
+        },
+        "staff": {
+          "q": "Meus funcionários vão ver o faturamento?",
+          "a": "Não. O profissional vê a agenda e quanto ele ganhou de comissão. Caixa, relatórios e equipe ficam com você."
+        },
+        "quota": {
+          "q": "E se eu passar dos agendamentos do plano?",
+          "a": "Avisamos quando estiver perto. Você pode ativar a cobrança por agendamento extra ou deixar o link pausado até o mês seguinte."
+        },
+        "data": {
+          "q": "Meus dados ficam protegidos?",
+          "a": "Cada empresa só enxerga os próprios dados, e as senhas são guardadas criptografadas. Você pode sair de todos os aparelhos com um clique."
+        }
+      }
+    },
+    "final": {
+      "title": "Teste no seu negócio por 14 dias."
+    },
+    "preview": {
+      "minutes": "{n} min",
+      "schedule": {
+        "title": "Agenda",
+        "note": "Um horário ocupado não aparece de novo para o cliente."
+      },
+      "link": {
+        "title": "Página de agendamento",
+        "pick": "Escolha o serviço",
+        "choose": "Escolher",
+        "services": {
+          "haircut": "Corte",
+          "beard": "Barba",
+          "both": "Corte e barba",
+          "color": "Coloração"
+        }
+      },
+      "clients": {
+        "title": "Clientes",
+        "note1": "Prefere a máquina 2 na lateral.",
+        "note2": "Alergia a amônia."
+      },
+      "services": {
+        "title": "Serviços",
+        "note": "A duração decide quais horários aparecem no link."
+      },
+      "cash": {
+        "title": "Caixa",
+        "in": "Entradas",
+        "out": "Despesas",
+        "result": "Resultado",
+        "planned": "Previsto: máquina nova, {amount} em janeiro."
+      },
+      "commissions": {
+        "title": "Comissões do mês",
+        "pro": "Profissional",
+        "rate": "Comissão",
+        "earned": "A pagar",
+        "note": "Cada profissional vê só a própria linha, em \"Meus ganhos\"."
+      },
+      "team": {
+        "title": "Equipe",
+        "you": "Você",
+        "sees": {
+          "OWNER": "Vê e altera tudo.",
+          "ADMIN": "Agenda, clientes, caixa e equipe.",
+          "STAFF": "A agenda e os próprios ganhos."
+        }
+      },
+      "pdf": {
+        "title": "Relatórios",
+        "doc": "Agenda de novembro",
+        "period": "01/11 a 30/11",
+        "note": "Escolha o período e baixe o PDF."
+      }
+    },
+    "band": {
+      "title": "Feito para quem trabalha com hora marcada",
+      "types": [
+        "Barbearia",
+        "Salão",
+        "Manicure",
+        "Estética",
+        "Tatuagem",
+        "Pilates",
+        "Personal",
+        "Fisioterapia",
+        "Psicologia",
+        "Nutrição",
+        "Pet shop",
+        "Estúdio de cílios",
+        "Massagem",
+        "Aulas particulares"
+      ]
+    }
+  },
+  "theme": {
+    "label": "Tema: {theme}. Clique para trocar.",
+    "system": "igual ao aparelho",
+    "light": "claro",
+    "dark": "escuro"
   }
 }

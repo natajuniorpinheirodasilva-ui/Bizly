@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation"
 import { useState, useRef, useEffect } from "react"
 import { useTranslations } from "next-intl"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
+import ThemeToggle from "@/components/ThemeToggle"
 import RoleBadge from "@/components/RoleBadge"
 import { useSession } from "@/components/Session"
 import { logout } from "@/lib/api"
@@ -59,7 +60,8 @@ export default function Header({ setIsOpen }: HeaderProps) {
                 </h2>
             </div>
 
-            <div className="relative flex items-center" ref={dropdownRef}>
+            <div className="relative flex items-center gap-2" ref={dropdownRef}>
+                <ThemeToggle />
                 <button
                     aria-label={t("header.accountMenu")}
                     aria-expanded={isDropdownOpen}

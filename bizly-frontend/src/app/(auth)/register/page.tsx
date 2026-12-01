@@ -1,16 +1,14 @@
 'use client'
 
 import Link from "next/link"
-import { CheckCircle2, Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
-import Footer from "@/components/Footer"
-import FormInput from "@/components/ui/FormInput"
-import LocaleSwitcher from "@/components/LocaleSwitcher"
-import { apiFetch } from "@/lib/api"
-import { useApiError } from "@/lib/apiError"
 import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
+import AuthShell, { AuthField, PasswordInput, authButtonClass } from "@/components/AuthShell"
+import FormInput from "@/components/ui/FormInput"
+import { apiFetch } from "@/lib/api"
+import { useApiError } from "@/lib/apiError"
 
 export default function Register() {
     const router = useRouter()
@@ -20,59 +18,50 @@ export default function Register() {
     const tErrors = useTranslations("errors")
     const apiError = useApiError()
 
-    const [seePassword, setSeePassword] = useState(false)
-
-    const [companyName, setCompanyName] = useState<string>("")
-    const [name, setName] = useState<string>("")
-    const [email, setEmail] = useState<string>("")
-    const [password, setPassword] = useState<string>("")
-
-    const [isLoading, setIsLoading] = useState<boolean>(false)
-    const [success, setSuccess] = useState<boolean>(false)
+    const [companyName, setCompanyName] = useState("")
+    const [name, setName] = useState("")
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
+    const [isLoading, setIsLoading] = useState(false)
 
     async function handleRegister(e: React.FormEvent) {
         e.preventDefault()
-
         if (!companyName.trim() || !name.trim() || !email.trim() || !password.trim()) {
             toast.error(t("fieldsRequired"))
             return
         }
-
         if (password.length < 8) {
             toast.error(tErrors("auth.password_too_short"))
             return
         }
-
         if (password.length > 72) {
             toast.error(tErrors("auth.password_too_long"))
             return
         }
 
         setIsLoading(true)
-        setSuccess(false)
-
         try {
             const response = await apiFetch("/api/v1/auth/register", {
                 method: "POST",
-                body: JSON.stringify({
-                    company_name: companyName,
-                    name: name,
-                    email: email,
-                    password: password,
-                    locale: locale
-                })
+                body: JSON.stringify({ company_name: companyName, name, email, password, locale }),
             })
-
-            const data = await response.json()
-
             if (!response.ok) {
-                toast.error(apiError(data, tCommon("unexpectedError")))
+                toast.error(apiError(await response.json().catch(() => null), tCommon("unexpectedError")))
                 return
             }
 
-            setSuccess(true)
-            setTimeout(() => router.push("/login"), 1000)
-
+            // straight into the dashboard: log in with the same credentials (sets the session cookie)
+            const login = await apiFetch("/api/v1/auth/login", {
+                method: "POST",
+                body: JSON.stringify({ email, password, remember: true }),
+            })
+            if (!login.ok) {
+                toast.success(t("register.success"))
+                router.push("/login")
+                return
+            }
+            router.push("/dashboard")
+            router.refresh()
         } catch {
             toast.error(tCommon("unexpectedError"))
         } finally {
@@ -81,148 +70,39 @@ export default function Register() {
     }
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <nav className="flex w-full items-center justify-between border-b border-border bg-navbar px-8 py-4 text-navbar-foreground">
-                <Link
-                    href="/"
-                    className="cursor-pointer text-xl font-semibold tracking-tight"
-                >
-                    Biz<span className="text-primary">ly</span>
-                </Link>
-                <LocaleSwitcher />
-            </nav>
+        <AuthShell
+            title={t("register.title")}
+            subtitle={t("register.subtitle")}
+            below={<>{t("register.haveAccount")}{" "}<Link href="/login" className="font-semibold text-primary hover:underline">{t("register.login")}</Link></>}
+        >
+            <form onSubmit={handleRegister} className="flex flex-col gap-5">
+                <AuthField label={t("register.companyName")} htmlFor="company-name">
+                    <FormInput id="company-name" type="text" autoComplete="organization" maxLength={120}
+                        placeholder={t("register.companyPlaceholder")} value={companyName} onChange={e => setCompanyName(e.target.value)} />
+                </AuthField>
+                <AuthField label={t("register.name")} htmlFor="name">
+                    <FormInput id="name" type="text" autoComplete="name" maxLength={120}
+                        placeholder={t("register.namePlaceholder")} value={name} onChange={e => setName(e.target.value)} />
+                </AuthField>
+                <AuthField label={t("email")} htmlFor="email">
+                    <FormInput id="email" type="email" autoComplete="email"
+                        placeholder={t("emailPlaceholder")} value={email} onChange={e => setEmail(e.target.value)} />
+                </AuthField>
+                <AuthField label={t("password")} htmlFor="password" hint={t("register.passwordHint")}>
+                    <PasswordInput id="password" autoComplete="new-password" maxLength={72} value={password} onChange={e => setPassword(e.target.value)} />
+                </AuthField>
 
-            <main className="flex flex-1 items-center justify-center p-6 bg-surface/40">
-                <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-10 shadow-xl">
-                    <h1 className="mb-8 text-3xl font-bold tracking-tight text-foreground">
-                        {t("register.title")}
-                    </h1>
+                <p className="text-xs leading-relaxed text-foreground-muted">
+                    {t.rich("register.terms", {
+                        terms: (chunks) => <Link href="/terms" className="text-primary hover:underline">{chunks}</Link>,
+                        privacy: (chunks) => <Link href="/privacy" className="text-primary hover:underline">{chunks}</Link>,
+                    })}
+                </p>
 
-                    {success && (
-                        <div className="mb-6 flex items-center gap-2 rounded-lg bg-green-500/10 p-4 text-sm text-green-500 border border-green-500/20">
-                            <CheckCircle2 className="h-5 w-5" />
-                            <p>{t("register.success")}</p>
-                        </div>
-                    )}
-
-                    <form
-                        onSubmit={handleRegister}
-                        className="flex flex-col gap-5"
-                    >
-                        <div className="flex flex-col gap-2">
-                            <label
-                                htmlFor="company-name"
-                                className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
-                            >
-                                {t("register.companyName")}
-                            </label>
-                            <FormInput
-                                onChange={(e) => setCompanyName(e.target.value)}
-                                value={companyName}
-                                autoComplete="organization"
-                                id="company-name"
-                                type="text"
-                                placeholder={t("register.companyPlaceholder")}
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                            <label
-                                htmlFor="name"
-                                className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
-                            >
-                                {t("register.name")}
-                            </label>
-                            <FormInput
-                                onChange={(e) => setName(e.target.value)}
-                                value={name}
-                                autoComplete="name"
-                                id="name"
-                                type="text"
-                                placeholder={t("register.namePlaceholder")}
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                            <label
-                                htmlFor="email"
-                                className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
-                            >
-                                {t("email")}
-                            </label>
-                            <FormInput
-                                onChange={(e) => setEmail(e.target.value)}
-                                value={email}
-                                autoComplete="email"
-                                id="email"
-                                type="email"
-                                placeholder={t("emailPlaceholder")}
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                            <label
-                                htmlFor="password"
-                                className="text-xs font-semibold uppercase tracking-wider text-foreground-muted"
-                            >
-                                {t("password")}
-                            </label>
-                            <div className="relative flex items-center">
-                                <FormInput
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    value={password}
-                                    autoComplete="new-password"
-                                    id="password"
-                                    type={seePassword ? "text" : "password"}
-                                    placeholder="••••••••"
-                                />
-
-                                <button
-                                    type="button"
-                                    aria-label={seePassword ? t("hidePassword") : t("showPassword")}
-                                    onClick={() => setSeePassword(!seePassword)}
-                                    className="absolute right-3 text-foreground-muted hover:text-foreground transition-colors cursor-pointer top-1/2 -translate-y-1/2"
-                                >
-
-                                    {seePassword ?
-                                        <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />
-                                    }
-                                </button>
-                            </div>
-                        </div>
-
-                        <p className="text-xs text-foreground-muted">
-                            {t.rich("register.terms", {
-                                terms: (chunks) => <Link href="/terms" className="text-primary hover:underline">{chunks}</Link>,
-                                privacy: (chunks) => <Link href="/privacy" className="text-primary hover:underline">{chunks}</Link>,
-                            })}
-                        </p>
-
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className={isLoading
-                                ? "mt-2 cursor-not-allowed opacity-70 rounded-lg bg-primary py-3.5 text-base font-semibold text-white transition-all duration-300"
-                                : "mt-2 cursor-pointer rounded-lg bg-primary py-3.5 text-base font-semibold text-white hover:bg-primary-hover hover:scale-101 transition-all duration-300"}                        >
-                            {isLoading ? t("register.submitting") : t("register.submit")}
-                        </button>
-                    </form>
-
-                    <div className="mt-8 border-t border-border pt-6 text-center">
-                        <p className="text-sm text-foreground-muted">
-                            {t("register.haveAccount")}{" "}
-                            <Link
-                                href="/login"
-                                className="font-semibold text-primary hover:underline"
-                            >
-                                {t("register.login")}
-                            </Link>
-                        </p>
-                    </div>
-                </div>
-            </main>
-
-            <Footer />
-        </div>
+                <button type="submit" disabled={isLoading} className={authButtonClass}>
+                    {isLoading ? t("register.submitting") : t("register.submit")}
+                </button>
+            </form>
+        </AuthShell>
     )
 }

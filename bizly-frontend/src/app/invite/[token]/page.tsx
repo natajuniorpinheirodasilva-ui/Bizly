@@ -6,9 +6,8 @@ import { useParams, useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import Cookies from "js-cookie"
-import Footer from "@/components/Footer"
+import AuthShell, { authButtonClass } from "@/components/AuthShell"
 import FormInput from "@/components/ui/FormInput"
-import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import { LOCALE_COOKIE } from "@/i18n/config"
@@ -67,19 +66,10 @@ export default function InvitePage() {
     }
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <nav className="flex w-full items-center justify-between border-b border-border bg-navbar px-8 py-4 text-navbar-foreground">
-                <Link href="/" className="cursor-pointer text-xl font-semibold tracking-tight">
-                    Biz<span className="text-primary">ly</span>
-                </Link>
-                <LocaleSwitcher />
-            </nav>
-
-            <main className="flex flex-1 items-center justify-center bg-surface/40 p-6">
-                <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-10 shadow-xl">
+        <AuthShell>
                     {invalid ? (
                         <div className="space-y-4 text-center">
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("invalidTitle")}</h1>
+                            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("invalidTitle")}</h1>
                             <p className="text-sm text-foreground-muted">{t("invalidBody")}</p>
                             <Link href="/login" className="inline-block font-semibold text-primary hover:underline">{t("goToLogin")}</Link>
                         </div>
@@ -87,38 +77,34 @@ export default function InvitePage() {
                         <p className="text-center text-sm text-foreground-muted">{t("loading")}</p>
                     ) : (
                         <>
-                            <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("title", { company: invitation.company_name })}</h1>
+                            <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t("title", { company: invitation.company_name })}</h1>
                             <p className="mt-2 mb-8 text-sm text-foreground-muted">
                                 {t("subtitle", { role: tTeam(`roles.${invitation.role}`).toLowerCase() })}
                             </p>
 
                             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                                 <div className="flex flex-col gap-2">
-                                    <label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t("email")}</label>
+                                    <label htmlFor="email" className="text-sm font-medium text-foreground">{t("email")}</label>
                                     <FormInput id="email" type="email" value={invitation.email} readOnly disabled />
                                 </div>
                                 <div className="flex flex-col gap-2">
-                                    <label htmlFor="name" className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t("name")}</label>
+                                    <label htmlFor="name" className="text-sm font-medium text-foreground">{t("name")}</label>
                                     <FormInput id="name" type="text" autoComplete="name" required maxLength={120} placeholder={t("namePlaceholder")}
                                         value={name} onChange={e => setName(e.target.value)} />
                                 </div>
                                 <div className="flex flex-col gap-2">
-                                    <label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t("password")}</label>
+                                    <label htmlFor="password" className="text-sm font-medium text-foreground">{t("password")}</label>
                                     <FormInput id="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72}
                                         placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />
                                     <p className="text-xs text-foreground-muted">{t("passwordHint")}</p>
                                 </div>
                                 <button type="submit" disabled={isSaving}
-                                    className="mt-2 cursor-pointer rounded-lg bg-primary py-3.5 text-base font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70">
+                                    className={`mt-2 ${authButtonClass}`}>
                                     {isSaving ? t("submitting") : t("submit")}
                                 </button>
                             </form>
                         </>
                     )}
-                </div>
-            </main>
-
-            <Footer />
-        </div>
+        </AuthShell>
     )
 }
