@@ -1,154 +1,172 @@
 # Bizly
 
-**Bizly** is a full-stack business management SaaS platform built for service-based businesses. It centralizes client management, appointment scheduling, and revenue tracking in a single, clean interface — giving business owners a real-time view of their operations.
+**Agenda, clientes, caixa e comissões para negócios que trabalham com hora marcada.**
+O cliente marca sozinho por um link, e o horário cai direto na agenda do dono.
+
+![Landing page do Bizly](docs/screenshots/landing.png)
 
 ---
 
-## Screenshots
+## Para quem é
 
-![Dashboard Overview](bizly-frontend/public/overview.png)
+Pequenos negócios de serviço com horário marcado, de **1 a 10 profissionais**: barbearia, salão, manicure,
+estética, tatuagem, pilates, fisioterapia, consultório. Hoje a maioria organiza tudo em caderno, WhatsApp e
+planilha: o dono não sabe quanto ganhou no mês, quanto deve de comissão nem quais horários estão livres sem
+abrir três lugares diferentes.
 
-![Client Management](bizly-frontend/public/client.png)
+O Bizly junta a **agenda** com o **dinheiro**: a mesma tela que mostra os horários mostra quanto entrou, quanto
+saiu e quanto cada profissional tem a receber.
 
-![Appointment Schedule](bizly-frontend/public/schedule.png)
-
----
-
-## Features
-
-- **Authentication** — JWT-based register/login with "Remember Me" support and automatic token expiry handling
-- **Multi-tenancy** — every resource (clients, appointments, services) is scoped to the authenticated user's company
-- **Dashboard** — real-time stats: total clients, appointments and revenue pulled directly from the database
-- **Client Management** — full CRUD: add, edit, search and delete clients, with unique email constraint per company
-- **Appointment Scheduling** — create, edit and delete appointments with automatic client resolution and service linking
-- **Protected Routes** — all API endpoints require a valid Bearer token, with guard checks at every layer
+**Validação até agora:** conversa com um dono de barbearia, que disse que pagaria **R$ 80/mês** pela agenda e
+**até R$ 150** com o link de agendamento e lembrete no WhatsApp. A próxima etapa é conversar com mais donos e
+colocar os primeiros negócios para usar.
 
 ---
 
-## Tech Stack
+## O que já funciona
 
-### Frontend
+O MVP está pronto para demonstração e uso real em teste grátis.
 
-| Technology | Version | Purpose |
-|---|---|---|
-| [Next.js](https://nextjs.org/) | 16.3.5 | React framework with App Router and file-based routing |
-| [React](https://react.dev/) | 19 | UI component model and state management |
-| [TypeScript](https://www.typescriptlang.org/) | 5 | Static typing across all components and API calls |
-| [Tailwind CSS](https://tailwindcss.com/) | 4 | Utility-first styling with CSS custom properties for theming |
-| [Base UI](https://base-ui.com/) | 1.8 | Accessible headless components (dropdown menus, etc.) |
-| [Lucide React](https://lucide.dev/) | 1.47 | Icon library |
-| [Sonner](https://sonner.emilkowal.ski/) | 2 | Toast notifications |
-| [js-cookie](https://github.com/js-cookie/js-cookie) | 3 | Client-side cookie management for auth token storage |
-| [Geist](https://vercel.com/font) | — | Vercel's font for clean UI typography |
+| Área | O que faz |
+|---|---|
+| **Agenda** | Visão de dia e semana, uma coluna por profissional. O banco não deixa marcar dois clientes no mesmo horário com o mesmo profissional. Status: agendado, confirmado, concluído, cancelado, faltou. |
+| **Link de agendamento** | Página pública (`/book/nome-do-negocio`) onde o cliente escolhe serviço, profissional (ou "qualquer um") e horário pelo celular, sem baixar app. Só mostra horários que cabem na duração do serviço e no horário de funcionamento. |
+| **Clientes** | Cadastro com telefone, e-mail e observações, com busca e paginação. |
+| **Serviços** | Preço e duração de cada serviço; serviço já usado é desativado, nunca apagado. |
+| **Financeiro** | Entradas e despesas, lucro e margem do período, gráficos de 3, 6 ou 12 meses, despesas programadas para meses futuros. Faturamento conta só atendimento concluído; o resto aparece como "previsto". |
+| **Comissões** | Percentual por profissional, gravado em cada atendimento concluído. O dono vê o relatório de todos; cada profissional vê só "Meus ganhos". |
+| **Equipe e permissões** | Convite por link. Três papéis: dono, administrador e profissional. O profissional não vê faturamento, relatórios nem equipe. |
+| **Relatórios em PDF** | Agenda e lista de clientes do período escolhido, com limites por plano. |
+| **Configurações** | Dados do negócio, horário de funcionamento, moeda e fuso, conta, senha, plano e uso. |
+| **Idiomas e tema** | Português e inglês; tema claro, escuro ou igual ao aparelho. |
 
-### Backend
+<table>
+  <tr>
+    <td width="68%"><img src="docs/screenshots/agenda.png" alt="Agenda da semana com três profissionais"></td>
+    <td width="32%"><img src="docs/screenshots/agendamento-online.png" alt="Página de agendamento no celular"></td>
+  </tr>
+  <tr>
+    <td>Agenda da semana (dados de demonstração)</td>
+    <td>Página de agendamento do cliente</td>
+  </tr>
+</table>
 
-The backend is being rewritten from Python/FastAPI to Go. The last version with the Python backend is tagged [`python-backend-final`](https://github.com/natajuniorpinheirodasilva-ui/Bizly/tree/python-backend-final).
-
-| Technology | Version | Purpose |
-|---|---|---|
-| [Go](https://go.dev/) | 1.27 | Language; HTTP routing with the standard library `net/http` |
-| [PostgreSQL](https://www.postgresql.org/) | 17 | Database, with Row Level Security isolating each company's data |
-| [pgx](https://github.com/jackc/pgx) | 5 | PostgreSQL driver and connection pool |
-| [goose](https://github.com/pressly/goose) | 3 | SQL migrations, embedded in the binary |
-| [embedded-postgres](https://github.com/fergusstrange/embedded-postgres) | 1.34 | Runs Postgres alongside the API in development, no install needed |
-| [golang-jwt](https://github.com/golang-jwt/jwt) | 5 | JWT generation and verification for auth |
-| [x/crypto/bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt) | — | Secure password hashing |
-
----
-
-## Data Models
-
-```
-Company ──< User
-        ──< Customer
-        ──< Service
-        ──< Appointment >── Customer
-                        >── Service
-                        >── User
-        ──< Availability
-```
-
-Each company is fully isolated. Users, clients, services and appointments all belong to a single company, ensuring data separation between tenants.
+![Financeiro com lucro, faturamento e gráficos](docs/screenshots/financeiro.png)
 
 ---
 
-## Project Structure
+## Planos
 
-```
-Bizly/
-├── bizly-frontend/          # Next.js application
-│   ├── src/app/
-│   │   ├── (auth)/          # Login & Register pages
-│   │   ├── dashboard/       # Protected dashboard pages
-│   │   │   ├── page.tsx     # Overview with live stats
-│   │   │   ├── clients/     # Client management
-│   │   │   └── schedule/    # Appointment scheduling
-│   │   └── page.tsx         # Landing page
-│   ├── src/components/      # Shared UI components
-│   └── src/lib/api.ts       # Centralized fetch wrapper with auto auth header
-│
-└── bizly-api/               # Go API
-    ├── cmd/api/             # Entrypoint
-    ├── internal/
-    │   ├── auth/            # Password hashing and JWT
-    │   ├── config/          # Environment configuration
-    │   ├── database/        # Embedded Postgres, migrations, tenant transactions
-    │   └── httpapi/         # Routes, middleware (CORS, auth, logging), handlers
-    └── db/migrations/       # SQL schema and RLS policies
-```
+Preço fixo por mês. O que muda entre os planos é o tamanho da equipe e quantos agendamentos chegam pelo link.
+
+| | **Solo** | **Equipe** | **Negócio** |
+|---|---|---|---|
+| Preço | **R$ 59,90**/mês | **R$ 119,90**/mês | **R$ 199,90**/mês |
+| Profissionais | 1 | até 10 | sem limite |
+| Agendamentos pelo link, por mês | 200 | 1.000 | sem limite |
+| Comissões por profissional | — | ✓ | ✓ |
+| Período de cada PDF | até 1 mês | até 3 meses | até 1 ano |
+| Agenda, clientes, serviços e financeiro | ✓ | ✓ | ✓ |
+
+- **Teste grátis de 14 dias**, com tudo liberado e sem cartão (até 50 agendamentos pelo link). Quando o teste acaba,
+  nada é apagado: a conta fica só para consulta até escolher um plano.
+- Passou da cota de agendamentos pelo link? O dono escolhe entre pagar **R$ 0,15 por agendamento extra** ou pausar o
+  link até o mês virar. Agendamentos feitos no painel nunca contam.
+- Os preços ficam no banco (`plan_prices`), por moeda. Hoje só BRL; USD, EUR e GBP já são suportados pelo sistema.
+
+**Custo de operação:** API em Go e Postgres numa VPS de 4 GB (cerca de **R$ 54/mês**) devem aguentar centenas de negócios.
+Medido: um agendamento online custa ~3 ms de CPU e ~3 KB no banco.
 
 ---
 
-## Getting Started
+## Como é feito
 
-### Backend
+| Parte | Tecnologia |
+|---|---|
+| API | **Go 1.27** com a biblioteca padrão (`net/http`), sem framework |
+| Banco | **PostgreSQL 17**, migrations com goose embutidas no binário |
+| Frontend | **Next.js 16** (App Router), React 19, TypeScript, Tailwind CSS 4, next-intl |
+| Hospedagem | Uma máquina Linux: Caddy (HTTPS automático) → Next → API → Postgres |
+
+**Segurança e isolamento entre empresas**
+
+- **Row Level Security** no Postgres: cada consulta roda escopada a uma empresa, e o usuário de banco da API não
+  tem como pular essa regra. Um erro no código não vaza dados de outro negócio.
+- Senhas com **argon2id** (parâmetros da OWASP).
+- Sessão em **cookie HttpOnly** (scripts da página não leem o token) e **revogável**: sair encerra o aparelho na
+  hora, trocar a senha derruba os outros aparelhos, e existe "sair de todos os outros aparelhos".
+- **Limite de tentativas** no login, no cadastro e no agendamento público.
+- Permissões conferidas na API a cada requisição (o frontend só esconde botões).
+- Dinheiro sempre em centavos inteiros; datas no fuso de cada empresa.
+
+**Qualidade:** 52 testes automatizados na API (regras de negócio, cálculo de horários, isolamento entre empresas,
+migrations), checagem de tipos e lint no frontend, e testes de ponta a ponta a cada mudança (registrados em
+[docs/PROGRESSO.md](docs/PROGRESSO.md)).
+
+---
+
+## Estado e próximos passos
+
+**Pronto:** tudo da seção "O que já funciona", landing page, preços e o kit de deploy.
+
+**Falta para começar a cobrar:**
+
+1. **Pagamento** (Asaas ou Stripe): sem isso, quem termina o teste não consegue assinar.
+2. **Termos de uso e política de privacidade** (LGPD).
+3. **Colocar no ar** numa VPS com domínio, backup diário e contato de suporte.
+
+**Depois:**
+
+- Lembrete automático no WhatsApp (API oficial da Meta, com cota por plano).
+- Recuperação de senha por e-mail.
+- Histórico do cliente na tela de clientes e busca de cliente ao agendar.
+- Visual do painel no mesmo estilo da landing page.
+
+---
+
+## Rodar o projeto
+
+Pré-requisitos: Go 1.27 e Node 22 ou mais novo. O Postgres de desenvolvimento sobe sozinho junto com a API.
 
 ```bash
+# API (porta 8080)
 cd bizly-api
-
-# First time: create .env and fill in the passwords and JWT_SECRET
-cp .env.example .env
-
-# Start the API (an embedded Postgres starts with it)
+cp .env.example .env        # preencher as senhas e o JWT_SECRET
 go run ./cmd/api
-```
 
-See [bizly-api/README.md](bizly-api/README.md) for details.
-
-### Frontend
-
-```bash
+# Frontend (porta 3000), em outro terminal
 cd bizly-frontend
-
-# Install dependencies
 npm install
-
-# Create .env.local
-echo "NEXT_PUBLIC_API_URL=http://127.0.0.1:8080" > .env.local
-
-# Start the dev server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Abrir <http://localhost:3000>.
+
+- **Mostrar pela internet a partir do próprio PC** (grátis, sem conta): [deploy/local-tunnel](deploy/local-tunnel/README.md)
+- **Colocar num servidor Linux** com HTTPS e backup: [deploy/oracle](deploy/oracle/README.md)
 
 ---
 
-## API Overview
+## Estrutura do repositório
 
-All endpoints are prefixed with `/api/v1`. Protected routes require `Authorization: Bearer <token>`.
+```
+Bizly/
+├── bizly-api/              API em Go
+│   ├── cmd/api/            ponto de entrada
+│   ├── internal/httpapi/   rotas, regras de negócio, permissões, PDFs
+│   ├── internal/database/  migrations, conexão, transações por empresa (RLS)
+│   ├── internal/auth/      senhas e tokens
+│   └── db/migrations/      esquema do banco e políticas de RLS
+├── bizly-frontend/         Next.js
+│   ├── src/app/            páginas (landing, login, painel, agendamento público)
+│   ├── src/components/     componentes
+│   └── messages/           textos em português e inglês
+├── deploy/                 scripts de deploy e de demonstração
+└── docs/                   decisões, histórico e prints
+```
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/auth/register` | Create a new company + admin user |
-| `POST` | `/auth/login` | Authenticate and receive JWT |
-| `GET` | `/dashboard/stats` | Live totals: clients, appointments, revenue |
-| `GET` | `/clients` | List all clients for the company |
-| `POST` | `/clients` | Add a new client |
-| `PUT` | `/clients/:id` | Update client details |
-| `DELETE` | `/clients/:id` | Remove a client |
-| `GET` | `/appointments` | List all appointments |
-| `POST` | `/appointments` | Create an appointment |
-| `PUT` | `/appointments/:id` | Edit an appointment |
-| `DELETE` | `/appointments/:id` | Delete an appointment |
+## Documentação
+
+- [docs/CONTEXTO.md](docs/CONTEXTO.md): decisões de produto e regras de negócio
+- [docs/PROGRESSO.md](docs/PROGRESSO.md): histórico de cada mudança, como foi feita e verificada
+- [bizly-api/TODO.md](bizly-api/TODO.md): tarefas abertas

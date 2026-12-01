@@ -5,6 +5,29 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — README novo para apresentar o projeto
+
+Ainda sem commit.
+
+**O que** (pedido do usuário: documentação para enviar a um possível parceiro): `README.md` reescrito em português,
+para quem não conhece o projeto: para quem é, o que já funciona, planos e preços, custo de operação, como é feito
+(stack, segurança, testes), o que falta para cobrar e como rodar. O antigo estava desatualizado (bcrypt, token em
+js-cookie, metade dos recursos, prints de uma versão antiga).
+
+**Como:** prints novos em `docs/screenshots/` (landing, agenda, financeiro, agendamento no celular), tirados numa
+instância isolada com uma barbearia de demonstração ("Barbearia Navalha", 3 profissionais, 40 clientes, ~1.800
+agendamentos, criada pelos scripts de seed pela API). Os prints antigos de `bizly-frontend/public/` foram removidos.
+`CONTEXTO.md`: atualizadas as partes que estavam velhas (preços "não definidos", planos de exemplo, CORS,
+`NEXT_PUBLIC_API_URL`, pendências de segurança já feitas, rotas de logout).
+
+**Verificação:** conferi no código as afirmações do README (notas do cliente, escolha de profissional no link,
+bloqueio de horário por profissional, limites e cotas, 52 testes na API).
+
+**Para revisar:** o print do painel ficou de fora (no dia 1º o "lucro do mês" aparece negativo, com as despesas do
+mês já lançadas). O README cita a conversa com um barbeiro e o estudo de custos; ajuste se não quiser expor isso.
+
+---
+
 ## 01/12/2026 — Demo pela internet a partir do PC (Cloudflare Tunnel)
 
 Ainda sem commit.

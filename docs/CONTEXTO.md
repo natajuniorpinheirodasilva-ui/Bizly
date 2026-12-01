@@ -9,14 +9,17 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo (MVP):** apresentar pela internet com `deploy/local-tunnel/` (a Oracle pede CNPJ), visual do painel no
-estilo da landing, termos/privacidade e pagamento. Preços em BRL
-definidos (Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90) e landing nova feitos em 01/12. Recuperação de senha
-adiada até ter SMTP. O lembrete no
-WhatsApp (API da Meta) ficou para depois, a pedido do usuário. Segurança feita em 01/12: sessões revogáveis, cookie
-HttpOnly (o frontend chega na API pelo rewrite `/api/*` do Next), limite de tentativas e argon2id da OWASP.
-Agendamento online, configurações, PDFs, comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
-Financeiro, comissões e PDFs (01/12) têm decisões para revisar (ver PROGRESSO.md).
+**MVP pronto para demonstração** (resumo para quem chega agora: [README.md](../README.md)).
+
+**Próximo:** apresentar pela internet com `deploy/local-tunnel/` (a Oracle pede CNPJ), pagamento (Asaas/Stripe),
+termos/privacidade (LGPD), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
+estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
+
+Feito em 01/12: preços em BRL (Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90), landing nova com demonstração,
+telas de conta e tema claro/escuro; segurança (sessões revogáveis, cookie HttpOnly via rewrite `/api/*` do Next,
+limite de tentativas, argon2id da OWASP); kits de deploy. Antes disso: agendamento online, configurações, PDFs,
+comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas.
+Financeiro, comissões, PDFs e landing têm decisões para revisar (ver PROGRESSO.md).
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
@@ -30,12 +33,12 @@ com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
 5. ~~Comissão por profissional~~ (percentual por profissional, só o dono altera; relatório por mês no Financeiro)
 6. ~~PDFs de clientes e agendamentos~~ (clientes só dono/admin; agenda para todos, valores só dono/admin)
 7. ~~Link de agendamento para o cliente final~~ (`/book/{slug}`, genérico para qualquer negócio)
-8. **Lembrete no WhatsApp**, pela API oficial da Meta, com cota de mensagens (plano de R$ 150).
-9. Pagamento (Stripe/Asaas).
+8. Lembrete no WhatsApp, pela API oficial da Meta, com cota de mensagens (**adiado**).
+9. ~~Preços e landing page~~ (01/12)
+10. **Pagamento** (Asaas/Stripe), termos/privacidade e deploy.
 
-Em aberto: estrutura final dos planos (por recurso, R$ 80 vs R$ 150, e/ou por número de profissionais) depende de
-saber quantos profissionais tem a barbearia entrevistada e de conversar com mais 3 ou 4 barbeiros.
-O que falta nos planos (preços, página de planos, pagamento) está no TODO.
+Preços decididos em 01/12 (estudo de custos feito com o Gemini: VPS de ~R$ 54/mês, break-even com 2 clientes).
+Validar com mais 3 ou 4 donos de negócio. O que falta nos planos (página de escolher plano, pagamento) está no TODO.
 
 Paginação (referência para as próximas listas): offset com `?page=&limit=&q=`, `limit` padrão 20 e máximo 100,
 resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `searchPattern` (escapa `%` e `_`),
@@ -55,14 +58,16 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 
 ## Planos
 
-- Cobrança **mensal**, pelo **número de profissionais**. Nunca limitar clientes, serviços ou agendamentos.
-- **Solo** (1 profissional) · **Equipe** (até 10; base + valor por profissional) · **Negócio** (10+; menor valor por cabeça).
+- Cobrança **mensal**, preço **fixo por plano**; o plano define o máximo de profissionais. Nunca limitar clientes,
+  serviços nem agendamentos feitos no painel (só os que chegam pelo link têm cota; ver "Agendamento online").
+- **Solo** R$ 59,90 (1 profissional) · **Equipe** R$ 119,90 (até 10) · **Negócio** R$ 199,90 (sem limite).
+  `plan_prices` aceita base + valor por profissional extra, mas hoje `per_staff_cents = 0`.
 - Financeiro em todos os planos. Relatório e comissão por profissional a partir do Equipe. Várias unidades no Negócio (futuro).
 - **14 dias de teste grátis**, tudo liberado, sem cartão.
 - Recursos com custo por uso (SMS, WhatsApp) entram como cota ou pacote extra, nunca ilimitados.
-- Valores **não definidos** ainda. Os planos da landing page ($0/$49/$99) são de exemplo e serão trocados.
+- Só BRL por enquanto: USD/EUR depois de abrir conta para receber em moeda estrangeira. A landing lê os preços da API.
 - **Implementado** (migration `00002_plans.sql`): planos `SOLO`/`TEAM`/`BUSINESS`, preços por moeda em `plan_prices`
-  (vazia até os preços serem decididos), assinatura `TRIALING` de 14 dias no plano Business criada no register.
+  (BRL preenchido pela `00010`), assinatura `TRIALING` de 14 dias no plano Business criada no register.
 - Acesso: `ACTIVE` e teste em andamento = tudo; `PAST_DUE` = tudo por 7 dias após `current_period_end`;
   teste vencido e `CANCELED` = só leitura. Escrita bloqueada responde **402**, via `requireWriteAccess`
   (toda rota de escrita nova deve usar). Regra pura em `accessFor`, com teste.
@@ -122,7 +127,8 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 
 | Rota | Status |
 | --- | --- |
-| `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | feito (senha com argon2id) |
+| `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | feito (senha com argon2id, limite de tentativas) |
+| `POST /api/v1/auth/logout`, `POST /api/v1/auth/logout-others` | feito (sessões na tabela `sessions`) |
 | `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me` (idioma) | feito |
 | `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
 | `GET /api/v1/plans` (público), `GET /api/v1/subscription` | feito |
@@ -158,7 +164,8 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Frontend: nenhum texto fixo na tela; tudo via `useTranslations`. Datas com o `locale` do `useLocale()`.
 - Sempre tratar o `error` que uma função devolve.
 
-**Frontend:** Next.js; aponta para a API Go via `NEXT_PUBLIC_API_URL=http://127.0.0.1:8080` no `.env.local`.
+**Frontend:** Next.js 16. Chama a API pelo próprio domínio: o rewrite `/api/*` (`next.config.ts`) leva para `API_URL`
+(padrão `http://127.0.0.1:8080`, lido no build). A sessão é o cookie HttpOnly `bizly_session`, criado pela API.
 
 ## Ambiente e pegadinhas
 
@@ -171,7 +178,7 @@ O backend Python foi removido. Para consultar uma regra antiga:
   acentos: apagar `.data/pg` (nos dois PCs). A pasta de dados não pode ter acento no caminho.
 - Testar com `curl` no Git Bash manda acentos fora do UTF-8 (vira `�`): para textos com acento, usar o frontend ou `node`.
 - Depois de um `git pull` com dependência nova no frontend: `npm ci` em `bizly-frontend`.
-- O CORS só libera `http://localhost:3000`: abrir o frontend por `localhost`, não `127.0.0.1`.
+- `next dev` bloqueia acesso de outros endereços (túnel, celular na rede): para isso usar `next start` (ver `deploy/local-tunnel`).
 - Sem compilador C: nada de `-race`.
 - Ligar o **Auto Save** do VS Code: várias vezes a mudança não estava salva.
-- Pendências futuras de segurança e desempenho estão no TODO (tokens no logout, cookie HttpOnly, parâmetros do argon2id).
+- Pendências de segurança e desempenho estão no TODO.
