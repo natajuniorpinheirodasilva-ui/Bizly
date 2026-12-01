@@ -12,16 +12,20 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Antes de colocar clientes reais
 
-- [ ] **Invalidar tokens no logout e na troca de senha.**
-  Hoje o logout só apaga o cookie no navegador; o JWT continua válido por até 7 dias.
-  - Mínimo: coluna `token_version` em `users`, enviada no token e conferida no `requireAuth`.
-    Incrementar no logout e na troca de senha derruba todas as sessões do usuário.
-  - Ideal: token de acesso curto (15 min) + refresh token guardado no banco, apagado no logout.
-- [ ] **Cookie `HttpOnly` criado pela API** em vez do `js-cookie` no frontend,
-  para scripts da página não conseguirem ler o token (proteção contra XSS).
-- [ ] **Parâmetros do argon2id.** Os `DefaultParams` usam 64 MB de RAM por login:
-  50 logins simultâneos passam de 3 GB. Usar a recomendação da OWASP para servidores web
-  (19 MiB de memória, 2 iterações, paralelismo 1) e medir o tempo de um login.
+- [x] **Invalidar tokens no logout e na troca de senha.** Tabela `sessions` (migration 00009), id da sessão no
+  `jti` do token, conferido no `requireAuth`. Logout encerra este aparelho; troca de senha e "Sair de todos os outros
+  aparelhos" encerram os outros.
+- [x] **Cookie `HttpOnly` criado pela API** (`bizly_session`, SameSite=Lax, Secure em produção). O frontend chega
+  na API pelo próprio domínio (rewrite `/api/*` do Next).
+- [x] **Parâmetros do argon2id** da OWASP (19 MiB, 2 iterações): login em ~27 ms e 19 MB (antes 14 ms e 64 MB).
+  Hashes antigos são refeitos no próximo login.
+- [x] **Limite de tentativas:** login 10 por e-mail e 30 por IP a cada 15 min; cadastro 10 por IP por hora (429).
+  Em memória: com mais de uma instância da API, passar para o banco ou Redis.
+- [ ] **Deploy: o proxy na frente do Next (Caddy/nginx/CDN) tem que sobrescrever `X-Forwarded-For`** com o IP real.
+  O Next só preenche esse cabeçalho quando ele não vem, e a API confia na última entrada vinda do Next local; sem isso
+  o cliente forja o IP e escapa dos limites por IP (o limite por e-mail continua valendo). Se o Next e a API ficarem
+  em máquinas diferentes, a API precisa de uma lista de proxies confiáveis (hoje só confia em loopback).
+- [ ] **Recuperação de senha** (precisa de serviço de e-mail).
 
 ## Planos
 

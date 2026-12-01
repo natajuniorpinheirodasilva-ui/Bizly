@@ -9,8 +9,9 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: lembrete no WhatsApp (plano de R$ 150).** O agendamento online já vale para todos os planos, com cota
-mensal e pague pelo uso (ver PROGRESSO.md).
+**Próximo (MVP):** recuperação de senha (precisa de serviço de e-mail), preços e pagamento, e deploy. O lembrete no
+WhatsApp (API da Meta) ficou para depois, a pedido do usuário. Segurança feita em 01/12: sessões revogáveis, cookie
+HttpOnly (o frontend chega na API pelo rewrite `/api/*` do Next), limite de tentativas e argon2id da OWASP.
 Agendamento online, configurações, PDFs, comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
 Financeiro, comissões e PDFs (01/12) têm decisões para revisar (ver PROGRESSO.md).
 

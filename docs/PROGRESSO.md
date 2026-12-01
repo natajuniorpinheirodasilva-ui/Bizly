@@ -5,6 +5,46 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Segurança: sessões, cookie HttpOnly, limite de tentativas e argon2id
+
+Ainda sem commit.
+
+**O que** (itens de "Antes de colocar clientes reais" do TODO, aprovados pelo usuário):
+- **Sessões revogáveis:** tabela `sessions` (migration `00009_sessions.sql`); o token leva o id da sessão (`jti`)
+  e o `requireAuth` confere sessão e vínculo com a empresa numa consulta só. Logout encerra só este aparelho;
+  `POST /auth/logout-others` e a troca de senha encerram os outros. Botão "Sair de todos os outros aparelhos" em
+  Configurações → Minha conta.
+- **Cookie `bizly_session` HttpOnly** criado pela API (SameSite=Lax, Secure com `APP_ENV=production`).
+  "Lembrar de mim" desligado = cookie de sessão do navegador. O frontend não guarda mais o token: chama `/api/*`
+  no próprio domínio e o Next repassa para a API (`rewrites` em `next.config.ts`, variável `API_URL`).
+  `Authorization: Bearer` continua aceito (scripts).
+- **Limite de tentativas** (em memória): login 10 por e-mail e 30 por IP a cada 15 min; cadastro 10 por IP por hora.
+  Resposta 429 `auth.too_many_attempts` com `Retry-After`.
+- **argon2id da OWASP** (19 MiB, 2 iterações, paralelismo 1). Benchmark: 27 ms e 19 MB por login (antes 14 ms e
+  64 MB; 50 logins simultâneos caem de ~3,2 GB para ~1 GB). Hash antigo é refeito no próximo login (`NeedsRehash`).
+
+**Como:** API em `internal/httpapi/sessions.go` (novo: `startSession`, `requestToken`, logout, `clientIP`
+movido de `booking.go`), `middleware.go`, `auth.go`, `team.go` (aceitar convite abre sessão),
+`settings_edit.go`, `auth/token.go` e `auth/password.go`. Frontend: `lib/api.ts`, `proxy.ts`, login, convite,
+`Header`, `Navbar` (logado = `GET /auth/me` responde 200), `LocaleSwitcher`, `AccountTab`.
+
+**Verificação:** `go vet`, `go test ./...` (inclui `TestClientIP`, `TestRequestToken`, `TestNeedsRehash`),
+`tsc`, `eslint` (só os 2 erros antigos da landing `page.tsx`), `next build`, chaves iguais nos dois idiomas.
+Script de ponta a ponta (21 checagens) numa instância de teste, **direto na API e passando pelo Next**: cookie
+HttpOnly com/sem Max-Age, cookie antigo recusado depois do logout, logout-others encerra 1 sessão, troca de senha
+derruba os outros aparelhos e mantém o atual, 429 por e-mail (também com a senha certa). **Não vi no navegador.**
+O rehash no login só tem teste unitário.
+
+**Achado:** pelo Next, um `X-Forwarded-For` forjado chegou à API (gravou 9.9.9.9): o Next só preenche o cabeçalho
+quando ele não vem. Em produção, o proxy na frente do Next tem que sobrescrevê-lo (anotado no TODO de deploy).
+
+**Para revisar:**
+- ⚠️ **Todo mundo precisa entrar de novo** depois desta versão (tokens antigos não têm sessão).
+- Números do limite (10 por e-mail, 30 por IP / 15 min; 10 cadastros por IP / hora) e o tempo de bloqueio.
+- Sessão dura 7 dias mesmo com uso (sem renovação automática).
+
+---
+
 ## 01/12/2026 — Configurações: aba "Plano e uso", pague pelo uso visível e idioma
 
 Commits `12fd006` (API) e `0ed196e` (frontend), junto com a entrada abaixo.
