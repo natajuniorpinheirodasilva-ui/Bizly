@@ -307,7 +307,7 @@ export function PeakHoursHeatmap({ data }: { data: PeakCell[] }) {
             {data.length === 0 ? <EmptyChart message={t("chart.peak.empty")} /> : (
                 <div className="overflow-x-auto">
                     <div
-                        className="grid min-w-[520px] gap-[2px]"
+                        className="grid min-w-130 gap-0.5"
                         style={{ gridTemplateColumns: `36px repeat(${hours.length}, minmax(0, 1fr))` }}
                         onMouseLeave={() => setHover(null)}
                     >

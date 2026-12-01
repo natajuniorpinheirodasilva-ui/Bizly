@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { Search, Plus, MoreHorizontal, Check, Trash, Edit, X, Download, ChevronLeft, ChevronRight } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
+import ExportDialog from "@/components/ExportDialog"
+import { useSession } from "@/components/Session"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -24,6 +26,7 @@ export default function ClientsPage() {
     const tCommon = useTranslations("common")
     const locale = useLocale()
     const apiError = useApiError()
+    const { isManager } = useSession()
 
     const [clients, setClients] = useState<Client[]>([])
     const [page, setPage] = useState<number>(1)
@@ -36,6 +39,7 @@ export default function ClientsPage() {
     const [debouncedQuery, setDebouncedQuery] = useState<string>("")
 
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
+    const [exportOpen, setExportOpen] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
     const [formData, setFormData] = useState({
         name: "",
@@ -204,30 +208,15 @@ export default function ClientsPage() {
         }
     }
 
-    async function handleGeneratePDF() {
-        try {
-            const response = await apiFetch("/api/v1/clients/export/pdf")
+    function handleGeneratePDF() {
+        setExportOpen(true)
+    }
 
-            if (!response.ok) {
-                toast.error(t("toasts.pdfFailed"))
-                return
-            }
-
-            const blob = await response.blob()
-            const url = window.URL.createObjectURL(blob)
-            const a = document.createElement("a")
-
-            a.href = url
-            a.download = "clients-report.pdf"
-            document.body.appendChild(a)
-            a.click()
-            window.URL.revokeObjectURL(url)
-            a.remove()
-
-            toast.success(t("toasts.pdfGenerated"))
-        } catch {
-            toast.error(t("toasts.pdfDownloadFailed"))
-        }
+    // this month, for the "registered between" option
+    const now = new Date()
+    const monthRange = {
+        start: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`,
+        end: new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString("en-CA"),
     }
 
     return (
@@ -244,13 +233,16 @@ export default function ClientsPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <button
-                        onClick={handleGeneratePDF}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background active:scale-95 cursor-pointer"
-                    >
-                        <Download className="h-4 w-4" />
-                        {t("exportPdf")}
-                    </button>
+                    {/* exporting the whole client base is for owner/admins (the API enforces it) */}
+                    {isManager && (
+                        <button
+                            onClick={handleGeneratePDF}
+                            className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background active:scale-95 cursor-pointer"
+                        >
+                            <Download className="h-4 w-4" />
+                            {t("exportPdf")}
+                        </button>
+                    )}
 
                     <button
                         onClick={() => setIsModalOpen(true)}
@@ -604,6 +596,18 @@ export default function ClientsPage() {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {exportOpen && (
+                <ExportDialog
+                    kind="clients"
+                    initialRange={monthRange}
+                    path="/api/v1/clients/export/pdf"
+                    // same search as the screen; the PDF has every matching client, not just this page
+                    extraParams={{ q: debouncedQuery }}
+                    fallbackName="clients.pdf"
+                    onClose={() => setExportOpen(false)}
+                />
             )}
         </main>
     )

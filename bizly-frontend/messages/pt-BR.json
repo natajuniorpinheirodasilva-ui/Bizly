@@ -309,6 +309,12 @@
     },
     "plan": {
       "feature_unavailable": "O seu plano não inclui este recurso."
+    },
+    "export": {
+      "range_too_long": "O seu plano permite até {max} dias por PDF.",
+      "invalid_range": "Período inválido.",
+      "busy": "Muitos PDFs sendo gerados agora. Tente de novo em alguns segundos.",
+      "daily_limit": "Você atingiu o limite de {max} PDFs por dia do seu plano. Tente de novo amanhã."
     }
   },
   "schedule": {
@@ -715,5 +721,37 @@
   "earnings": {
     "title": "Meus ganhos",
     "subtitle": "A sua comissão pelos atendimentos que você concluiu."
+  },
+  "export": {
+    "title": {
+      "appointments": "Exportar agenda em PDF",
+      "clients": "Exportar clientes em PDF"
+    },
+    "presets": {
+      "thisWeek": "Esta semana",
+      "thisMonth": "Este mês",
+      "lastMonth": "Mês passado",
+      "last3Months": "Últimos 3 meses",
+      "thisYear": "Este ano"
+    },
+    "presetOverLimit": "Maior que o permitido pelo seu plano",
+    "from": "De",
+    "to": "Até",
+    "allClients": "Todos os clientes",
+    "registeredBetween": "Clientes cadastrados no período",
+    "selected": "{days, plural, one {# dia} other {# dias}}: {from} a {to}",
+    "limit": "o seu plano permite até {days} dias por PDF",
+    "tooLong": "Maior que o permitido pelo seu plano ({max} dias por PDF).",
+    "invalid": "Escolha um período válido.",
+    "hint": {
+      "appointments": "O filtro de profissional da tela também vale. Os valores só aparecem para o dono e administradores.",
+      "clients": "A busca da tela também vale."
+    },
+    "generate": "Gerar PDF",
+    "generating": "Gerando...",
+    "done": "PDF baixado.",
+    "failed": "Não foi possível gerar o PDF.",
+    "perDay": "Até {count, plural, one {# PDF} other {# PDFs}} por dia.",
+    "trialNote": "No teste grátis, cada PDF cobre até 31 dias. Os planos pagos permitem períodos maiores (até um ano)."
   }
 }

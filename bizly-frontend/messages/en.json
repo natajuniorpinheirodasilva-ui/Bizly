@@ -309,6 +309,12 @@
     },
     "plan": {
       "feature_unavailable": "Your plan doesn't include this feature."
+    },
+    "export": {
+      "range_too_long": "Your plan allows up to {max} days per PDF.",
+      "invalid_range": "Invalid period.",
+      "busy": "Too many PDFs being generated right now. Try again in a few seconds.",
+      "daily_limit": "You reached the limit of {max} PDFs per day of your plan. Try again tomorrow."
     }
   },
   "schedule": {
@@ -715,5 +721,37 @@
   "earnings": {
     "title": "My earnings",
     "subtitle": "Your commission from the appointments you completed."
+  },
+  "export": {
+    "title": {
+      "appointments": "Export schedule as PDF",
+      "clients": "Export clients as PDF"
+    },
+    "presets": {
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "last3Months": "Last 3 months",
+      "thisYear": "This year"
+    },
+    "presetOverLimit": "Longer than your plan allows",
+    "from": "From",
+    "to": "To",
+    "allClients": "All clients",
+    "registeredBetween": "Clients registered in a period",
+    "selected": "{days, plural, one {# day} other {# days}}: {from} to {to}",
+    "limit": "your plan allows up to {days} days per PDF",
+    "tooLong": "Longer than your plan allows ({max} days per PDF).",
+    "invalid": "Choose a valid period.",
+    "hint": {
+      "appointments": "The professional filter on screen also applies. Prices only appear for the owner and admins.",
+      "clients": "The search on screen also applies."
+    },
+    "generate": "Generate PDF",
+    "generating": "Generating...",
+    "done": "PDF downloaded.",
+    "failed": "Couldn't generate the PDF.",
+    "perDay": "Up to {count, plural, one {# PDF} other {# PDFs}} per day.",
+    "trialNote": "During the free trial, PDFs cover up to 31 days. Paid plans allow longer periods (up to a year)."
   }
 }

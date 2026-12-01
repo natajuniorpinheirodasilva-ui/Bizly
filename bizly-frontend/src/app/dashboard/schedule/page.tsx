@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { CalendarDays, ChevronLeft, ChevronRight, Download, List, Plus, Search } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
+import ExportDialog from "@/components/ExportDialog"
 import { useSession } from "@/components/Session"
 import type { Appointment, AppointmentStatus, BusinessHour, Client, Member, Service } from "./_components/types"
 import { STATUS_ORDER, isInactive } from "./_components/types"
@@ -82,6 +83,7 @@ export default function SchedulePage() {
     const [form, setForm] = useState<FormInitial | null>(null)
     const [selected, setSelected] = useState<Appointment | null>(null)
     const [toDelete, setToDelete] = useState<Appointment | null>(null)
+    const [exportOpen, setExportOpen] = useState(false)
     // a professional about to change someone else's appointment: ask first
     const [pending, setPending] = useState<
         { apt: Appointment; action: "status"; status: AppointmentStatus } | { apt: Appointment; action: "edit" } | null
@@ -250,24 +252,8 @@ export default function SchedulePage() {
         }
     }
 
-    async function exportPdf() {
-        try {
-            const res = await apiFetch(`/api/v1/appointments/export/pdf?start=${start}&end=${end}`)
-            if (!res.ok) {
-                toast.error(t("pdfFailed"))
-                return
-            }
-            const url = URL.createObjectURL(await res.blob())
-            const a = document.createElement("a")
-            a.href = url
-            a.download = `appointments-${start}-to-${end}.pdf`
-            document.body.appendChild(a)
-            a.click()
-            a.remove()
-            URL.revokeObjectURL(url)
-        } catch {
-            toast.error(t("pdfDownloadFailed"))
-        }
+    function exportPdf() {
+        setExportOpen(true)
     }
 
     const today = mounted ? toKey(new Date()) : ""
@@ -459,6 +445,18 @@ export default function SchedulePage() {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {exportOpen && (
+                <ExportDialog
+                    kind="appointments"
+                    // starts with the period on screen; the professional filter goes along
+                    initialRange={{ start, end }}
+                    path="/api/v1/appointments/export/pdf"
+                    extraParams={staffFilter !== "ALL" ? { staff_id: staffFilter } : undefined}
+                    fallbackName={`appointments-${start}-${end}.pdf`}
+                    onClose={() => setExportOpen(false)}
+                />
             )}
 
             {pending && (
