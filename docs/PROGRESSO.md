@@ -5,6 +5,64 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Agendamento online (link para o cliente final)
+
+Commits `87d96b9` (API) e `465a434` (frontend).
+
+**O que:** o negócio liga o agendamento online em Configurações → "Agendamento online" e compartilha um link
+(`/book/{slug}`, com botão de copiar e de WhatsApp). O cliente, sem login, escolhe o serviço, o profissional (ou
+"sem preferência"), o dia e um horário livre, informa nome e telefone ou email e recebe a confirmação. O atendimento
+cai na agenda como "agendado". Textos e modelo de dados **genéricos** (serviço, profissional, horário): serve para
+salão, estética, pet, consultório, oficina — não só barbearia.
+
+**Como:**
+- **Banco** (`00007_online_booking.sql`): em `companies`, `booking_enabled`, `booking_lead_min` (antecedência mínima,
+  0 a 7 dias), `booking_max_days` (1 a 180) e `booking_step_min` (10/15/20/30/60); `memberships.bookable` (quem
+  aparece na página — nem todo dono atende); `appointments.source` (`STAFF`/`ONLINE`); recurso `online_booking` no
+  plano Negócio (o teste grátis roda nele).
+- **API** (`internal/httpapi/booking.go`):
+  - `GET`/`PUT /settings/booking` (dono/admin; ligar exige o recurso do plano → 403 `plan.feature_unavailable`).
+  - Públicas, sem token: `GET /public/booking/{slug}` (nome, contato, serviços ativos, profissionais que atendem,
+    dias abertos, "hoje" no fuso da empresa), `GET .../slots?service_id=&date=&staff_id=` e
+    `POST .../appointments`. A empresa vem do slug e tudo roda em `WithTenant`, então o RLS vale. A página dá **404**
+    (sem dizer o motivo) se o slug não existe, se o agendamento está desligado, se o plano não tem o recurso ou se a
+    assinatura está só leitura.
+  - `computeSlots` (função pura, testada): horários de início dentro do horário de funcionamento, respeitando a
+    duração do serviço, o intervalo, a antecedência mínima e os atendimentos já marcados de cada profissional.
+  - Ao agendar, a API **recalcula** os horários (não confia na página); "sem preferência" escolhe o profissional
+    livre com menos atendimentos no dia; reaproveita o cliente com o mesmo email ou telefone (só dígitos) em vez de
+    duplicar; dois cliques no mesmo horário → o banco recusa o segundo (`23P01` → 409 `booking.slot_taken`).
+  - Proteção: limite por IP (120 leituras/min, **5 agendamentos a cada 10 min**, 429 `booking.too_many_requests`) e um
+    campo-armadilha escondido: robô que preenche recebe "sucesso" e nada é gravado.
+- **Frontend:** página pública `src/app/book/[slug]/page.tsx` (passos que vão aparecendo, dias abertos em linha,
+  horários em grade, tela de confirmação; com 1 profissional o passo "profissional" some; ao dar conflito, recarrega os
+  horários); aba `BookingTab.tsx` nas configurações; `booking.*`, `settings.booking.*` e `errors.booking.*` nos dois
+  idiomas.
+
+**Decisões tomadas sem confirmação (revisar):**
+- O recurso fica só no plano **Negócio** (e no teste grátis) até os planos e preços serem decididos.
+- O endereço do link é o `slug` criado no cadastro (ex.: `barbearia-do-ze-x7k2pq`); escolher um endereço próprio fica
+  para depois.
+- O cliente não precisa criar conta; telefone **ou** email obrigatório; o agendamento já entra como "agendado"
+  (sem aprovação do dono).
+- O horário de funcionamento é da empresa, não de cada profissional; não há intervalo de almoço/bloqueio por
+  profissional (só os atendimentos marcados ocupam).
+- O limite por IP usa o IP direto da conexão: atrás de um proxy/CDN, precisa ler o header encaminhado (TODO).
+
+**Verificação:** `TestComputeSlots` (dia vazio, serviço que não cabe no fim, atendimento colado permitido, sobreposição,
+dois profissionais, antecedência, intervalo de 15 min, sem profissionais, horário inválido), `TestRateLimiter`,
+`TestPublicBookingInputValidate`; `go vet`, `go test ./...` (com a migration nova), `tsc`, `eslint`, `next build`;
+716 chaves e 100 códigos de erro traduzidos. Ponta a ponta numa segunda instância, **26 cenários**: configurações
+(teste tem o recurso, intervalo inválido, barbeiro barrado), página 404 desligada e slug inexistente, ligar com o dono
+fora do agendamento, página pública sem dados privados, horários de um serviço de 60 min, dia além do limite e no
+passado, serviço de outra empresa (404 pelo RLS), dono não agendável; agendar com "sem preferência" (vai para a
+profissional, cliente existente reaproveitado pelo telefone em outro formato, aparece na agenda do dono), horários
+ocupados somem, horário já tomado (409), **dois clientes ao mesmo tempo** (um 201, outro 409), robô no campo-armadilha,
+6º agendamento do mesmo IP (429), desligar (404), assinatura só leitura (404), plano sem o recurso (404 e não liga).
+**Não testei clicando no navegador.**
+
+---
+
 ## 01/12/2026 — Configurações (negócio, conta e senha)
 
 Commits `84dd570` (API) e `9db9f09` (frontend).

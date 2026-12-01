@@ -68,6 +68,16 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] A página busca a moeda em `/settings/company`, que ainda não existe; até lá mostra os preços em BRL.
 - [ ] O banco aceita duração até 720 (`CHECK` da `00001`); a API limita a 480. Alinhar numa migration se a regra mudar.
 
+## Agendamento online
+
+- [x] Link público `/book/{slug}`, configurações, horários livres, proteção por IP e campo-armadilha.
+- [ ] Endereço próprio do link (escolher o slug) e QR code para imprimir.
+- [ ] Mostrar na agenda que o atendimento veio do link (`appointments.source = ONLINE` já é gravado).
+- [ ] Serviços que não aparecem no link (`services.bookable`) e horário/folga por profissional.
+- [ ] Cliente cancelar/remarcar pelo link (precisa de um código de acesso por agendamento).
+- [ ] Aviso ao dono quando chega um agendamento online (junto com o WhatsApp).
+- [ ] Atrás de proxy/CDN: o limite por IP precisa ler o IP encaminhado (`X-Forwarded-For`).
+
 ## Agenda
 
 - [ ] Mostrar o histórico de atendimentos na tela do cliente (a API já tem `GET /appointments?customer_id=`).
