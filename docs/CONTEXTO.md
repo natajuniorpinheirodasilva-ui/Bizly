@@ -9,11 +9,8 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo (combinado em 01/12): agendamento online para todos os planos, com limite de uso.** Hoje o link só existe
-no plano Negócio e no teste grátis. A ideia: liberar para todo mundo com um limite (ex.: agendamentos online por mês
-ou acessos à página) que cresce com o plano/uso, como foi feito nos PDFs. Antes, **medir o custo** com benchmarks:
-cálculo de horários (`computeSlots` + consultas), página pública e agendamento, por quantidade de profissionais e de
-atendimentos no dia. Depois disso: lembrete no WhatsApp (plano de R$ 150).
+**Próximo: lembrete no WhatsApp (plano de R$ 150).** O agendamento online já vale para todos os planos, com cota
+mensal e pague pelo uso (ver PROGRESSO.md).
 Agendamento online, configurações, PDFs, comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
 Financeiro, comissões e PDFs (01/12) têm decisões para revisar (ver PROGRESSO.md).
 
@@ -100,7 +97,10 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
   percentual não muda o passado, a não ser com `apply_from`. Comissões entram nas despesas (lucro já descontado).
   Só o dono altera percentuais. Relatório exige o recurso `staff_reports` do plano (`hasFeature`); dono/admin veem
   todos (aba "Comissões" do Financeiro), STAFF vê só a própria linha ("Meus ganhos"). Inclui o previsto.
-- **Agendamento online:** rotas públicas sem token; a empresa vem do slug e tudo roda em `WithTenant`. A página dá
+- **Agendamento online:** todos os planos, com cota mensal de agendamentos online (teste 50, Solo 200, Equipe 1.000,
+  Negócio sem limite/uso justo 5.000; `bookingquota.go`). Passou da cota: para, a não ser que o dono de um plano pago
+  ative o pague pelo uso (0,15 na moeda da empresa por extra). Custo medido: ~3 ms e ~3 KB por agendamento.
+  Rotas públicas sem token; a empresa vem do slug e tudo roda em `WithTenant`. A página dá
   404 sem motivo quando não pode existir. Horários calculados em `computeSlots` e **recalculados ao agendar**. Limite
   por IP (`rateLimiter` no `Server`) e campo-armadilha. Modelo e textos genéricos (qualquer negócio com horário).
 - **Agenda:** STAFF vê e altera a agenda de todos, mas a tela pede confirmação ao mexer no atendimento de um colega.

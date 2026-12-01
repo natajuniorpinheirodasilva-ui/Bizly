@@ -5,6 +5,75 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Configurações: aba "Plano e uso", pague pelo uso visível e idioma
+
+Commits `12fd006` (API) e `0ed196e` (frontend), junto com a entrada abaixo.
+
+**O que** (pedido do usuário: o pague pelo uso tinha que dar para ativar nas configurações, e "tem mais coisa para
+trazer para lá"): a opção já existia na aba "Agendamento online", mas **sumia no teste grátis** — o caso da conta do
+usuário. Agora:
+- **Aba nova "Plano e uso"** (dono/admin): plano e status (com os dias de teste que faltam), profissionais usados /
+  máximo, agendamentos online do mês com o pague pelo uso, e PDFs (período e linhas por PDF, quantos hoje / por dia).
+- O interruptor do pague pelo uso (`OverageToggle.tsx`, usado nas duas abas) aparece **sempre**; no teste grátis fica
+  desligado com o motivo ("disponível nos planos pagos...").
+- "Minha conta" ganhou o **idioma** (o mesmo seletor do cabeçalho, que salva na conta).
+- API: `GET /subscription` manda `exports_today` (PDFs iniciados hoje, a mesma contagem da cota diária). A aba
+  trata a falta dele como 0 (com a API antiga a barra mostrava "NaN%", visto pelo usuário).
+- Menu lateral: "Configurações" ficou separado, no fim do painel (pedido do usuário).
+
+**Verificação:** `go vet`, `go test ./...`, `tsc`, `eslint` (corrigido um `Date.now()` durante a renderização),
+`next build`; 766 chaves iguais nos dois idiomas. Numa segunda instância: `exports_today` vai de 0 a 1 com um PDF
+válido e não conta um pedido inválido; ligar o pague pelo uso no teste grátis → 400 `booking.overage_trial`.
+**Não vi no navegador.**
+
+---
+
+## 01/12/2026 — Agendamento online para todos os planos: cota mensal e "pague pelo uso"
+
+Commits `12fd006` (API) e `0ed196e` (frontend).
+
+**Medição (antes de decidir):**
+- `BenchmarkComputeSlots` (`booking_bench_test.go`), dia cheio, intervalo de 15 min: 1 profissional = 6 µs;
+  10 = 36 µs; 50 = 144 µs; **100 = 0,3 ms e 55 KB**.
+- Ponta a ponta com dados realistas (3 profissionais, ~1.800 atendimentos): página 1,5 ms (1,3 KB), horários 1,6 ms
+  (0,1 KB), **agendar 2,8 ms** (0,2 KB). Um cliente fazendo o caminho inteiro gasta ~10 ms e ~3 KB.
+- Conclusão: o custo de servidor do agendamento online é desprezível (um PDF de 1.000 linhas custa 32 ms e 51 MB).
+  A cota é **decisão de produto**; abuso fica com o limite por IP e o campo-armadilha; o custo real virá do WhatsApp.
+
+**Decisões do usuário:**
+- O link vale para **todos os planos**, com cota mensal de agendamentos online: **teste grátis 50, Solo 200,
+  Equipe 1.000, Negócio sem limite** (5.000 só como "uso justo" contra abuso).
+- Ao bater a cota: o dono escolhe ativar o **"pague pelo uso"**; se recusar, o link para de aceitar. O extra custa
+  **0,15 na moeda da empresa** (R$, US$, € ou £, sem conversão).
+- No teste grátis (sem cartão) não há pague pelo uso: ao bater os 50, o link para e o dono é convidado a assinar.
+
+**Como:**
+- `00008_booking_quota.sql`: `companies.booking_overage_enabled`; o recurso `online_booking` sai dos planos (todos
+  têm); índice parcial para contar os agendamentos online do mês.
+- `internal/httpapi/bookingquota.go`: `bookingQuotaByPlan`, `trialBookingQuota`, `bookingOverageCents = 15`;
+  `newBookingUsage` (regra pura: aceita se abaixo da cota ou com pague pelo uso num plano pago) e `loadBookingUsage`
+  (conta os agendamentos `source = 'ONLINE'` criados no mês, no fuso da empresa — cancelados contam, agendamentos da
+  equipe não). `checkBookingQuota` roda nos horários e **na mesma transação do agendamento**. `PUT
+  /settings/booking/overage` liga/desliga (teste grátis → 400 `booking.overage_trial`).
+- `GET /settings/booking` passou a mandar `usage` (usado, cota, extras e custo do mês, moeda, se está aceitando); a
+  página pública manda `accepting` e mostra "indisponível, fale com o estabelecimento" sem deixar o cliente começar.
+- Frontend: `BookingQuotaBanner` no painel (dono/admin): a partir de 80% avisa; a 100% pergunta "Ativar o pague pelo
+  uso (R$ 0,15 cada)?" com botão (ou convida a assinar, no teste); com extras, mostra o valor do mês. "Agora não"
+  esconde até o mês seguinte. Na aba "Agendamento online", barra de uso, a opção de pague pelo uso e o extra do mês.
+
+**Decisões tomadas sem confirmação (revisar):** a cota é por **mês do calendário** também no teste grátis (um teste
+que atravessa a virada do mês pode chegar a 100); agendamentos online cancelados contam na cota; a cobrança dos
+extras fica registrada (contagem do mês) e entra na fatura quando o pagamento for integrado.
+
+**Verificação:** `TestBookingQuotaFor`, `TestNewBookingUsage` (abaixo, na cota, extras × 0,15 em EUR, teste grátis não
+usa pague pelo uso); `go vet`, `go test ./...` (com a migration nova), `tsc`, `eslint`, `next build`; 739 chaves e 102
+códigos de erro traduzidos. Ponta a ponta, **19 cenários de cota** (49 usados ainda aceita, o 50º passa, a 50 para —
+página, horários e agendamento —, teste grátis não liga o pague pelo uso, agendamento da equipe não conta, Solo libera
+até 200, a 200 para, o dono ativa e o 201º passa com 1 extra = 0,15, trocar a moeda para EUR mantém 0,15 sem converter,
+desligar volta a parar, Negócio sem limite, Solo pode ligar o link) + os **24** do agendamento online atualizados.
+
+---
+
 ## 01/12/2026 — Agendamento online (link para o cliente final)
 
 Commits `87d96b9` (API) e `465a434` (frontend).
