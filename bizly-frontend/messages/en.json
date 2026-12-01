@@ -107,6 +107,87 @@
       "business": "Business",
       "hours": "Business hours",
       "account": "Account"
+    },
+    "business": {
+      "profileTitle": "Business profile",
+      "profileDescription": "How your business appears on reports and PDFs.",
+      "preferencesTitle": "Preferences",
+      "preferencesDescription": "Currency, time zone and the default length of new appointments.",
+      "fields": {
+        "name": "Business name",
+        "email": "Contact email",
+        "phone": "Phone",
+        "address": "Address",
+        "website": "Website",
+        "taxId": "Tax ID (CNPJ / CPF / VAT)",
+        "currency": "Currency",
+        "timezone": "Time zone",
+        "defaultDuration": "Default appointment length"
+      },
+      "placeholders": {
+        "name": "Joe's Barbershop",
+        "email": "contact@barbershop.com",
+        "phone": "+1 555 123 4567",
+        "address": "Street, number, city",
+        "website": "https://barbershop.com",
+        "taxId": "00.000.000/0001-00"
+      },
+      "currencies": {
+        "BRL": "Brazilian real (R$)",
+        "USD": "US dollar ($)",
+        "EUR": "Euro (€)",
+        "GBP": "British pound (£)"
+      },
+      "currencyWarning": "Changing the currency doesn't convert amounts: only the symbol changes.",
+      "timezoneHint": "Appointment times and reports use this time zone.",
+      "defaultDurationHint": "Used when creating appointments without a service.",
+      "minutes": "{minutes} min",
+      "nameRequired": "Enter the business name.",
+      "save": "Save changes",
+      "saved": "Business settings saved.",
+      "saveFailed": "Couldn't save the business settings.",
+      "loadFailed": "Couldn't load the business settings."
+    },
+    "hours": {
+      "title": "Business hours",
+      "description": "The days and times your business is open for appointments.",
+      "to": "to",
+      "closed": "Closed",
+      "copyToAll": "Copy to all",
+      "copied": "Hours copied to all open days.",
+      "openingLabel": "{day} opening time",
+      "closingLabel": "{day} closing time",
+      "openAfterClose": "{day}: opening time must be before closing time.",
+      "save": "Save hours",
+      "saved": "Business hours saved.",
+      "saveFailed": "Couldn't save the business hours.",
+      "loadFailed": "Couldn't load the business hours."
+    },
+    "account": {
+      "profileTitle": "My profile",
+      "profileDescription": "Your name and the email you log in with.",
+      "role": "Your role:",
+      "fields": {
+        "name": "Name",
+        "email": "Email",
+        "currentPassword": "Current password",
+        "newPassword": "New password",
+        "confirmPassword": "Confirm new password"
+      },
+      "emailHint": "You'll use this email to log in.",
+      "profileRequired": "Name and email are required.",
+      "saveProfile": "Save profile",
+      "profileSaved": "Profile updated.",
+      "profileFailed": "Couldn't update the profile.",
+      "passwordTitle": "Password",
+      "passwordDescription": "Use at least 8 characters. You need your current password to change it.",
+      "passwordTooShort": "The new password needs at least 8 characters.",
+      "passwordMismatch": "The passwords don't match.",
+      "savePassword": "Update password",
+      "updating": "Updating...",
+      "passwordSaved": "Password changed.",
+      "passwordFailed": "Couldn't change the password.",
+      "loadFailed": "Couldn't load your account."
     }
   },
   "services": {
@@ -273,7 +354,12 @@
       "open_after_close": "Opening time must be before closing time."
     },
     "company": {
-      "not_found": "Business not found."
+      "not_found": "Business not found.",
+      "name_required": "Enter the business name.",
+      "name_too_long": "The business name can have at most 120 characters.",
+      "field_too_long": "Phone and tax ID can have up to 30 characters; address and website up to 200.",
+      "invalid_timezone": "Invalid time zone.",
+      "invalid_duration": "The default length must be between 5 and 480 minutes."
     },
     "team": {
       "invalid_role": "Choose Admin or Professional.",
@@ -315,6 +401,11 @@
       "invalid_range": "Invalid period.",
       "busy": "Too many PDFs being generated right now. Try again in a few seconds.",
       "daily_limit": "You reached the limit of {max} PDFs per day of your plan. Try again tomorrow."
+    },
+    "account": {
+      "name_required": "Enter your name.",
+      "name_too_long": "Your name can have at most 120 characters.",
+      "wrong_password": "The current password is incorrect."
     }
   },
   "schedule": {

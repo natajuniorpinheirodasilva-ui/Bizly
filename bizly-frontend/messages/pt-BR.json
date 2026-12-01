@@ -107,6 +107,87 @@
       "business": "Negócio",
       "hours": "Horário de funcionamento",
       "account": "Conta"
+    },
+    "business": {
+      "profileTitle": "Dados do negócio",
+      "profileDescription": "Como o seu negócio aparece nos relatórios e PDFs.",
+      "preferencesTitle": "Preferências",
+      "preferencesDescription": "Moeda, fuso horário e a duração padrão dos novos agendamentos.",
+      "fields": {
+        "name": "Nome do negócio",
+        "email": "Email de contato",
+        "phone": "Telefone",
+        "address": "Endereço",
+        "website": "Site",
+        "taxId": "CNPJ / CPF",
+        "currency": "Moeda",
+        "timezone": "Fuso horário",
+        "defaultDuration": "Duração padrão do agendamento"
+      },
+      "placeholders": {
+        "name": "Barbearia do Zé",
+        "email": "contato@barbearia.com",
+        "phone": "(11) 99999-0000",
+        "address": "Rua, número, cidade - UF",
+        "website": "https://barbearia.com",
+        "taxId": "00.000.000/0001-00"
+      },
+      "currencies": {
+        "BRL": "Real (R$)",
+        "USD": "Dólar americano ($)",
+        "EUR": "Euro (€)",
+        "GBP": "Libra esterlina (£)"
+      },
+      "currencyWarning": "Mudar a moeda não converte os valores: só troca o símbolo.",
+      "timezoneHint": "Os horários da agenda e dos relatórios usam este fuso.",
+      "defaultDurationHint": "Usada nos agendamentos criados sem serviço.",
+      "minutes": "{minutes} min",
+      "nameRequired": "Informe o nome do negócio.",
+      "save": "Salvar alterações",
+      "saved": "Dados do negócio salvos.",
+      "saveFailed": "Não foi possível salvar os dados do negócio.",
+      "loadFailed": "Não foi possível carregar os dados do negócio."
+    },
+    "hours": {
+      "title": "Horário de funcionamento",
+      "description": "Os dias e horários em que o seu negócio atende.",
+      "to": "às",
+      "closed": "Fechado",
+      "copyToAll": "Copiar para todos",
+      "copied": "Horário copiado para todos os dias abertos.",
+      "openingLabel": "Abertura de {day}",
+      "closingLabel": "Fechamento de {day}",
+      "openAfterClose": "{day}: a abertura precisa ser antes do fechamento.",
+      "save": "Salvar horários",
+      "saved": "Horário de funcionamento salvo.",
+      "saveFailed": "Não foi possível salvar o horário de funcionamento.",
+      "loadFailed": "Não foi possível carregar o horário de funcionamento."
+    },
+    "account": {
+      "profileTitle": "Meu perfil",
+      "profileDescription": "O seu nome e o email que você usa para entrar.",
+      "role": "Seu cargo:",
+      "fields": {
+        "name": "Nome",
+        "email": "Email",
+        "currentPassword": "Senha atual",
+        "newPassword": "Nova senha",
+        "confirmPassword": "Confirme a nova senha"
+      },
+      "emailHint": "É com este email que você entra no Bizly.",
+      "profileRequired": "Nome e email são obrigatórios.",
+      "saveProfile": "Salvar perfil",
+      "profileSaved": "Perfil atualizado.",
+      "profileFailed": "Não foi possível atualizar o perfil.",
+      "passwordTitle": "Senha",
+      "passwordDescription": "Use pelo menos 8 caracteres. Para trocar, é preciso informar a senha atual.",
+      "passwordTooShort": "A nova senha precisa ter pelo menos 8 caracteres.",
+      "passwordMismatch": "As senhas não conferem.",
+      "savePassword": "Trocar senha",
+      "updating": "Trocando...",
+      "passwordSaved": "Senha alterada.",
+      "passwordFailed": "Não foi possível trocar a senha.",
+      "loadFailed": "Não foi possível carregar a sua conta."
     }
   },
   "services": {
@@ -273,7 +354,12 @@
       "open_after_close": "O horário de abertura precisa ser antes do fechamento."
     },
     "company": {
-      "not_found": "Negócio não encontrado."
+      "not_found": "Negócio não encontrado.",
+      "name_required": "Informe o nome do negócio.",
+      "name_too_long": "O nome do negócio pode ter no máximo 120 caracteres.",
+      "field_too_long": "Telefone e CNPJ/CPF podem ter até 30 caracteres; endereço e site, até 200.",
+      "invalid_timezone": "Fuso horário inválido.",
+      "invalid_duration": "A duração padrão precisa ser entre 5 e 480 minutos."
     },
     "team": {
       "invalid_role": "Escolha Administrador ou Profissional.",
@@ -315,6 +401,11 @@
       "invalid_range": "Período inválido.",
       "busy": "Muitos PDFs sendo gerados agora. Tente de novo em alguns segundos.",
       "daily_limit": "Você atingiu o limite de {max} PDFs por dia do seu plano. Tente de novo amanhã."
+    },
+    "account": {
+      "name_required": "Informe o seu nome.",
+      "name_too_long": "O seu nome pode ter no máximo 120 caracteres.",
+      "wrong_password": "A senha atual está incorreta."
     }
   },
   "schedule": {

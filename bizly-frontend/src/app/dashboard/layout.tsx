@@ -15,10 +15,11 @@ export default function DashboardLayout({
 
     return (
         <SessionProvider>
-            <div className="flex min-h-screen bg-background">
+            {/* the panel has the window's height: sidebar and header stay put, only the content scrolls */}
+            <div className="flex h-dvh overflow-hidden bg-background">
                 <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
-                <div className="flex flex-1 flex-col overflow-hidden">
+                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                     <Header setIsOpen={setIsSidebarOpen} />
                     <SubscriptionBanner />
 

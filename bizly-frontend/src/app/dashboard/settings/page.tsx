@@ -3,23 +3,29 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { Building2, Clock, UserCircle } from "lucide-react"
+import { useSession } from "@/components/Session"
 import BusinessTab from "./_components/BusinessTab"
 import HoursTab from "./_components/HoursTab"
 import AccountTab from "./_components/AccountTab"
 
-// labels come from settings.tabs.<id>
+// labels come from settings.tabs.<id>; business settings are for owner/admins (the API enforces it)
 const TABS = [
-    { id: "business", icon: Building2, component: BusinessTab },
-    { id: "hours", icon: Clock, component: HoursTab },
-    { id: "account", icon: UserCircle, component: AccountTab },
+    { id: "business", icon: Building2, component: BusinessTab, managerOnly: true },
+    { id: "hours", icon: Clock, component: HoursTab, managerOnly: true },
+    { id: "account", icon: UserCircle, component: AccountTab, managerOnly: false },
 ] as const
 
 type TabId = (typeof TABS)[number]["id"]
 
 export default function Settings() {
     const t = useTranslations("settings")
-    const [activeTab, setActiveTab] = useState<TabId>("business")
-    const ActiveComponent = TABS.find(t => t.id === activeTab)!.component
+    const { me, isManager } = useSession()
+    const [chosenTab, setChosenTab] = useState<TabId | null>(null)
+    // until /me loads, show only the account tab
+    const tabs = TABS.filter(tab => !tab.managerOnly || (me && isManager))
+    const activeTab = tabs.find(tab => tab.id === chosenTab)?.id ?? tabs[0].id
+    const setActiveTab = setChosenTab
+    const ActiveComponent = TABS.find(tab => tab.id === activeTab)!.component
 
     return (
         <main className="space-y-6">
@@ -40,7 +46,7 @@ export default function Settings() {
                 aria-label={t("sections")}
                 className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1 shadow-sm"
             >
-                {TABS.map(({ id, icon: Icon }) => (
+                {tabs.map(({ id, icon: Icon }) => (
                     <button
                         key={id}
                         role="tab"

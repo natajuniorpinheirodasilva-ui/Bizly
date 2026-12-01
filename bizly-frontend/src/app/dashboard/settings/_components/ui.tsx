@@ -47,10 +47,3 @@ export function Field({ label, htmlFor, hint, children }: {
         </div>
     )
 }
-
-export function errorMessage(data: any, fallback: string): string {
-    if (typeof data?.detail === "string") return data.detail
-    // FastAPI validation errors come as a list
-    if (Array.isArray(data?.detail) && data.detail[0]?.msg) return data.detail[0].msg
-    return fallback
-}

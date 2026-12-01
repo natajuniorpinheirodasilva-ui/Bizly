@@ -2,12 +2,20 @@
 
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 import { apiFetch } from "@/lib/api"
-import { Card, Field, inputClass, primaryButtonClass, errorMessage } from "./ui"
+import { useApiError } from "@/lib/apiError"
+import RoleBadge from "@/components/RoleBadge"
+import type { Role } from "@/components/Session"
+import { Card, Field, inputClass, primaryButtonClass } from "./ui"
 
 export default function AccountTab() {
+    const t = useTranslations("settings.account")
+    const tCommon = useTranslations("common")
+    const apiError = useApiError()
+
     const [profile, setProfile] = useState({ name: "", email: "" })
-    const [role, setRole] = useState("")
+    const [role, setRole] = useState<Role | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [isSavingProfile, setIsSavingProfile] = useState(false)
 
@@ -15,29 +23,33 @@ export default function AccountTab() {
     const [isSavingPassword, setIsSavingPassword] = useState(false)
 
     useEffect(() => {
+        let ignore = false
         async function load() {
             try {
                 const res = await apiFetch("/api/v1/settings/account")
+                if (ignore) return
                 if (!res.ok) {
-                    toast.error("Failed to load account.")
+                    toast.error(t("loadFailed"))
                     return
                 }
                 const data = await res.json()
+                if (ignore) return
                 setProfile({ name: data.name, email: data.email })
                 setRole(data.role)
             } catch {
-                toast.error("Unexpected error.")
+                if (!ignore) toast.error(tCommon("unexpectedError"))
             } finally {
-                setIsLoading(false)
+                if (!ignore) setIsLoading(false)
             }
         }
         load()
-    }, [])
+        return () => { ignore = true }
+    }, [t, tCommon])
 
     async function saveProfile(e: React.FormEvent) {
         e.preventDefault()
         if (!profile.name.trim() || !profile.email.trim()) {
-            toast.error("Name and email are required.")
+            toast.error(t("profileRequired"))
             return
         }
 
@@ -47,14 +59,15 @@ export default function AccountTab() {
                 method: "PUT",
                 body: JSON.stringify(profile),
             })
-            const data = await res.json()
+            const data = await res.json().catch(() => null)
             if (!res.ok) {
-                toast.error(errorMessage(data, "Failed to update account."))
+                toast.error(apiError(data, t("profileFailed")))
                 return
             }
-            toast.success("Account updated.")
+            setProfile({ name: data.name, email: data.email })
+            toast.success(t("profileSaved"))
         } catch {
-            toast.error("Unexpected error.")
+            toast.error(tCommon("unexpectedError"))
         } finally {
             setIsSavingProfile(false)
         }
@@ -63,11 +76,11 @@ export default function AccountTab() {
     async function savePassword(e: React.FormEvent) {
         e.preventDefault()
         if (passwords.newPassword.length < 8) {
-            toast.error("New password must have at least 8 characters.")
+            toast.error(t("passwordTooShort"))
             return
         }
         if (passwords.newPassword !== passwords.confirm) {
-            toast.error("Passwords don't match.")
+            toast.error(t("passwordMismatch"))
             return
         }
 
@@ -80,15 +93,14 @@ export default function AccountTab() {
                     newPassword: passwords.newPassword,
                 }),
             })
-            const data = await res.json()
             if (!res.ok) {
-                toast.error(errorMessage(data, "Failed to change password."))
+                toast.error(apiError(await res.json().catch(() => null), t("passwordFailed")))
                 return
             }
             setPasswords({ currentPassword: "", newPassword: "", confirm: "" })
-            toast.success("Password changed.")
+            toast.success(t("passwordSaved"))
         } catch {
-            toast.error("Unexpected error.")
+            toast.error(tCommon("unexpectedError"))
         } finally {
             setIsSavingPassword(false)
         }
@@ -98,20 +110,25 @@ export default function AccountTab() {
         <div className="space-y-6">
             <form onSubmit={saveProfile}>
                 <Card
-                    title="Profile"
-                    description={role ? `Your personal information. Role: ${role.toLowerCase()}.` : "Your personal information."}
+                    title={t("profileTitle")}
+                    description={t("profileDescription")}
                     footer={
                         <button type="submit" disabled={isSavingProfile || isLoading} className={primaryButtonClass}>
-                            {isSavingProfile ? "Saving..." : "Save profile"}
+                            {isSavingProfile ? tCommon("saving") : t("saveProfile")}
                         </button>
                     }
                 >
+                    {role && (
+                        <p className="mb-4 flex items-center gap-2 text-sm text-foreground-muted">
+                            {t("role")} <RoleBadge role={role} />
+                        </p>
+                    )}
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        <Field label="Name" htmlFor="acc-name">
-                            <input id="acc-name" autoComplete="name" className={inputClass} disabled={isLoading}
+                        <Field label={t("fields.name")} htmlFor="acc-name">
+                            <input id="acc-name" autoComplete="name" className={inputClass} disabled={isLoading} maxLength={120}
                                 value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} />
                         </Field>
-                        <Field label="Email" htmlFor="acc-email" hint="You'll use this email to log in.">
+                        <Field label={t("fields.email")} htmlFor="acc-email" hint={t("emailHint")}>
                             <input id="acc-email" type="email" autoComplete="email" className={inputClass} disabled={isLoading}
                                 value={profile.email} onChange={e => setProfile({ ...profile, email: e.target.value })} />
                         </Field>
@@ -121,26 +138,26 @@ export default function AccountTab() {
 
             <form onSubmit={savePassword}>
                 <Card
-                    title="Password"
-                    description="Use at least 8 characters."
+                    title={t("passwordTitle")}
+                    description={t("passwordDescription")}
                     footer={
                         <button type="submit" disabled={isSavingPassword} className={primaryButtonClass}>
-                            {isSavingPassword ? "Updating..." : "Update password"}
+                            {isSavingPassword ? t("updating") : t("savePassword")}
                         </button>
                     }
                 >
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                        <Field label="Current password" htmlFor="pw-current">
+                        <Field label={t("fields.currentPassword")} htmlFor="pw-current">
                             <input id="pw-current" type="password" autoComplete="current-password" required className={inputClass}
                                 value={passwords.currentPassword}
                                 onChange={e => setPasswords({ ...passwords, currentPassword: e.target.value })} />
                         </Field>
-                        <Field label="New password" htmlFor="pw-new">
-                            <input id="pw-new" type="password" autoComplete="new-password" required className={inputClass}
+                        <Field label={t("fields.newPassword")} htmlFor="pw-new">
+                            <input id="pw-new" type="password" autoComplete="new-password" required minLength={8} maxLength={72} className={inputClass}
                                 value={passwords.newPassword}
                                 onChange={e => setPasswords({ ...passwords, newPassword: e.target.value })} />
                         </Field>
-                        <Field label="Confirm new password" htmlFor="pw-confirm">
+                        <Field label={t("fields.confirmPassword")} htmlFor="pw-confirm">
                             <input id="pw-confirm" type="password" autoComplete="new-password" required className={inputClass}
                                 value={passwords.confirm}
                                 onChange={e => setPasswords({ ...passwords, confirm: e.target.value })} />
