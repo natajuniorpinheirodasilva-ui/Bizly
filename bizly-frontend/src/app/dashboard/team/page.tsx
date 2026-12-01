@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { Copy, Mail, MessageCircle, Plus, Trash, X } from "lucide-react"
+import { Copy, Mail, MessageCircle, Percent, Plus, Trash, X } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import { useSession, type Role } from "@/components/Session"
+import RoleBadge from "@/components/RoleBadge"
 import { Field, inputClass, primaryButtonClass, secondaryButtonClass } from "../settings/_components/ui"
 
-type Member = { id: string; name: string; email: string; role: Role; joined_at: string }
+type Member = { id: string; name: string; email: string; role: Role; joined_at: string; commission_percent: number }
 type Invitation = { id: string; email: string; role: Exclude<Role, "OWNER">; expires_at: string }
 type Team = { members: Member[]; invitations: Invitation[]; max_staff: number | null }
 
@@ -26,6 +27,9 @@ export default function TeamPage() {
     const [companyName, setCompanyName] = useState("")
     const [inviteOpen, setInviteOpen] = useState(false)
     const [toRemove, setToRemove] = useState<Member | null>(null)
+    const [commissionOf, setCommissionOf] = useState<Member | null>(null)
+    const isOwner = me?.role === "OWNER"
+    const percentFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
 
     useEffect(() => {
         let ignore = false
@@ -125,10 +129,23 @@ export default function TeamPage() {
                                         <p className="truncate text-xs text-foreground-muted">{m.email}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {locked ? (
-                                            <span className="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground-muted">
-                                                {t(`roles.${m.role}`)}
+                                        {isOwner ? (
+                                            <button
+                                                onClick={() => setCommissionOf(m)}
+                                                aria-label={t("commission.editLabel", { name: m.name })}
+                                                title={t("commission.editLabel", { name: m.name })}
+                                                className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-background cursor-pointer"
+                                            >
+                                                <Percent className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
+                                                {t("commission.value", { percent: percentFormat.format(m.commission_percent) })}
+                                            </button>
+                                        ) : (
+                                            <span className="px-2 text-xs text-foreground-muted" title={t("commission.ownerOnly")}>
+                                                {t("commission.value", { percent: percentFormat.format(m.commission_percent) })}
                                             </span>
+                                        )}
+                                        {locked ? (
+                                            <RoleBadge role={m.role} />
                                         ) : (
                                             <select
                                                 aria-label={t("roleLabel", { name: m.name })}
@@ -187,6 +204,17 @@ export default function TeamPage() {
                 />
             )}
 
+            {commissionOf && (
+                <CommissionModal
+                    member={commissionOf}
+                    onClose={() => setCommissionOf(null)}
+                    onSaved={percent => setTeam(prev => prev && {
+                        ...prev,
+                        members: prev.members.map(m => (m.id === commissionOf.id ? { ...m, commission_percent: percent } : m)),
+                    })}
+                />
+            )}
+
             {toRemove && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
                     <div role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
@@ -203,6 +231,93 @@ export default function TeamPage() {
                 </div>
             )}
         </main>
+    )
+}
+
+// first day of the current month on the user's clock, YYYY-MM-DD
+function monthStart() {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`
+}
+
+function CommissionModal({ member, onClose, onSaved }: {
+    member: Member
+    onClose: () => void
+    onSaved: (percent: number) => void
+}) {
+    const t = useTranslations("team")
+    const tCommon = useTranslations("common")
+    const locale = useLocale()
+    const apiError = useApiError()
+
+    const [percent, setPercent] = useState(String(member.commission_percent).replace(".", locale.startsWith("pt") ? "," : "."))
+    const [applyThisMonth, setApplyThisMonth] = useState(true)
+    const [isSaving, setIsSaving] = useState(false)
+
+    async function handleSubmit(e: React.FormEvent) {
+        e.preventDefault()
+        const value = Number(percent.trim().replace(",", "."))
+        if (percent.trim() === "" || Number.isNaN(value) || value < 0 || value > 100) {
+            toast.error(t("commission.invalid"))
+            return
+        }
+        setIsSaving(true)
+        try {
+            const res = await apiFetch(`/api/v1/team/members/${member.id}/commission`, {
+                method: "PUT",
+                body: JSON.stringify({ percent: value, apply_from: applyThisMonth ? monthStart() : "" }),
+            })
+            const data = await res.json().catch(() => null)
+            if (!res.ok) {
+                toast.error(apiError(data, tCommon("unexpectedError")))
+                return
+            }
+            const saved: number = data.commission_percent
+            onSaved(saved)
+            const formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(saved)
+            const recalculated = data.recalculated > 0 ? ` ${t("commission.recalculated", { count: data.recalculated })}` : ""
+            toast.success(t("commission.saved", { name: member.name, percent: formatted }) + recalculated)
+            onClose()
+        } catch {
+            toast.error(tCommon("unexpectedError"))
+        } finally {
+            setIsSaving(false)
+        }
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+            <form onSubmit={handleSubmit} role="dialog" aria-modal="true"
+                className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-surface p-6 shadow-2xl">
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <h3 className="text-lg font-semibold text-foreground">{t("commission.title", { name: member.name })}</h3>
+                        <p className="mt-1 text-sm text-foreground-muted">{t("commission.body")}</p>
+                    </div>
+                    <button type="button" onClick={onClose} aria-label={tCommon("close")}
+                        className="rounded-md p-1 text-foreground-muted hover:text-foreground cursor-pointer">
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+                <Field label={t("commission.percent")} htmlFor="commission-percent">
+                    <input id="commission-percent" inputMode="decimal" autoFocus required className={inputClass}
+                        value={percent} onChange={e => setPercent(e.target.value)} />
+                </Field>
+                <label className="flex items-start gap-2 text-sm text-foreground">
+                    <input type="checkbox" className="mt-0.5" checked={applyThisMonth} onChange={e => setApplyThisMonth(e.target.checked)} />
+                    <span>
+                        {t("commission.applyThisMonth")}
+                        <span className="block text-xs text-foreground-muted">{t("commission.applyHint")}</span>
+                    </span>
+                </label>
+                <div className="flex justify-end gap-3">
+                    <button type="button" onClick={onClose} className={secondaryButtonClass}>{tCommon("cancel")}</button>
+                    <button type="submit" disabled={isSaving} className={primaryButtonClass}>
+                        {isSaving ? tCommon("saving") : tCommon("save")}
+                    </button>
+                </div>
+            </form>
+        </div>
     )
 }
 

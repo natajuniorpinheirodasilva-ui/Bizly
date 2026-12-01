@@ -11,6 +11,7 @@ export type Me = {
     email: string
     role: Role
     company_id: string
+    company_name?: string
     locale: string
 }
 

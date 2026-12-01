@@ -25,13 +25,15 @@
     "settings": "Configurações",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
-    "team": "Equipe"
+    "team": "Equipe",
+    "earnings": "Meus ganhos"
   },
   "header": {
     "workspace": "Espaço de trabalho",
     "myAccount": "Minha conta",
     "accountMenu": "Menu da conta",
-    "logout": "Sair"
+    "logout": "Sair",
+    "signedInAs": "Conectado como"
   },
   "banner": {
     "readOnly": "Sua assinatura está inativa. Você ainda pode ver seus dados, mas as alterações estão bloqueadas até você escolher um plano.",
@@ -298,6 +300,15 @@
     },
     "analytics": {
       "invalid_period": "O período precisa ser de 3, 6 ou 12 meses."
+    },
+    "commission": {
+      "invalid_percent": "A comissão precisa estar entre 0% e 100%.",
+      "owner_only": "Só o dono pode mudar as comissões.",
+      "invalid_date": "Data inválida.",
+      "invalid_range": "Período inválido (no máximo um ano)."
+    },
+    "plan": {
+      "feature_unavailable": "O seu plano não inclui este recurso."
     }
   },
   "schedule": {
@@ -419,7 +430,15 @@
       "saveChanges": "Salvar alterações",
       "book": "Agendar"
     },
-    "summaryCount": "<b>{count}</b> {count, plural, one {agendamento} other {agendamentos}}"
+    "summaryCount": "<b>{count}</b> {count, plural, one {agendamento} other {agendamentos}}",
+    "othersDialog": {
+      "title": "Este atendimento é de {staff}",
+      "status": "{client}, {date} às {time}, está agendado com {staff}. Tem certeza que quer marcar como {status}?",
+      "edit": "{client}, {date} às {time}, está agendado com {staff}. Tem certeza que quer editar?",
+      "deleteNote": "Este atendimento é de {staff}.",
+      "keep": "Voltar",
+      "confirm": "Sim, continuar"
+    }
   },
   "team": {
     "title": "Equipe",
@@ -470,6 +489,20 @@
       "whatsapp": "Enviar pelo WhatsApp",
       "whatsappMessage": "Oi! Te convidei para a equipe da {company} no Bizly. Crie seu acesso aqui: {link}",
       "done": "Pronto"
+    },
+    "commission": {
+      "label": "Comissão",
+      "value": "Comissão de {percent}%",
+      "editLabel": "Editar comissão de {name}",
+      "ownerOnly": "Só o dono pode mudar as comissões.",
+      "title": "Comissão de {name}",
+      "body": "Parte do preço de cada atendimento concluído que fica com este profissional. Entra como custo no financeiro.",
+      "percent": "Comissão (%)",
+      "applyThisMonth": "Aplicar também aos atendimentos já concluídos neste mês",
+      "applyHint": "Se não marcar, só os atendimentos concluídos daqui em diante usam o novo percentual.",
+      "saved": "A comissão de {name} agora é {percent}%.",
+      "recalculated": "{count, plural, =0 {} one {# atendimento recalculado.} other {# atendimentos recalculados.}}",
+      "invalid": "Informe um percentual entre 0 e 100."
     }
   },
   "invite": {
@@ -515,7 +548,8 @@
       "services": "Serviços",
       "servicesDetail": "Ativos no seu catálogo",
       "plannedExpenses": "+ {amount} já programados para os próximos meses",
-      "plannedIncome": "+ {amount} em entradas programadas para os próximos meses"
+      "plannedIncome": "+ {amount} em entradas programadas para os próximos meses",
+      "expensesWithCommissions": "Inclui {amount} de comissões"
     },
     "columns": {
       "month": "Mês",
@@ -569,7 +603,7 @@
     },
     "transactions": {
       "title": "Entradas e despesas",
-      "description": "Registre o dinheiro que não vem da agenda (venda de produtos, serviços avulsos) e os seus custos. Lucro = atendimentos concluídos + entradas − despesas.",
+      "description": "Registre o dinheiro que não vem da agenda (venda de produtos, serviços avulsos) e os seus custos. Lucro = atendimentos concluídos + entradas − despesas − comissões. As comissões entram sozinhas: não lance aqui.",
       "filterLabel": "Filtro",
       "filter": {
         "all": "Tudo",
@@ -638,6 +672,48 @@
         "updated": "Lançamento atualizado.",
         "deleted": "Lançamento excluído."
       }
+    },
+    "commissions": {
+      "title": "Comissões",
+      "previous": "Mês anterior",
+      "next": "Próximo mês",
+      "howItWorks": "A comissão é gravada quando o atendimento é marcado como concluído na agenda. O \"previsto\" aplica o percentual atual aos agendados e confirmados do mês.",
+      "tiles": {
+        "owed": "A pagar neste mês",
+        "earned": "Você ganhou",
+        "owedDetail": "{count, plural, =0 {Nenhum atendimento concluído} one {# atendimento concluído · {revenue}} other {# atendimentos concluídos · {revenue}}}",
+        "expected": "Previsto",
+        "expectedDetail": "{count, plural, =0 {Nada agendado} one {# atendimento ainda vai acontecer} other {# atendimentos ainda vão acontecer}}",
+        "total": "Total do mês (feito + previsto)",
+        "totalDetail": "Se todos os agendados forem concluídos",
+        "rate": "Seu percentual",
+        "rateDetail": "Definido pelo dono"
+      },
+      "byProfessional": "Por profissional",
+      "zeroRate": "Quem está com 0% não gera comissão (comum para o dono). Os percentuais ficam na página Equipe.",
+      "columns": {
+        "professional": "Profissional",
+        "percent": "Percentual",
+        "appointments": "Concluídos",
+        "revenue": "Faturado",
+        "commission": "A pagar",
+        "expected": "Previsto"
+      },
+      "expectedTitle": "{count, plural, one {# atendimento} other {# atendimentos}} · {revenue}",
+      "total": "Total",
+      "removed": "removido",
+      "empty": "Nenhum profissional neste mês.",
+      "planLocked": "A comissão por profissional está disponível a partir do plano Equipe.",
+      "loadFailed": "Não foi possível carregar as comissões.",
+      "selfNoRate": "O dono ainda não definiu o seu percentual de comissão."
+    },
+    "tabs": {
+      "overview": "Visão geral",
+      "commissions": "Comissões"
     }
+  },
+  "earnings": {
+    "title": "Meus ganhos",
+    "subtitle": "A sua comissão pelos atendimentos que você concluiu."
   }
 }

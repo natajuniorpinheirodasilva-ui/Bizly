@@ -33,6 +33,8 @@ type userResponse struct {
 	Role      string `json:"role"`
 	CompanyID string `json:"company_id"`
 	Locale    string `json:"locale"`
+	// only filled by GET /auth/me, for the header
+	CompanyName string `json:"company_name,omitempty"`
 }
 
 type updateMeRequest struct {
@@ -58,8 +60,12 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 
 	// role is fresh (requireAuth reads it from memberships); name and locale are read here
 	user := userResponse{ID: claims.Subject, Role: claims.Role, CompanyID: claims.CompanyID}
-	err := s.db.QueryRow(r.Context(), "SELECT name, email, locale FROM users WHERE id = $1", claims.Subject).
-		Scan(&user.Name, &user.Email, &user.Locale)
+	// users and companies have no RLS: both filtered by the token's ids
+	err := s.db.QueryRow(r.Context(), `
+		SELECT u.name, u.email, u.locale, c.name
+		FROM users u, companies c
+		WHERE u.id = $1 AND c.id = $2`, claims.Subject, claims.CompanyID).
+		Scan(&user.Name, &user.Email, &user.Locale, &user.CompanyName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, http.StatusNotFound, errUserNotFound)
 		return

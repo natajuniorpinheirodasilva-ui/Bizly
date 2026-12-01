@@ -68,6 +68,9 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] Seletor de clientes da agenda carrega só os 100 mais recentes: trocar por busca na API (`/clients?q=`) ao digitar.
 - [ ] Calendário com uma coluna por profissional (hoje há o filtro por profissional).
 - [ ] Decidir se STAFF vê a agenda de todos ou só a própria (hoje vê e altera a de todos).
+- [ ] **Configuração do dono:** permitir ou não que o profissional altere atendimentos de outros (regra na API,
+  não só na tela). Hoje há só a pergunta de confirmação na agenda.
+- [ ] Corrigir os 2 erros antigos de `eslint` em `settings/` (`any` em `ui.tsx` e `setState` dentro de efeito).
 
 ## Equipe
 
@@ -98,7 +101,11 @@ Referência: `git show python-backend-final:bizly-backend/app/api/<arquivo>.py`
 ## Financeiro
 
 - [x] Lançamentos (entradas e despesas), painel com faturamento do dia e lucro do mês, página "Financeiro" com gráficos.
-- [ ] Comissão por profissional (próximo item do roadmap).
+- [x] Comissão por profissional: percentual na Equipe (só o dono), relatório mensal no Financeiro, entra no lucro.
+- [x] O barbeiro (STAFF) ver quanto ganhou de comissão no mês: página "Meus ganhos".
+- [ ] Comissão por serviço (ex.: 50% no corte, 30% na química), se os barbeiros pedirem.
+- [ ] Marcar comissão como paga / fechar o mês.
+- [ ] Recurso `staff_reports` também nos gráficos por profissional (hoje só o relatório de comissões confere o plano).
 - [ ] Entrada da categoria "Serviços" soma com os atendimentos concluídos: avisar na tela para não lançar duas vezes
   o mesmo atendimento, ou tirar essa categoria.
 - [ ] Exportar o financeiro (PDF/CSV) para o contador.

@@ -31,6 +31,8 @@ type teamMember struct {
 	Email    string    `json:"email"`
 	Role     string    `json:"role"`
 	JoinedAt time.Time `json:"joined_at"`
+	// share of each completed appointment's price, 0–100
+	CommissionPercent float64 `json:"commission_percent"`
 }
 
 type teamInvitation struct {
@@ -87,14 +89,16 @@ func (s *Server) handleGetTeam(w http.ResponseWriter, r *http.Request) {
 
 	resp := teamResponse{Members: []teamMember{}, Invitations: []teamInvitation{}}
 	rows, err := s.db.Query(ctx, `
-		SELECT u.id, u.name, u.email, m.role, m.created_at
+		SELECT u.id, u.name, u.email, m.role, m.created_at, m.commission_bps
 		FROM memberships m JOIN users u ON u.id = m.user_id
 		WHERE m.company_id = $1 AND m.removed_at IS NULL
 		ORDER BY (m.role = 'OWNER') DESC, (m.role = 'ADMIN') DESC, u.name, u.id`, claims.CompanyID)
 	if err == nil {
 		resp.Members, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (teamMember, error) {
 			var m teamMember
-			err := row.Scan(&m.ID, &m.Name, &m.Email, &m.Role, &m.JoinedAt)
+			var bps int
+			err := row.Scan(&m.ID, &m.Name, &m.Email, &m.Role, &m.JoinedAt, &bps)
+			m.CommissionPercent = bpsToPercent(bps)
 			return m, err
 		})
 	}

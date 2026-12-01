@@ -56,7 +56,7 @@ func TestMonthsAfter(t *testing.T) {
 func TestBuildMonthly(t *testing.T) {
 	keys := []string{"2026-10", "2026-11", "2026-12"}
 	acc := map[string]*monthAcc{
-		"2026-10": {appointmentRevenue: 10000, income: 2550, expenses: 5000, appointments: 4, cancelled: 3, newClients: 2, expected: 1000},
+		"2026-10": {appointmentRevenue: 14000, income: 2550, expenses: 5000, commissions: 4000, appointments: 4, cancelled: 3, newClients: 2, expected: 1000},
 		"2026-11": {expenses: 1999, appointments: 1, expected: 3000}, // a month with a loss
 		// planned: a card machine bought next month and a booking already made
 		"2026-12": {expenses: 120000, income: 500, appointments: 2, expected: 6000, future: true},
@@ -64,7 +64,8 @@ func TestBuildMonthly(t *testing.T) {
 
 	monthly, totals := buildMonthly(keys, acc, analyticsTotals{})
 
-	if monthly[0].Revenue != 125.50 || monthly[0].Expenses != 50 || monthly[0].Profit != 75.50 || monthly[0].Future {
+	// commissions are a cost: they go into the month's expenses
+	if monthly[0].Revenue != 165.50 || monthly[0].Expenses != 90 || monthly[0].Commissions != 40 || monthly[0].Profit != 75.50 || monthly[0].Future {
 		t.Errorf("october = %+v", monthly[0])
 	}
 	if monthly[1].Revenue != 0 || monthly[1].Profit != -19.99 {
@@ -74,10 +75,10 @@ func TestBuildMonthly(t *testing.T) {
 		t.Errorf("future month must be in the chart, flagged: %+v", monthly[2])
 	}
 	// the future month stays out of the period totals
-	if totals.Revenue != 125.50 || totals.Expenses != 69.99 || totals.Profit != 55.51 {
+	if totals.Revenue != 165.50 || totals.Expenses != 109.99 || totals.Commissions != 40 || totals.Profit != 55.51 {
 		t.Errorf("money totals = %+v", totals)
 	}
-	if totals.AppointmentRevenue != 100 || totals.ManualRevenue != 25.50 {
+	if totals.AppointmentRevenue != 140 || totals.ManualRevenue != 25.50 {
 		t.Errorf("revenue split = %+v", totals)
 	}
 	if totals.PlannedExpenses != 1200 || totals.PlannedIncome != 5 || totals.ExpectedRevenue != 100 {

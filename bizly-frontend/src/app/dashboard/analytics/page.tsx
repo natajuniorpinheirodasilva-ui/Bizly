@@ -11,13 +11,17 @@ import {
     type Monthly, type PeakCell, type ServiceStat,
 } from "./_components/charts"
 import TransactionsCard from "./_components/TransactionsCard"
+import CommissionsPanel from "./_components/CommissionsPanel"
+
+type Tab = "overview" | "commissions"
 
 type Analytics = {
     currency: string
     months: number
     totals: {
         revenue: number
-        expenses: number
+        expenses: number // entries + commissions
+        commissions: number
         profit: number
         appointmentRevenue: number
         manualRevenue: number
@@ -52,6 +56,7 @@ export default function AnalyticsPage() {
     const t = useTranslations("analytics")
     const tCommon = useTranslations("common")
     const locale = useLocale()
+    const [tab, setTab] = useState<Tab>("overview")
     const [period, setPeriod] = useState<Period>(6)
     const [data, setData] = useState<Analytics | null>(null)
     const [isLoading, setIsLoading] = useState(true)
@@ -111,7 +116,7 @@ export default function AnalyticsPage() {
                     <p className="mt-1 text-sm text-foreground-muted">{t("subtitle")}</p>
                 </div>
 
-                <div role="radiogroup" aria-label={t("period")} className="flex rounded-lg border border-border bg-surface p-1 shadow-sm">
+                {tab === "overview" && <div role="radiogroup" aria-label={t("period")} className="flex rounded-lg border border-border bg-surface p-1 shadow-sm">
                     {PERIODS.map(p => (
                         <button
                             key={p}
@@ -125,10 +130,28 @@ export default function AnalyticsPage() {
                             {t("months", { count: p })}
                         </button>
                     ))}
-                </div>
+                </div>}
             </header>
 
-            {isLoading || !data || !totals ? (
+            <div role="tablist" aria-label={t("title")} className="flex gap-1 border-b border-border">
+                {(["overview", "commissions"] as const).map(k => (
+                    <button
+                        key={k}
+                        role="tab"
+                        aria-selected={tab === k}
+                        onClick={() => setTab(k)}
+                        className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${tab === k
+                            ? "border-primary text-foreground"
+                            : "border-transparent text-foreground-muted hover:text-foreground"}`}
+                    >
+                        {t(`tabs.${k}`)}
+                    </button>
+                ))}
+            </div>
+
+            {tab === "commissions" ? (
+                <CommissionsPanel mode="all" reloadKey={reloadKey} />
+            ) : isLoading || !data || !totals ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {Array.from({ length: 4 }).map((_, i) => (
                         <div key={i} className="h-72 animate-pulse rounded-2xl border border-border bg-surface" />
@@ -172,9 +195,10 @@ export default function AnalyticsPage() {
                         <StatTile
                             label={t("tiles.expenses")}
                             value={fmt.money(totals.expenses)}
-                            detail={totals.plannedExpenses > 0
-                                ? t("tiles.plannedExpenses", { amount: fmt.money(totals.plannedExpenses) })
-                                : t("tiles.expensesDetail")}
+                            detail={[
+                                totals.commissions > 0 ? t("tiles.expensesWithCommissions", { amount: fmt.money(totals.commissions) }) : null,
+                                totals.plannedExpenses > 0 ? t("tiles.plannedExpenses", { amount: fmt.money(totals.plannedExpenses) }) : null,
+                            ].filter(Boolean).join(" · ") || t("tiles.expensesDetail")}
                         />
                         <StatTile
                             label={t("tiles.appointments")}

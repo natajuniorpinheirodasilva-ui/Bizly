@@ -25,13 +25,15 @@
     "settings": "Settings",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "team": "Team"
+    "team": "Team",
+    "earnings": "My earnings"
   },
   "header": {
     "workspace": "Workspace",
     "myAccount": "My account",
     "accountMenu": "Account menu",
-    "logout": "Log out"
+    "logout": "Log out",
+    "signedInAs": "Signed in as"
   },
   "banner": {
     "readOnly": "Your subscription is inactive. You can still view your data, but changes are blocked until you choose a plan.",
@@ -298,6 +300,15 @@
     },
     "analytics": {
       "invalid_period": "The period must be 3, 6 or 12 months."
+    },
+    "commission": {
+      "invalid_percent": "The commission must be between 0% and 100%.",
+      "owner_only": "Only the owner can change commissions.",
+      "invalid_date": "Invalid date.",
+      "invalid_range": "Invalid period (at most one year)."
+    },
+    "plan": {
+      "feature_unavailable": "Your plan doesn't include this feature."
     }
   },
   "schedule": {
@@ -419,7 +430,15 @@
       "saveChanges": "Save changes",
       "book": "Book appointment"
     },
-    "summaryCount": "<b>{count}</b> {count, plural, one {appointment} other {appointments}}"
+    "summaryCount": "<b>{count}</b> {count, plural, one {appointment} other {appointments}}",
+    "othersDialog": {
+      "title": "This is {staff}'s appointment",
+      "status": "{client}, {date} at {time}, is scheduled with {staff}. Are you sure you want to mark it as {status}?",
+      "edit": "{client}, {date} at {time}, is scheduled with {staff}. Are you sure you want to edit it?",
+      "deleteNote": "This appointment is {staff}'s.",
+      "keep": "Go back",
+      "confirm": "Yes, continue"
+    }
   },
   "team": {
     "title": "Team",
@@ -470,6 +489,20 @@
       "whatsapp": "Send on WhatsApp",
       "whatsappMessage": "Hi! I invited you to join {company} on Bizly. Create your access here: {link}",
       "done": "Done"
+    },
+    "commission": {
+      "label": "Commission",
+      "value": "{percent}% commission",
+      "editLabel": "Edit commission of {name}",
+      "ownerOnly": "Only the owner can change commissions.",
+      "title": "Commission of {name}",
+      "body": "Share of the price of each completed appointment that goes to this professional. It counts as a cost in the finances.",
+      "percent": "Commission (%)",
+      "applyThisMonth": "Also apply to appointments already completed this month",
+      "applyHint": "Otherwise only appointments completed from now on use the new rate.",
+      "saved": "Commission of {name} is now {percent}%.",
+      "recalculated": "{count, plural, =0 {} one {# appointment recalculated.} other {# appointments recalculated.}}",
+      "invalid": "Enter a percentage between 0 and 100."
     }
   },
   "invite": {
@@ -515,7 +548,8 @@
       "services": "Services",
       "servicesDetail": "Active in your catalog",
       "plannedExpenses": "+ {amount} already planned for the coming months",
-      "plannedIncome": "+ {amount} in income planned for the coming months"
+      "plannedIncome": "+ {amount} in income planned for the coming months",
+      "expensesWithCommissions": "Includes {amount} in commissions"
     },
     "columns": {
       "month": "Month",
@@ -569,7 +603,7 @@
     },
     "transactions": {
       "title": "Income & expenses",
-      "description": "Register money that doesn't come from the schedule (product sales, one-off jobs) and your costs. Profit = completed appointments + income − expenses.",
+      "description": "Register money that doesn't come from the schedule (product sales, one-off jobs) and your costs. Profit = completed appointments + income − expenses − commissions. Commissions are added automatically: don't register them here.",
       "filterLabel": "Filter",
       "filter": {
         "all": "All",
@@ -638,6 +672,48 @@
         "updated": "Entry updated.",
         "deleted": "Entry deleted."
       }
+    },
+    "commissions": {
+      "title": "Commissions",
+      "previous": "Previous month",
+      "next": "Next month",
+      "howItWorks": "A commission is recorded when the appointment is marked as completed in the schedule. \"Expected\" applies the current rate to scheduled and confirmed appointments of the month.",
+      "tiles": {
+        "owed": "To pay this month",
+        "earned": "You earned",
+        "owedDetail": "{count, plural, =0 {No completed appointments} one {# completed appointment · {revenue}} other {# completed appointments · {revenue}}}",
+        "expected": "Expected",
+        "expectedDetail": "{count, plural, =0 {Nothing scheduled} one {# appointment still to happen} other {# appointments still to happen}}",
+        "total": "Month total (paid + expected)",
+        "totalDetail": "If every scheduled appointment is completed",
+        "rate": "Your rate",
+        "rateDetail": "Set by the owner"
+      },
+      "byProfessional": "By professional",
+      "zeroRate": "Someone at 0% earns no commission (usual for the owner). Rates are set on the Team page.",
+      "columns": {
+        "professional": "Professional",
+        "percent": "Rate",
+        "appointments": "Completed",
+        "revenue": "Billed",
+        "commission": "To pay",
+        "expected": "Expected"
+      },
+      "expectedTitle": "{count, plural, one {# appointment} other {# appointments}} · {revenue}",
+      "total": "Total",
+      "removed": "removed",
+      "empty": "No professionals in this month.",
+      "planLocked": "Commissions per professional are available from the Team plan.",
+      "loadFailed": "Couldn't load the commissions.",
+      "selfNoRate": "The owner hasn't set your commission rate yet."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "commissions": "Commissions"
     }
+  },
+  "earnings": {
+    "title": "My earnings",
+    "subtitle": "Your commission from the appointments you completed."
   }
 }

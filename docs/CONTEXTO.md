@@ -9,9 +9,9 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: comissão por profissional.**
-Financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
-O financeiro (01/12) tem decisões para revisar (ver PROGRESSO.md).
+**Próximo: PDFs de clientes e agendamentos.**
+Comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
+Financeiro e comissões (01/12) têm decisões para revisar (ver PROGRESSO.md). As comissões ainda não foram commitadas.
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
@@ -22,8 +22,8 @@ com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
 2. ~~Agenda~~ (falta só mostrar o histórico do cliente na tela de clientes; a API já tem `?customer_id=`)
 3. ~~Equipe e permissões~~ (convite por link; STAFF não vê equipe, relatórios nem faturamento)
 4. ~~Financeiro~~ (lançamentos, painel com o dia e o mês, página "Financeiro" com gráficos; só dono/admin)
-5. **Comissão por profissional.**
-6. PDFs de clientes e agendamentos.
+5. ~~Comissão por profissional~~ (percentual por profissional, só o dono altera; relatório por mês no Financeiro)
+6. **PDFs de clientes e agendamentos.**
 7. Link de agendamento para o cliente final (plano de R$ 150).
 8. Lembrete no WhatsApp, pela API oficial da Meta, com cota de mensagens (plano de R$ 150).
 9. Pagamento (Stripe/Asaas).
@@ -91,6 +91,12 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
   Agendados/confirmados são "previsto", nunca faturamento. Regra única em `finance.go` (`sumMoney`, `handleAnalytics`).
   Lançamentos e agendamentos de meses futuros aparecem nos gráficos (até 12 meses à frente, marcados `future`),
   mas não entram no lucro do período: viram "programado".
+- **Comissões:** percentual por profissional em `memberships.commission_bps` (pontos-base). Cada atendimento concluído
+  guarda a sua em `appointments.commission_cents`, gravada por **trigger** no banco (não calcular no Go). Mudar o
+  percentual não muda o passado, a não ser com `apply_from`. Comissões entram nas despesas (lucro já descontado).
+  Só o dono altera percentuais. Relatório exige o recurso `staff_reports` do plano (`hasFeature`); dono/admin veem
+  todos (aba "Comissões" do Financeiro), STAFF vê só a própria linha ("Meus ganhos"). Inclui o previsto.
+- **Agenda:** STAFF vê e altera a agenda de todos, mas a tela pede confirmação ao mexer no atendimento de um colega.
 
 ## Estado do código
 
@@ -109,6 +115,7 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET /api/v1/team`, convites e membros (`/team/...`), `GET/POST /api/v1/invitations/{token}` (públicas) | feito |
 | `GET/POST /api/v1/transactions`, `PUT/DELETE /{id}` (entradas e despesas; só dono/admin) | feito, paginado (`?type=&from=&to=&q=`) |
 | `GET /api/v1/dashboard/stats` (valores só para dono/admin), `GET /api/v1/analytics?months=3\|6\|12` (só dono/admin) | feito |
+| `PUT /api/v1/team/members/{id}/commission` (só dono), `GET /api/v1/reports/commissions?from=&to=` (dono/admin, plano Equipe+) | feito |
 | `PUT /settings/company`, conta e senha, PDFs | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:

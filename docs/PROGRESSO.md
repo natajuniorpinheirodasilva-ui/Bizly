@@ -5,6 +5,118 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Aba de comissões, "Meus ganhos" e confirmação na agenda
+
+**Ainda sem commit.**
+
+**O que** (pedido do usuário):
+- Era difícil saber quanto pagar a cada profissional, e o profissional não via quanto ganhou. O "não muda quando
+  concluo" era o atendimento do **dono, que está com 0%**: o banco calculava certo (o concluído do Rafael subiu a
+  comissão dele para R$ 47,25), mas a tela não explicava nem mostrava o previsto.
+- Na agenda, um profissional conseguia concluir, cancelar ou editar o atendimento de um colega sem nenhum aviso.
+
+**Como:**
+- `GET /reports/commissions` passou a mandar o **previsto** por profissional e no total (`expectedAppointments`,
+  `expectedRevenue`, `expectedCommission`: agendados/confirmados do período × percentual atual) e ficou aberto para
+  **STAFF**, que recebe **só a própria linha** (`scope: "self"`, filtro no SQL pelo id do token). Removido que só tem
+  agendamentos futuros também aparece.
+- Financeiro ganhou **abas** "Visão geral" e "Comissões". A aba de comissões (`CommissionsPanel`, modo `all`) tem
+  cartões "A pagar neste mês", "Previsto" e "Total do mês", tabela por profissional (percentual, concluídos,
+  faturado, a pagar, previsto), navegação por mês (até o mês seguinte) e um texto explicando quando a comissão é
+  gravada e por que quem tem 0% não gera comissão.
+- Página nova **"Meus ganhos"** (`/dashboard/earnings`, só no menu do STAFF): o mesmo painel em modo `self`, com
+  "Você ganhou", "Previsto" e "Seu percentual" (avisa se o dono ainda não definiu). O menu lateral passou de
+  `managerOnly` para `show: all | manager | staff`.
+- Agenda: quando um **profissional** muda o status ou vai editar um atendimento **de outro profissional**, aparece
+  "Este atendimento é de Rafael — Cliente, qua., 3 de dez. às 10:00, está agendado com Rafael. Tem certeza que quer
+  marcar como cancelado?". Na exclusão (que já pedia confirmação) aparece "Este atendimento é de Rafael.".
+  Dono/admin não recebem a pergunta (gerenciam a agenda de todos). É só uma proteção de tela, não uma permissão.
+
+**Decisões tomadas sem confirmação (revisar):**
+- A confirmação vale só para STAFF; dono e administrador não são perguntados.
+- O "previsto" usa o percentual **atual**; o valor de verdade é gravado quando o atendimento é concluído.
+- O dono não tem "Meus ganhos" (vê tudo no Financeiro).
+- A opção do dono de **impedir** o profissional de mexer na agenda dos outros (regra na API) ficou para depois (TODO).
+
+**Verificação:** `go vet`, `go test ./...`, `tsc`, `eslint` nos arquivos alterados, `next build`; 539 chaves iguais nos
+dois idiomas. Ponta a ponta numa segunda instância: **43 cenários** de comissão (os 36 anteriores + barbeiro vê só a
+própria linha e só o próprio faturamento, escopo `all` para o dono, previsto de agendado + confirmado a 50% sem mexer
+no "a pagar", cancelado fora do previsto, barbeiro vê o próprio previsto, token de removido para de funcionar) e os
+65 do financeiro. **Não testei clicando no navegador** (abas, "Meus ganhos", a pergunta na agenda).
+Obs.: `eslint` acusa 2 erros antigos em `settings/` (arquivos que não mudaram).
+
+---
+
+## 01/12/2026 — Quem está logado, no cabeçalho
+
+**Ainda sem commit.**
+
+**O que:** a pedido do usuário (era difícil saber com qual conta e cargo se está logado). O cabeçalho mostra sempre
+o avatar com as iniciais, o **nome** e um **selo do cargo** (Dono em âmbar, Administrador em azul, Profissional em
+verde) e, à esquerda, o **nome da barbearia** no lugar de "Espaço de trabalho". O menu da conta mostra
+"Conectado como", nome, email, cargo e barbearia. No celular aparecem só as iniciais.
+
+**Como:** `GET /auth/me` passou a mandar `company_name` (o login não muda: campo `omitempty`); componente
+`RoleBadge.tsx`, usado no cabeçalho e na página Equipe; `Header.tsx` lê o `useSession()`.
+
+**Verificação:** `go vet`, `go test ./...`, `tsc`, `eslint`; 515 chaves iguais nos dois idiomas; numa segunda instância,
+`/auth/me` do dono e de um barbeiro com o nome da barbearia e o login inalterado. **Não vi no navegador.**
+
+---
+
+## 01/12/2026 — Comissão por profissional
+
+**Ainda sem commit.**
+
+**O que:** o dono define, na página Equipe, o percentual de comissão de cada profissional (ex.: 40%). Cada atendimento
+concluído gera a comissão de quem atendeu. Na página Financeiro há o cartão **Comissões**, mês a mês: atendimentos
+concluídos, quanto cada um faturou, o percentual e a comissão, com total. As comissões entram como **custo** no
+financeiro: lucro = faturamento − despesas − comissões (painel inicial, relatórios e gráficos).
+
+**Como:**
+- **Banco** (`00006_commissions.sql`): `memberships.commission_bps` (pontos-base: 4000 = 40%, de 0 a 10000) e
+  `appointments.commission_cents`. Um **trigger** (`set_appointment_commission`) grava a comissão quando o atendimento
+  vira concluído, ou quando muda o preço ou o profissional de um concluído; fora disso, mantém o valor. Assim, **mudar
+  o percentual não reescreve o que já foi pago**, e todo caminho do código (criar, editar, mudar status) fica igual.
+  Cancelar um concluído zera a comissão. Concluídos antigos ficaram com comissão 0.
+- **API** (`internal/httpapi/commissions.go`):
+  - `PUT /team/members/{id}/commission` `{percent, apply_from?}` — **só o dono**; `apply_from` (data) recalcula os
+    concluídos daquele profissional a partir do dia, com o novo percentual. Membro removido ou de outra empresa: 404.
+  - `GET /reports/commissions?from=&to=` (padrão: mês atual; no máximo 1 ano) — dono/admin, e só em planos com
+    `staff_reports` (Equipe e Negócio; o teste grátis tem). Solo recebe 403 `plan.feature_unavailable`. Lista todos
+    os membros ativos, mais os removidos que atenderam no período (`active: false`), ordenado pela comissão.
+  - `GET /team` passou a mandar `commission_percent`.
+  - `finance.go`: `sumMoney` e o relatório somam `commission_cents` dos concluídos; `expenses` inclui as comissões e
+    há o campo `commissions` à parte; "Comissões" (`COMMISSIONS`) aparece nas despesas por categoria.
+- **Frontend:** Equipe mostra "Comissão de X%" em cada pessoa (botão para o dono, texto para o admin) e um modal com o
+  percentual e "Aplicar também aos atendimentos já concluídos neste mês" (marcado por padrão). Financeiro ganhou o
+  `CommissionsCard` (navega por mês; aviso quando ninguém tem percentual; mensagem de plano no Solo), o cartão de
+  despesas mostra "Inclui R$ X de comissões" e o texto dos lançamentos avisa para não lançar comissão à mão.
+
+**Decisões tomadas sem confirmação (revisar):**
+- Comissão é percentual **por profissional** (não por serviço) e sobre o **preço do atendimento**.
+- **Só o dono** muda percentuais (é decisão de dinheiro); o administrador vê o relatório, mas não altera.
+- Comissões entram automaticamente como custo no lucro. Se o dono também lançar "Salários" com o mesmo valor, conta
+  duas vezes — o texto da tela avisa.
+- Mudar o percentual vale para os próximos atendimentos; recalcular o mês é opcional (marcado por padrão no modal).
+- O próprio barbeiro (STAFF) ainda não vê quanto ganhou — anotado no TODO.
+
+**Verificação:**
+- Testes novos: `TestPercentToBps` (inclui 37,5%, 0,01%, >100, negativo, NaN), `TestParseReportRange` (mês padrão,
+  um dia, 365 dias, mais de um ano, invertido, incompleto); `TestBuildMonthly` com comissões.
+- `go vet`, `go test ./...` (a migration nova sobe no pacote `database`), `tsc`, `eslint`, `next build`;
+  514 chaves iguais nos dois idiomas e 76 códigos de erro traduzidos.
+- Ponta a ponta numa segunda instância, **36 cenários**: admin e barbeiro não mudam percentual (403); 101% e −1%
+  (400); id inválido, membro de outra empresa e dono de outra empresa (404); concluído de R$ 50 a 40% = R$ 20;
+  agendado não gera; concluir pelo endpoint de status gera; trocar para 50% mantém o passado e o novo atendimento usa
+  50%; `apply_from` recalcula 3; mudar o preço de um concluído recalcula; cancelar tira; dono com 0%; totais e ordem;
+  admin vê o relatório, barbeiro não (403); outra empresa não vê nada; painel e relatórios com a comissão como custo
+  (lucro 125 = 200 − 75) e `COMMISSIONS` nas categorias; removido continua no relatório como inativo e não pode ter o
+  percentual alterado; plano Solo bloqueia o relatório (plano trocado direto no banco de teste).
+- Os 50 + 15 cenários anteriores do financeiro continuam passando.
+
+---
+
 ## 01/12/2026 — Financeiro: meses futuros nos gráficos
 
 Commits `a1532db` (API) e `8364ee1` (frontend), junto com a entrada abaixo.

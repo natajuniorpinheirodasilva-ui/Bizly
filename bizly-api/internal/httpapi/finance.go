@@ -15,7 +15,7 @@ import (
 
 // Money rules, shared by the dashboard and the analytics:
 //   revenue  = completed appointments (price at booking) + INCOME entries
-//   expenses = EXPENSE entries
+//   expenses = EXPENSE entries + commissions of completed appointments (commissions.go)
 //   profit   = revenue - expenses
 // Appointments count on the day they happen, in the company's time zone.
 // Scheduled and confirmed appointments are "expected" revenue, never revenue.
@@ -53,26 +53,29 @@ func monthRange(now time.Time, months int) (keys []string, start, end time.Time)
 }
 
 // moneyTotals are cents; the responses convert them to currency units.
+// expenses doesn't include commissions; summary() adds them.
 type moneyTotals struct {
-	revenue, expenses int64
+	revenue, expenses, commissions int64
 }
 
 type moneySummary struct {
-	Revenue  float64 `json:"revenue"`
-	Expenses float64 `json:"expenses"`
-	Profit   float64 `json:"profit"`
+	Revenue     float64 `json:"revenue"`
+	Expenses    float64 `json:"expenses"`    // entries + commissions
+	Commissions float64 `json:"commissions"` // part of expenses
+	Profit      float64 `json:"profit"`
 }
 
 func (m moneyTotals) summary() moneySummary {
 	return moneySummary{
-		Revenue:  centsToAmount(m.revenue),
-		Expenses: centsToAmount(m.expenses),
-		Profit:   centsToAmount(m.revenue - m.expenses),
+		Revenue:     centsToAmount(m.revenue),
+		Expenses:    centsToAmount(m.expenses + m.commissions),
+		Commissions: centsToAmount(m.commissions),
+		Profit:      centsToAmount(m.revenue - m.expenses - m.commissions),
 	}
 }
 
-// sumMoney adds up revenue and expenses of [start, end). Entries have a date, appointments a time,
-// so both bounds must be midnights in the company's time zone.
+// sumMoney adds up revenue, expenses and commissions of [start, end). Entries have a date, appointments
+// a time, so both bounds must be midnights in the company's time zone.
 func sumMoney(ctx context.Context, tx pgx.Tx, start, end time.Time) (moneyTotals, error) {
 	var m moneyTotals
 	var income int64
@@ -80,12 +83,14 @@ func sumMoney(ctx context.Context, tx pgx.Tx, start, end time.Time) (moneyTotals
 		SELECT
 			(SELECT COALESCE(sum(price_cents), 0) FROM appointments
 			 WHERE status = 'COMPLETED' AND starts_at >= $1 AND starts_at < $2),
+			(SELECT COALESCE(sum(commission_cents), 0) FROM appointments
+			 WHERE status = 'COMPLETED' AND starts_at >= $1 AND starts_at < $2),
 			(SELECT COALESCE(sum(amount_cents) FILTER (WHERE type = 'INCOME'), 0)
 			 FROM transactions WHERE occurred_on >= $3::date AND occurred_on < $4::date),
 			(SELECT COALESCE(sum(amount_cents) FILTER (WHERE type = 'EXPENSE'), 0)
 			 FROM transactions WHERE occurred_on >= $3::date AND occurred_on < $4::date)`,
 		start, end, start.Format(dateLayout), end.Format(dateLayout)).
-		Scan(&m.revenue, &income, &m.expenses)
+		Scan(&m.revenue, &m.commissions, &income, &m.expenses)
 	m.revenue += income
 	return m, err
 }
@@ -172,7 +177,8 @@ type analyticsResponse struct {
 
 type analyticsTotals struct {
 	Revenue            float64 `json:"revenue"`
-	Expenses           float64 `json:"expenses"`
+	Expenses           float64 `json:"expenses"`    // entries + commissions
+	Commissions        float64 `json:"commissions"` // part of expenses
 	Profit             float64 `json:"profit"`
 	AppointmentRevenue float64 `json:"appointmentRevenue"`
 	ManualRevenue      float64 `json:"manualRevenue"`
@@ -190,7 +196,8 @@ type analyticsTotals struct {
 type monthlyStat struct {
 	Month        string  `json:"month"`
 	Revenue      float64 `json:"revenue"`
-	Expenses     float64 `json:"expenses"`
+	Expenses     float64 `json:"expenses"` // entries + commissions
+	Commissions  float64 `json:"commissions"`
 	Profit       float64 `json:"profit"`
 	Appointments int     `json:"appointments"`
 	NewClients   int     `json:"newClients"`
@@ -217,10 +224,13 @@ type categoryAmount struct {
 
 // monthAcc accumulates one month in cents before converting.
 type monthAcc struct {
-	appointmentRevenue, income, expenses, expected int64
-	appointments, cancelled, newClients            int
-	future                                         bool
+	appointmentRevenue, income, expenses, commissions, expected int64
+	appointments, cancelled, newClients                         int
+	future                                                      bool
 }
+
+// commissionsCategory is how commissions show up next to the entry categories.
+const commissionsCategory = "COMMISSIONS"
 
 // maxFutureMonths caps how far ahead the charts go to show planned entries and bookings.
 const maxFutureMonths = 12
@@ -296,7 +306,8 @@ func (s *Server) handleAnalytics(w http.ResponseWriter, r *http.Request) {
 			       count(*) FILTER (WHERE status NOT IN ('CANCELLED', 'NO_SHOW')),
 			       count(*) FILTER (WHERE status IN ('CANCELLED', 'NO_SHOW')),
 			       COALESCE(sum(price_cents) FILTER (WHERE status = 'COMPLETED'), 0),
-			       COALESCE(sum(price_cents) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED')), 0)
+			       COALESCE(sum(price_cents) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED')), 0),
+			       COALESCE(sum(commission_cents) FILTER (WHERE status = 'COMPLETED'), 0)
 			FROM appointments
 			WHERE starts_at >= $2 AND starts_at < $3
 			GROUP BY 1`, tz, start, rangeEnd)
@@ -305,13 +316,14 @@ func (s *Server) handleAnalytics(w http.ResponseWriter, r *http.Request) {
 		}
 		var key string
 		var active, cancelled int
-		var done, pending int64
-		_, err = pgx.ForEachRow(rows, []any{&key, &active, &cancelled, &done, &pending}, func() error {
+		var done, pending, commission int64
+		_, err = pgx.ForEachRow(rows, []any{&key, &active, &cancelled, &done, &pending, &commission}, func() error {
 			if m := acc[key]; m != nil {
 				m.appointments += active
 				m.cancelled += cancelled
 				m.appointmentRevenue += done
 				m.expected += pending
+				m.commissions += commission
 			}
 			return nil
 		})
@@ -413,6 +425,11 @@ func (s *Server) handleAnalytics(w http.ResponseWriter, r *http.Request) {
 		}
 
 		resp.Monthly, resp.Totals = buildMonthly(keys, acc, resp.Totals)
+		for _, m := range acc {
+			if !m.future && m.commissions > 0 {
+				byCategory[commissionsCategory] += m.commissions
+			}
+		}
 		resp.ExpensesByCategory = sortedCategories(byCategory)
 		return nil
 	})
@@ -429,15 +446,17 @@ func (s *Server) handleAnalytics(w http.ResponseWriter, r *http.Request) {
 // and "expected" counts every booking not completed yet, future ones included.
 func buildMonthly(keys []string, acc map[string]*monthAcc, totals analyticsTotals) ([]monthlyStat, analyticsTotals) {
 	monthly := make([]monthlyStat, len(keys))
-	var appointmentRevenue, income, expenses, expected, plannedIncome, plannedExpenses int64
+	var appointmentRevenue, income, expenses, commissions, expected, plannedIncome, plannedExpenses int64
 	for i, k := range keys {
 		m := acc[k]
 		revenue := m.appointmentRevenue + m.income
+		cost := m.expenses + m.commissions
 		monthly[i] = monthlyStat{
 			Month:        k,
 			Revenue:      centsToAmount(revenue),
-			Expenses:     centsToAmount(m.expenses),
-			Profit:       centsToAmount(revenue - m.expenses),
+			Expenses:     centsToAmount(cost),
+			Commissions:  centsToAmount(m.commissions),
+			Profit:       centsToAmount(revenue - cost),
 			Appointments: m.appointments,
 			NewClients:   m.newClients,
 			Future:       m.future,
@@ -451,13 +470,15 @@ func buildMonthly(keys []string, acc map[string]*monthAcc, totals analyticsTotal
 		appointmentRevenue += m.appointmentRevenue
 		income += m.income
 		expenses += m.expenses
+		commissions += m.commissions
 		totals.Appointments += m.appointments
 		totals.Cancelled += m.cancelled
 		totals.NewClients += m.newClients
 	}
 	totals.Revenue = centsToAmount(appointmentRevenue + income)
-	totals.Expenses = centsToAmount(expenses)
-	totals.Profit = centsToAmount(appointmentRevenue + income - expenses)
+	totals.Expenses = centsToAmount(expenses + commissions)
+	totals.Commissions = centsToAmount(commissions)
+	totals.Profit = centsToAmount(appointmentRevenue + income - expenses - commissions)
 	totals.AppointmentRevenue = centsToAmount(appointmentRevenue)
 	totals.ManualRevenue = centsToAmount(income)
 	totals.ExpectedRevenue = centsToAmount(expected)

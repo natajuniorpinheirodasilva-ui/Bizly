@@ -90,6 +90,13 @@ var (
 
 	errAnalyticsInvalidPeriod = apiError{"analytics.invalid_period", "Period must be 3, 6 or 12 months"}
 
+	errCommissionInvalidPercent = apiError{"commission.invalid_percent", "Commission must be between 0% and 100%"}
+	errCommissionOwnerOnly      = apiError{"commission.owner_only", "Only the owner can change commissions"}
+	errCommissionInvalidDate    = apiError{"commission.invalid_date", "Invalid date. Use YYYY-MM-DD"}
+	errCommissionInvalidRange   = apiError{"commission.invalid_range", "Invalid period. Use from and to as YYYY-MM-DD, at most one year"}
+
+	errPlanFeatureUnavailable = apiError{"plan.feature_unavailable", "Your plan doesn't include this feature"}
+
 	errCompanyNotFound = apiError{"company.not_found", "Company not found"}
 
 	errSubscriptionInactive = apiError{"subscription.inactive", "Your subscription is inactive. Choose a plan to keep making changes."}

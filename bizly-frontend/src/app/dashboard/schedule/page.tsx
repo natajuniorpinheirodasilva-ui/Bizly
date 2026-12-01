@@ -54,7 +54,7 @@ export default function SchedulePage() {
     const tCommon = useTranslations("common")
     const locale = useLocale()
     const apiError = useApiError()
-    const { isManager } = useSession()
+    const { me, isManager } = useSession()
     const mounted = useMounted()
 
     const [view, setView] = useState<View>("calendar")
@@ -82,6 +82,10 @@ export default function SchedulePage() {
     const [form, setForm] = useState<FormInitial | null>(null)
     const [selected, setSelected] = useState<Appointment | null>(null)
     const [toDelete, setToDelete] = useState<Appointment | null>(null)
+    // a professional about to change someone else's appointment: ask first
+    const [pending, setPending] = useState<
+        { apt: Appointment; action: "status"; status: AppointmentStatus } | { apt: Appointment; action: "edit" } | null
+    >(null)
 
     // reference data, loaded once
     useEffect(() => {
@@ -200,6 +204,32 @@ export default function SchedulePage() {
         } catch {
             toast.error(tCommon("unexpectedError"))
         }
+    }
+
+    // Staff see and may change everyone's appointments, but acting on a colleague's needs a confirmation.
+    // Owner/admins manage the whole schedule, so they aren't asked. This is a UX guard, not a permission.
+    const isSomeoneElses = (apt: Appointment) => {
+        const myId = me?.id ?? currentUserId
+        return !isManager && !!apt.staffId && !!myId && apt.staffId !== myId
+    }
+
+    function requestStatus(apt: Appointment, status: AppointmentStatus) {
+        if (isSomeoneElses(apt)) setPending({ apt, action: "status", status })
+        else changeStatus(apt, status)
+    }
+
+    function requestEdit(apt: Appointment) {
+        setSelected(null)
+        if (isSomeoneElses(apt)) setPending({ apt, action: "edit" })
+        else setForm({ kind: "edit", appointment: apt })
+    }
+
+    function confirmPending() {
+        const p = pending
+        setPending(null)
+        if (!p) return
+        if (p.action === "status") changeStatus(p.apt, p.status)
+        else setForm({ kind: "edit", appointment: p.apt })
     }
 
     async function confirmDelete() {
@@ -360,8 +390,8 @@ export default function SchedulePage() {
                     appointments={filtered}
                     money={money}
                     onOpen={setSelected}
-                    onEdit={apt => setForm({ kind: "edit", appointment: apt })}
-                    onStatus={changeStatus}
+                    onEdit={requestEdit}
+                    onStatus={requestStatus}
                     onDelete={setToDelete}
                 />
             )}
@@ -371,8 +401,8 @@ export default function SchedulePage() {
                     apt={selected}
                     money={money}
                     onClose={() => setSelected(null)}
-                    onEdit={() => { setForm({ kind: "edit", appointment: selected }); setSelected(null) }}
-                    onStatus={s => changeStatus(selected, s)}
+                    onEdit={() => requestEdit(selected)}
+                    onStatus={s => requestStatus(selected, s)}
                     onDelete={() => setToDelete(selected)}
                 />
             )}
@@ -412,6 +442,11 @@ export default function SchedulePage() {
                                 time: toDelete.time,
                             })}
                         </p>
+                        {isSomeoneElses(toDelete) && (
+                            <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+                                {t("othersDialog.deleteNote", { staff: toDelete.staffName ?? "" })}
+                            </p>
+                        )}
                         <div className="mt-6 flex justify-end gap-3">
                             <button onClick={() => setToDelete(null)}
                                 className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background cursor-pointer">
@@ -420,6 +455,35 @@ export default function SchedulePage() {
                             <button onClick={confirmDelete}
                                 className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 cursor-pointer">
                                 {t("deleteDialog.confirm")}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {pending && (
+                <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+                    <div role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
+                        <h3 className="text-lg font-semibold text-foreground">
+                            {t("othersDialog.title", { staff: pending.apt.staffName ?? "" })}
+                        </h3>
+                        <p className="mt-2 text-sm text-foreground-muted">
+                            {t(pending.action === "status" ? "othersDialog.status" : "othersDialog.edit", {
+                                staff: pending.apt.staffName ?? "",
+                                client: pending.apt.clientName,
+                                date: formatDay(pending.apt.date, { weekday: "short", day: "numeric", month: "short" }, locale),
+                                time: pending.apt.time,
+                                status: pending.action === "status" ? t(`status.${pending.status}`).toLowerCase() : "",
+                            })}
+                        </p>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button onClick={() => setPending(null)}
+                                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background cursor-pointer">
+                                {t("othersDialog.keep")}
+                            </button>
+                            <button onClick={confirmPending}
+                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover cursor-pointer">
+                                {t("othersDialog.confirm")}
                             </button>
                         </div>
                     </div>

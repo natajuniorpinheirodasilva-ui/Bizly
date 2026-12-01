@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Users, Scissors, Calendar, Settings, X, BarChart3, UserCog } from "lucide-react"
+import { LayoutDashboard, Users, Scissors, Calendar, Settings, X, BarChart3, UserCog, Wallet } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useSession } from "@/components/Session"
 
@@ -9,22 +9,25 @@ type SidebarProps = {
     setIsOpen: (isOpen: boolean) => void
 }
 
-// labelKey points to the "nav" messages; managerOnly items are hidden from STAFF
+// labelKey points to the "nav" messages; "manager" items are for OWNER/ADMIN, "staff" items only for STAFF
 const navItems = [
-    { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard, managerOnly: false },
-    { labelKey: "schedule", href: "/dashboard/schedule", icon: Calendar, managerOnly: false },
-    { labelKey: "clients", href: "/dashboard/clients", icon: Users, managerOnly: false },
-    { labelKey: "services", href: "/dashboard/services", icon: Scissors, managerOnly: false },
-    { labelKey: "team", href: "/dashboard/team", icon: UserCog, managerOnly: true },
-    { labelKey: "analytics", href: "/dashboard/analytics", icon: BarChart3, managerOnly: true },
-    { labelKey: "settings", href: "/dashboard/settings", icon: Settings, managerOnly: false },
+    { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard, show: "all" },
+    { labelKey: "schedule", href: "/dashboard/schedule", icon: Calendar, show: "all" },
+    { labelKey: "clients", href: "/dashboard/clients", icon: Users, show: "all" },
+    { labelKey: "services", href: "/dashboard/services", icon: Scissors, show: "all" },
+    { labelKey: "earnings", href: "/dashboard/earnings", icon: Wallet, show: "staff" },
+    { labelKey: "team", href: "/dashboard/team", icon: UserCog, show: "manager" },
+    { labelKey: "analytics", href: "/dashboard/analytics", icon: BarChart3, show: "manager" },
+    { labelKey: "settings", href: "/dashboard/settings", icon: Settings, show: "all" },
 ] as const
 
 export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
     const pathname = usePathname()
     const t = useTranslations("nav")
-    const { isManager } = useSession()
-    const items = navItems.filter(item => isManager || !item.managerOnly)
+    const { me, isManager } = useSession()
+    // until /me loads, show only what everyone sees
+    const items = navItems.filter(item =>
+        item.show === "all" || (me && (item.show === "manager" ? isManager : !isManager)))
 
     return (
         <>
