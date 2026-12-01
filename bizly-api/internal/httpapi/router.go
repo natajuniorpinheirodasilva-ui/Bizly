@@ -14,10 +14,11 @@ type Server struct {
 	db        *pgxpool.Pool
 	logger    *slog.Logger
 	jwtSecret string
+	exports   *exportGate // limits PDFs built at the same time (see exportlimits.go)
 }
 
 func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string) *Server {
-	return &Server{db: db, logger: logger, jwtSecret: jwtSecret}
+	return &Server{db: db, logger: logger, jwtSecret: jwtSecret, exports: newExportGate(2, 15*time.Second)}
 }
 
 func (s *Server) Routes() http.Handler {
@@ -31,6 +32,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)
 	mux.HandleFunc("GET /api/v1/subscription", s.requireAuth(s.handleGetSubscription))
 	mux.HandleFunc("GET /api/v1/clients", s.requireAuth(s.handleListClients))
+	// the whole client base: owner/admin only. The schedule can be printed by everyone (prices for managers only).
+	mux.HandleFunc("GET /api/v1/clients/export/pdf", s.requireAuth(s.requireManager(s.handleExportClientsPDF)))
+	mux.HandleFunc("GET /api/v1/appointments/export/pdf", s.requireAuth(s.handleExportAppointmentsPDF))
 	// writes need an active subscription; reads keep working when it lapses
 	mux.HandleFunc("POST /api/v1/clients", s.requireAuth(s.requireWriteAccess(s.handleCreateClient)))
 	mux.HandleFunc("PUT /api/v1/clients/{id}", s.requireAuth(s.requireWriteAccess(s.handleUpdateClient)))

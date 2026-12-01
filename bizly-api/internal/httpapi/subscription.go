@@ -36,6 +36,8 @@ type subscriptionResponse struct {
 	CurrentPeriodEnd *time.Time `json:"current_period_end"`
 	StaffCount       int        `json:"staff_count"`
 	Access           string     `json:"access"` // "full" or "read_only"
+	// how much one PDF export may cover (exportlimits.go)
+	ExportLimits exportLimits `json:"export_limits"`
 }
 
 type planResponse struct {
@@ -88,6 +90,7 @@ func (s *Server) loadSubscription(ctx context.Context, companyID string) (subscr
 	}
 
 	sub.Access = accessFor(sub.Status, sub.TrialEndsAt, sub.CurrentPeriodEnd, time.Now())
+	sub.ExportLimits = exportLimitsFor(sub.PlanID, sub.Status)
 	return sub, nil
 }
 

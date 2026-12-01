@@ -32,6 +32,8 @@ func cors(next http.Handler) http.Handler {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			// lets the frontend read the file name of a download (PDF exports)
+			w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 		}
 
 		w.Header().Add("Vary", "Origin")

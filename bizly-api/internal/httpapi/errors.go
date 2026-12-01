@@ -97,6 +97,11 @@ var (
 
 	errPlanFeatureUnavailable = apiError{"plan.feature_unavailable", "Your plan doesn't include this feature"}
 
+	errExportRangeTooLong = apiError{"export.range_too_long", "Your plan allows up to {max} days per export"}
+	errExportInvalidRange = apiError{"export.invalid_range", "Invalid period. Use YYYY-MM-DD, with the end after the start"}
+	errExportBusy         = apiError{"export.busy", "Too many exports right now. Try again in a few seconds"}
+	errExportDailyLimit   = apiError{"export.daily_limit", "You reached the limit of {max} exports per day of your plan"}
+
 	errCompanyNotFound = apiError{"company.not_found", "Company not found"}
 
 	errSubscriptionInactive = apiError{"subscription.inactive", "Your subscription is inactive. Choose a plan to keep making changes."}
