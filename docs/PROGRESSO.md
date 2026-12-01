@@ -5,6 +5,39 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Landing com fotos e paleta nova
+
+Commit `3e7a511`.
+
+**O que** (pedido do usuário: "deixar a landing mais atrativa, colocar imagens, se basear nos concorrentes e mudar a
+paleta se precisar"):
+- **Pesquisa:** Booksy, Fresha, Trinks e AppBarber. Todos usam fotos de gente trabalhando, telas do produto, "sem risco"
+  bem visível e prova social. Nenhum tem uma demonstração interativa como a nossa.
+- **Paleta nova, no app inteiro** (`globals.css`, claro e escuro): sai o azul padrão `#2563eb`. Ação em petróleo `#0e6e73`
+  (o azul-esverdeado do desinfetante de pentes da bancada), títulos e fundos escuros em café `#2a1f1b`, fundo cinza quente
+  `#f6f5f3` (não creme), texto e bordas em tons quentes. O amarelo marca-texto continua só para "horário marcado".
+  Descartado vermelho-vinho: no painel se confundiria com os botões de excluir. Cores de status (agendado, admin, teste)
+  e de gráficos não mudaram.
+- **Fotos** (Unsplash, licença gratuita, sem Unsplash+): `public/landing/` com créditos em `CREDITS.md`, recortadas e
+  comprimidas (60 a 230 KB) com `next/image`.
+- **Página** (`src/app/page.tsx`): topo com a foto de um barbeiro e um cartão "13:00 · Novo horário · Lucas marcou pelo seu
+  link" (amarelo); lista "sem risco" (14 dias grátis, sem cartão, cancele quando quiser, preço fixo em reais); a
+  demonstração interativa virou a seção "Teste como se fosse o seu cliente"; "Feito para quem trabalha com hora marcada"
+  com 3 fotos (barbearias, salões, esmalterias) e o resto dos negócios em texto; chamada final sobre a foto do interior.
+- Sombras fixas em azul (`AuthShell`, landing) passaram a usar a cor da marca.
+- Sem prova social: não há depoimentos nem números reais, e inventar seria enganoso.
+
+**Verificação:** `tsc`, `eslint`, `next build`; chaves iguais nos dois idiomas. Prints no Edge headless: desktop escuro e
+claro (página inteira) e 500 px. Corrigidos no caminho: texto do cartão cortado, item da lista quebrando e o título final
+com "dias." sozinho na linha.
+
+**Para revisar:**
+- A paleta mudou também no painel (botões, links, fundo): não conferi o painel em print, só a landing.
+- Os prints de `docs/screenshots/` e do README mostram a paleta antiga.
+- Nomes e horário do cartão do topo são exemplos fixos.
+
+---
+
 ## 01/12/2026 — README novo para apresentar o projeto
 
 Ainda sem commit.

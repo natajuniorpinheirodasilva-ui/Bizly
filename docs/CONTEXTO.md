@@ -55,6 +55,9 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Diferencial (hipótese):** custo de operação baixo (Go) + financeiro junto da agenda,
   "a agenda que mostra quanto você está ganhando". Validar conversando com pelo menos 5 donos de barbearia.
 - **Mercados:** Brasil, União Europeia e América do Norte. Moedas BRL, USD, EUR e GBP.
+- **Visual (01/12):** ação em petróleo `#0e6e73`, títulos em café `#2a1f1b`, fundo cinza quente `#f6f5f3`, amarelo
+  marca-texto `#ffe45c` só para "horário marcado". Títulos em Schibsted Grotesk, texto em Geist. Fotos reais de
+  barbearia/salão na landing (`public/landing/`, créditos em `CREDITS.md`). Nunca prova social inventada.
 
 ## Planos
 
