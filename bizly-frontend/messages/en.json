@@ -21,7 +21,7 @@
     "clients": "Clients",
     "services": "Services",
     "schedule": "Schedule",
-    "analytics": "Analytics",
+    "analytics": "Finance",
     "settings": "Settings",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -82,8 +82,11 @@
     "loadFailed": "Error loading dashboard data.",
     "stats": {
       "clients": "Total clients",
-      "appointments": "Appointments",
-      "revenue": "Revenue"
+      "appointmentsToday": "Appointments today",
+      "revenueToday": "Revenue today",
+      "expectedToday": "{amount} still expected today",
+      "profitMonth": "Profit this month",
+      "profitMonthDetail": "{revenue} in · {expenses} out"
     },
     "recent": {
       "title": "Recent activity",
@@ -282,6 +285,19 @@
       "invitation_invalid": "This invitation link is invalid, expired or was already used.",
       "name_required": "Enter your name.",
       "name_too_long": "The name must have at most 120 characters."
+    },
+    "transaction": {
+      "not_found": "Entry not found.",
+      "invalid_type": "Choose income or expense.",
+      "invalid_category": "Choose a category for this type.",
+      "description_required": "Enter a description.",
+      "description_too_long": "The description can have at most 200 characters.",
+      "invalid_amount": "The amount must be greater than 0 and at most 10,000,000.",
+      "invalid_date": "Invalid date.",
+      "invalid_range": "Invalid period."
+    },
+    "analytics": {
+      "invalid_period": "The period must be 3, 6 or 12 months."
     }
   },
   "schedule": {
@@ -470,5 +486,158 @@
     "invalidTitle": "Invitation not available",
     "invalidBody": "This link is invalid, expired or was already used. Ask the person who invited you for a new one.",
     "goToLogin": "Go to login"
+  },
+  "analytics": {
+    "title": "Finance",
+    "subtitle": "Revenue, expenses and how your business is doing.",
+    "period": "Period",
+    "months": "{count} months",
+    "loadFailed": "Couldn't load the finances.",
+    "forbidden": "Only the owner or an admin can see the finances.",
+    "hero": {
+      "profit": "Net profit · last {months} months",
+      "loss": "Net loss · last {months} months",
+      "breakEven": "Break-even · last {months} months",
+      "margin": "Profit margin {margin}%",
+      "noRevenue": "No revenue in this period yet."
+    },
+    "tiles": {
+      "revenue": "Revenue",
+      "revenueDetail": "{appointments} completed appointments · {other} other income",
+      "expected": "Expected",
+      "expectedDetail": "Scheduled and confirmed, not completed yet",
+      "expenses": "Expenses",
+      "expensesDetail": "Registered below",
+      "appointments": "Appointments",
+      "appointmentsDetail": "{count, plural, =0 {None cancelled} one {# cancelled or no-show} other {# cancelled or no-show}}",
+      "clients": "Clients",
+      "clientsDetail": "{count} new in this period",
+      "services": "Services",
+      "servicesDetail": "Active in your catalog",
+      "plannedExpenses": "+ {amount} already planned for the coming months",
+      "plannedIncome": "+ {amount} in income planned for the coming months"
+    },
+    "columns": {
+      "month": "Month",
+      "revenue": "Revenue",
+      "expenses": "Expenses",
+      "profitLoss": "Profit / loss",
+      "appointments": "Appointments",
+      "newClients": "New clients",
+      "service": "Service",
+      "day": "Day",
+      "hour": "Hour"
+    },
+    "chart": {
+      "showTable": "Show as table",
+      "showChart": "Show chart",
+      "revenueExpenses": {
+        "title": "Revenue vs expenses",
+        "subtitle": "Per month · completed appointments + other income",
+        "empty": "No revenue or expenses in this period yet."
+      },
+      "profit": {
+        "title": "Net profit",
+        "subtitle": "Revenue minus expenses, per month",
+        "empty": "Add appointments and expenses to see your profit.",
+        "profit": "Profit",
+        "loss": "Loss"
+      },
+      "activity": {
+        "title": "Appointments & new clients",
+        "subtitle": "Per month",
+        "empty": "No appointments or new clients in this period yet."
+      },
+      "services": {
+        "title": "Most booked services",
+        "subtitle": "Appointments per service · revenue of the completed ones",
+        "empty": "No appointments in this period yet.",
+        "other": "Other ({count})"
+      },
+      "peak": {
+        "title": "Peak hours",
+        "subtitle": "When your appointments happen",
+        "busiest": "Busiest slot: {day} at {hour}",
+        "empty": "Peak hours will show up once you have appointments.",
+        "hover": "Hover a cell for details",
+        "cell": "{count, plural, one {# appointment} other {# appointments}}",
+        "fewer": "Fewer",
+        "more": "More"
+      },
+      "planned": "Planned",
+      "plannedHint": "Lighter months haven't happened yet: they only show what is already registered or booked."
+    },
+    "transactions": {
+      "title": "Income & expenses",
+      "description": "Register money that doesn't come from the schedule (product sales, one-off jobs) and your costs. Profit = completed appointments + income − expenses.",
+      "filterLabel": "Filter",
+      "filter": {
+        "all": "All",
+        "income": "Income",
+        "expense": "Expenses"
+      },
+      "add": "Add entry",
+      "newTitle": "New entry",
+      "editTitle": "Edit entry",
+      "type": {
+        "income": "Income",
+        "expense": "Expense"
+      },
+      "fields": {
+        "type": "Type",
+        "description": "Description",
+        "descriptionIncome": "e.g. Pomade sales",
+        "descriptionExpense": "e.g. Rent",
+        "category": "Category",
+        "amount": "Amount ({currency})",
+        "date": "Date"
+      },
+      "categories": {
+        "income": {
+          "SERVICES": "Services",
+          "PRODUCTS": "Product sales",
+          "SUBSCRIPTIONS": "Subscriptions",
+          "OTHER": "Other"
+        },
+        "expense": {
+          "RENT": "Rent",
+          "SALARIES": "Salaries",
+          "SUPPLIES": "Supplies",
+          "MARKETING": "Marketing",
+          "UTILITIES": "Utilities",
+          "TAXES": "Taxes",
+          "OTHER": "Other"
+        }
+      },
+      "empty": "Nothing registered yet.",
+      "columns": {
+        "date": "Date",
+        "description": "Description",
+        "category": "Category",
+        "amount": "Amount"
+      },
+      "editLabel": "Edit {description}",
+      "deleteLabel": "Delete {description}",
+      "confirmDelete": {
+        "title": "Delete \"{description}\"?",
+        "body": "This action cannot be undone.",
+        "confirm": "Delete"
+      },
+      "validation": {
+        "descriptionRequired": "Enter a description.",
+        "invalidAmount": "Enter an amount greater than zero."
+      },
+      "pagination": {
+        "page": "Page {page} of {pages}",
+        "previous": "Previous page",
+        "next": "Next page"
+      },
+      "toasts": {
+        "loadFailed": "Couldn't load income and expenses.",
+        "created": "Entry added.",
+        "updated": "Entry updated.",
+        "deleted": "Entry deleted."
+      }
+    }
   }
 }

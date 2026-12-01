@@ -21,7 +21,7 @@
     "clients": "Clientes",
     "services": "Serviços",
     "schedule": "Agenda",
-    "analytics": "Relatórios",
+    "analytics": "Financeiro",
     "settings": "Configurações",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
@@ -82,8 +82,11 @@
     "loadFailed": "Erro ao carregar os dados do painel.",
     "stats": {
       "clients": "Total de clientes",
-      "appointments": "Agendamentos",
-      "revenue": "Faturamento"
+      "appointmentsToday": "Agendamentos hoje",
+      "revenueToday": "Faturamento hoje",
+      "expectedToday": "Mais {amount} previstos para hoje",
+      "profitMonth": "Lucro do mês",
+      "profitMonthDetail": "{revenue} de entrada · {expenses} de saída"
     },
     "recent": {
       "title": "Atividade recente",
@@ -282,6 +285,19 @@
       "invitation_invalid": "Este link de convite é inválido, expirou ou já foi usado.",
       "name_required": "Informe seu nome.",
       "name_too_long": "O nome pode ter no máximo 120 caracteres."
+    },
+    "transaction": {
+      "not_found": "Lançamento não encontrado.",
+      "invalid_type": "Escolha entrada ou despesa.",
+      "invalid_category": "Escolha uma categoria deste tipo.",
+      "description_required": "Informe uma descrição.",
+      "description_too_long": "A descrição pode ter no máximo 200 caracteres.",
+      "invalid_amount": "O valor precisa ser maior que 0 e no máximo 10.000.000.",
+      "invalid_date": "Data inválida.",
+      "invalid_range": "Período inválido."
+    },
+    "analytics": {
+      "invalid_period": "O período precisa ser de 3, 6 ou 12 meses."
     }
   },
   "schedule": {
@@ -470,5 +486,158 @@
     "invalidTitle": "Convite indisponível",
     "invalidBody": "Este link é inválido, expirou ou já foi usado. Peça um novo para quem te convidou.",
     "goToLogin": "Ir para o login"
+  },
+  "analytics": {
+    "title": "Financeiro",
+    "subtitle": "Entradas, despesas e como está o seu negócio.",
+    "period": "Período",
+    "months": "{count} meses",
+    "loadFailed": "Não foi possível carregar o financeiro.",
+    "forbidden": "Só o dono ou um administrador pode ver o financeiro.",
+    "hero": {
+      "profit": "Lucro · últimos {months} meses",
+      "loss": "Prejuízo · últimos {months} meses",
+      "breakEven": "Empate · últimos {months} meses",
+      "margin": "Margem de lucro {margin}%",
+      "noRevenue": "Ainda não há faturamento neste período."
+    },
+    "tiles": {
+      "revenue": "Faturamento",
+      "revenueDetail": "{appointments} de atendimentos concluídos · {other} de outras entradas",
+      "expected": "Previsto",
+      "expectedDetail": "Agendados e confirmados, ainda não concluídos",
+      "expenses": "Despesas",
+      "expensesDetail": "Lançadas abaixo",
+      "appointments": "Agendamentos",
+      "appointmentsDetail": "{count, plural, =0 {Nenhum cancelado} one {# cancelado ou falta} other {# cancelados ou faltas}}",
+      "clients": "Clientes",
+      "clientsDetail": "{count} novos no período",
+      "services": "Serviços",
+      "servicesDetail": "Ativos no seu catálogo",
+      "plannedExpenses": "+ {amount} já programados para os próximos meses",
+      "plannedIncome": "+ {amount} em entradas programadas para os próximos meses"
+    },
+    "columns": {
+      "month": "Mês",
+      "revenue": "Faturamento",
+      "expenses": "Despesas",
+      "profitLoss": "Lucro / prejuízo",
+      "appointments": "Agendamentos",
+      "newClients": "Novos clientes",
+      "service": "Serviço",
+      "day": "Dia",
+      "hour": "Hora"
+    },
+    "chart": {
+      "showTable": "Ver como tabela",
+      "showChart": "Ver gráfico",
+      "revenueExpenses": {
+        "title": "Faturamento x despesas",
+        "subtitle": "Por mês · atendimentos concluídos + outras entradas",
+        "empty": "Ainda não há faturamento nem despesas neste período."
+      },
+      "profit": {
+        "title": "Lucro",
+        "subtitle": "Faturamento menos despesas, por mês",
+        "empty": "Registre agendamentos e despesas para ver o seu lucro.",
+        "profit": "Lucro",
+        "loss": "Prejuízo"
+      },
+      "activity": {
+        "title": "Agendamentos e novos clientes",
+        "subtitle": "Por mês",
+        "empty": "Ainda não há agendamentos nem clientes novos neste período."
+      },
+      "services": {
+        "title": "Serviços mais agendados",
+        "subtitle": "Agendamentos por serviço · faturamento dos concluídos",
+        "empty": "Ainda não há agendamentos neste período.",
+        "other": "Outros ({count})"
+      },
+      "peak": {
+        "title": "Horários de pico",
+        "subtitle": "Quando os seus atendimentos acontecem",
+        "busiest": "Horário mais cheio: {day} às {hour}",
+        "empty": "Os horários de pico aparecem quando houver agendamentos.",
+        "hover": "Passe o mouse num quadrado para ver os detalhes",
+        "cell": "{count, plural, one {# agendamento} other {# agendamentos}}",
+        "fewer": "Menos",
+        "more": "Mais"
+      },
+      "planned": "Planejado",
+      "plannedHint": "Os meses mais claros ainda não chegaram: mostram só o que já está lançado ou agendado."
+    },
+    "transactions": {
+      "title": "Entradas e despesas",
+      "description": "Registre o dinheiro que não vem da agenda (venda de produtos, serviços avulsos) e os seus custos. Lucro = atendimentos concluídos + entradas − despesas.",
+      "filterLabel": "Filtro",
+      "filter": {
+        "all": "Tudo",
+        "income": "Entradas",
+        "expense": "Despesas"
+      },
+      "add": "Novo lançamento",
+      "newTitle": "Novo lançamento",
+      "editTitle": "Editar lançamento",
+      "type": {
+        "income": "Entrada",
+        "expense": "Despesa"
+      },
+      "fields": {
+        "type": "Tipo",
+        "description": "Descrição",
+        "descriptionIncome": "Ex.: Venda de pomada",
+        "descriptionExpense": "Ex.: Aluguel",
+        "category": "Categoria",
+        "amount": "Valor ({currency})",
+        "date": "Data"
+      },
+      "categories": {
+        "income": {
+          "SERVICES": "Serviços",
+          "PRODUCTS": "Venda de produtos",
+          "SUBSCRIPTIONS": "Assinaturas",
+          "OTHER": "Outros"
+        },
+        "expense": {
+          "RENT": "Aluguel",
+          "SALARIES": "Salários",
+          "SUPPLIES": "Materiais",
+          "MARKETING": "Divulgação",
+          "UTILITIES": "Contas (luz, água, internet)",
+          "TAXES": "Impostos",
+          "OTHER": "Outros"
+        }
+      },
+      "empty": "Nada lançado ainda.",
+      "columns": {
+        "date": "Data",
+        "description": "Descrição",
+        "category": "Categoria",
+        "amount": "Valor"
+      },
+      "editLabel": "Editar {description}",
+      "deleteLabel": "Excluir {description}",
+      "confirmDelete": {
+        "title": "Excluir \"{description}\"?",
+        "body": "Esta ação não pode ser desfeita.",
+        "confirm": "Excluir"
+      },
+      "validation": {
+        "descriptionRequired": "Informe uma descrição.",
+        "invalidAmount": "Informe um valor maior que zero."
+      },
+      "pagination": {
+        "page": "Página {page} de {pages}",
+        "previous": "Página anterior",
+        "next": "Próxima página"
+      },
+      "toasts": {
+        "loadFailed": "Não foi possível carregar as entradas e despesas.",
+        "created": "Lançamento adicionado.",
+        "updated": "Lançamento atualizado.",
+        "deleted": "Lançamento excluído."
+      }
+    }
   }
 }

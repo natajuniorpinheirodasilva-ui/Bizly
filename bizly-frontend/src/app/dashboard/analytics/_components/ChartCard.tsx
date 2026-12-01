@@ -1,6 +1,7 @@
 'use client'
 
 import { ReactNode, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Table2, BarChart3 } from "lucide-react"
 
 export type LegendItem = { label: string; color: string; shape?: "square" | "line" }
@@ -35,7 +36,9 @@ export default function ChartCard({ title, subtitle, legend, table, children, cl
     children: ReactNode
     className?: string
 }) {
+    const t = useTranslations("analytics.chart")
     const [showTable, setShowTable] = useState(false)
+    const toggleLabel = showTable ? t("showChart") : t("showTable")
 
     return (
         <section className={`flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-sm ${className}`}>
@@ -48,8 +51,8 @@ export default function ChartCard({ title, subtitle, legend, table, children, cl
                 {table && (
                     <button
                         onClick={() => setShowTable(v => !v)}
-                        aria-label={showTable ? "Show chart" : "Show as table"}
-                        title={showTable ? "Show chart" : "Show as table"}
+                        aria-label={toggleLabel}
+                        title={toggleLabel}
                         className="shrink-0 rounded-md p-1.5 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer"
                     >
                         {showTable ? <BarChart3 className="h-4 w-4" /> : <Table2 className="h-4 w-4" />}
