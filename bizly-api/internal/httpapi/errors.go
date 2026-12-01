@@ -120,6 +120,8 @@ var (
 	errBookingNameTooLong     = apiError{"booking.name_too_long", "Name must have at most 120 characters"}
 	errBookingContactRequired = apiError{"booking.contact_required", "Enter a phone number or an email"}
 	errBookingInvalidPhone    = apiError{"booking.invalid_phone", "Invalid phone number"}
+	errBookingUnavailable     = apiError{"booking.unavailable", "Online booking isn't available right now. Contact the business"}
+	errBookingOverageTrial    = apiError{"booking.overage_trial", "Pay as you go needs a paid plan. Subscribe to keep taking online bookings"}
 	errBookingTooManyRequests = apiError{"booking.too_many_requests", "Too many attempts. Wait a few minutes and try again"}
 
 	errAccountNameRequired  = apiError{"account.name_required", "Name is required"}

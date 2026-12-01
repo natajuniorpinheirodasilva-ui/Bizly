@@ -38,6 +38,7 @@ type subscriptionResponse struct {
 	Access           string     `json:"access"` // "full" or "read_only"
 	// how much one PDF export may cover (exportlimits.go)
 	ExportLimits exportLimits `json:"export_limits"`
+	ExportsToday int          `json:"exports_today"` // PDFs generated today (counts against per_day)
 }
 
 type planResponse struct {
@@ -112,6 +113,7 @@ func (s *Server) handleGetSubscription(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	sub.ExportsToday = s.exports.usedToday(claims.CompanyID)
 	writeJSON(w, http.StatusOK, sub)
 }
 

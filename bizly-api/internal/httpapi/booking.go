@@ -23,8 +23,6 @@ import (
 // The public routes have no token: the company comes from its slug, and everything runs inside
 // WithTenant(company id), so RLS still applies.
 
-const featureOnlineBooking = "online_booking"
-
 var bookingSteps = map[int]bool{10: true, 15: true, 20: true, 30: true, 60: true}
 
 // ---------- rate limiting (public routes) ----------
@@ -137,9 +135,9 @@ type bookingSettings struct {
 	LeadMinutes  int            `json:"leadMinutes"`
 	MaxDaysAhead int            `json:"maxDaysAhead"`
 	StepMinutes  int            `json:"stepMinutes"`
-	Available    bool           `json:"available"` // the plan includes online booking
-	HasHours     bool           `json:"hasHours"`  // business hours are set (needed to offer times)
+	HasHours     bool           `json:"hasHours"` // business hours are set (needed to offer times)
 	Staff        []bookingStaff `json:"staff"`
+	Usage        bookingUsage   `json:"usage"` // this month's quota (bookingquota.go)
 }
 
 func (s *Server) loadBookingSettings(ctx context.Context, companyID string) (bookingSettings, error) {
@@ -160,13 +158,12 @@ func (s *Server) loadBookingSettings(ctx context.Context, companyID string) (boo
 		if err != nil {
 			return err
 		}
-		b.Staff, err = pgx.CollectRows(rows, pgx.RowToStructByPos[bookingStaff])
+		if b.Staff, err = pgx.CollectRows(rows, pgx.RowToStructByPos[bookingStaff]); err != nil {
+			return err
+		}
+		b.Usage, err = s.loadBookingUsage(ctx, tx, companyID)
 		return err
 	})
-	if err != nil {
-		return b, err
-	}
-	b.Available, err = s.hasFeature(ctx, companyID, featureOnlineBooking)
 	return b, err
 }
 
@@ -199,7 +196,7 @@ func (in bookingSettingsInput) validate() error {
 	return nil
 }
 
-// handlePutBookingSettings: owner/admin, active subscription. Turning it on needs the plan feature.
+// handlePutBookingSettings: owner/admin, active subscription. Every plan has online booking (with a quota).
 func (s *Server) handlePutBookingSettings(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	var in bookingSettingsInput
@@ -212,18 +209,6 @@ func (s *Server) handlePutBookingSettings(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ctx := r.Context()
-	if in.Enabled {
-		ok, err := s.hasFeature(ctx, claims.CompanyID, featureOnlineBooking)
-		if err != nil {
-			s.logger.Error("booking settings: plan", "err", err)
-			writeError(w, http.StatusInternalServerError, errInternal)
-			return
-		}
-		if !ok {
-			writeError(w, http.StatusForbidden, errPlanFeatureUnavailable)
-			return
-		}
-	}
 
 	err := database.WithTenant(ctx, s.db, claims.CompanyID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
@@ -290,7 +275,7 @@ func (s *Server) loadPublicCompany(ctx context.Context, slug string) (publicComp
 	if err != nil {
 		return c, false, err
 	}
-	if sub.Access != accessFull || !slices.Contains(sub.Features, featureOnlineBooking) {
+	if sub.Access != accessFull {
 		return c, false, nil
 	}
 	if c.loc, err = time.LoadLocation(tz); err != nil {
@@ -339,12 +324,14 @@ type publicBookingPage struct {
 		Phone   *string `json:"phone"`
 		Address *string `json:"address"`
 	} `json:"company"`
-	Currency     string          `json:"currency"`
-	Today        string          `json:"today"` // in the company's time zone
-	MaxDaysAhead int             `json:"maxDaysAhead"`
-	OpenDays     []int           `json:"openDays"` // 0 = Sunday
-	Services     []publicService `json:"services"`
-	Staff        []publicStaff   `json:"staff"`
+	Currency     string `json:"currency"`
+	Today        string `json:"today"` // in the company's time zone
+	MaxDaysAhead int    `json:"maxDaysAhead"`
+	OpenDays     []int  `json:"openDays"` // 0 = Sunday
+	// false when the monthly quota is used up (and no pay as you go): the page says to contact the business
+	Accepting bool            `json:"accepting"`
+	Services  []publicService `json:"services"`
+	Staff     []publicStaff   `json:"staff"`
 }
 
 // bookableStaff: active members that take clients.
@@ -369,6 +356,11 @@ func (s *Server) handlePublicBookingPage(w http.ResponseWriter, r *http.Request)
 	page := publicBookingPage{Currency: c.currency, MaxDaysAhead: c.maxDays, Today: time.Now().In(c.loc).Format(dateLayout)}
 	page.Company.Name, page.Company.Phone, page.Company.Address = c.name, c.phone, c.address
 	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+		usage, err := s.loadBookingUsage(ctx, tx, c.id)
+		if err != nil {
+			return err
+		}
+		page.Accepting = usage.Accepting
 		rows, err := tx.Query(ctx, "SELECT id, name, description, duration_min, price_cents FROM services WHERE is_active ORDER BY name, id")
 		if err != nil {
 			return err
@@ -493,6 +485,9 @@ func (s *Server) handlePublicSlots(w http.ResponseWriter, r *http.Request) {
 	var a dayAvailability
 	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
 		var err error
+		if err := s.checkBookingQuota(ctx, tx, c.id); err != nil {
+			return err
+		}
 		a, err = loadDayAvailability(ctx, tx, c, q.Get("service_id"), strings.TrimSpace(q.Get("staff_id")), q.Get("date"))
 		return err
 	})
@@ -593,6 +588,10 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var conf bookingConfirmation
 	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+		// the quota is checked in the same transaction as the insert
+		if err := s.checkBookingQuota(ctx, tx, c.id); err != nil {
+			return err
+		}
 		a, err := loadDayAvailability(ctx, tx, c, in.ServiceID, in.StaffID, in.Date)
 		if err != nil {
 			return err

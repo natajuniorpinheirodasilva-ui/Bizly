@@ -143,3 +143,14 @@ func (g *exportGate) acquire(ctx context.Context, companyID string, perDay int) 
 	unmark()
 	return nil, exportBusy
 }
+
+// usedToday is how many PDFs the company started today (UTC day, same as the quota).
+func (g *exportGate) usedToday(companyID string) int {
+	today := g.now().UTC().Format(dateLayout)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if c := g.used[companyID]; c.day == today {
+		return c.n
+	}
+	return 0
+}
