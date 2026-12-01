@@ -107,7 +107,8 @@
       "business": "Negócio",
       "hours": "Horário de funcionamento",
       "account": "Conta",
-      "booking": "Agendamento online"
+      "booking": "Agendamento online",
+      "plan": "Plano e uso"
     },
     "business": {
       "profileTitle": "Dados do negócio",
@@ -188,14 +189,15 @@
       "updating": "Trocando...",
       "passwordSaved": "Senha alterada.",
       "passwordFailed": "Não foi possível trocar a senha.",
-      "loadFailed": "Não foi possível carregar a sua conta."
+      "loadFailed": "Não foi possível carregar a sua conta.",
+      "languageTitle": "Idioma",
+      "languageDescription": "O idioma do app e dos PDFs que você exporta. Fica salvo na sua conta."
     },
     "booking": {
       "title": "Agendamento online",
       "description": "Compartilhe um link para os seus clientes agendarem sozinhos, a qualquer hora, sem precisar ligar.",
       "enable": "Aceitar agendamentos online",
       "enableHint": "Desligado, o link mostra que o agendamento online não está disponível.",
-      "planLocked": "O agendamento online não está incluído no seu plano.",
       "noHours": "Defina antes o horário de funcionamento: os clientes só conseguem agendar dentro dele.",
       "link": "Seu link de agendamento",
       "copy": "Copiar",
@@ -219,7 +221,50 @@
       "save": "Salvar",
       "saved": "Agendamento online salvo.",
       "saveFailed": "Não foi possível salvar o agendamento online.",
-      "loadFailed": "Não foi possível carregar o agendamento online."
+      "loadFailed": "Não foi possível carregar o agendamento online.",
+      "usageTitle": "Agendamentos online deste mês",
+      "usageDescription": "Cada plano inclui uma quantidade de agendamentos online por mês. Os agendamentos que a sua equipe faz no app não contam.",
+      "usageUnlimited": "O seu plano não tem limite de agendamentos online.",
+      "usageCount": "{used} de {quota} agendamentos online",
+      "usageCountUnlimited": "{used, plural, one {# agendamento online} other {# agendamentos online}} neste mês",
+      "stopped": "O seu link parou de aceitar agendamentos: você atingiu a cota deste mês.",
+      "stoppedTrial": "O seu link parou de aceitar agendamentos: você atingiu a cota do teste grátis.",
+      "overage": "Continuar aceitando depois da cota, pagando {price} por agendamento extra",
+      "overageHint": "Pague pelo uso: os agendamentos extras entram na sua próxima fatura. Dá para desligar quando quiser.",
+      "overageOn": "Pague pelo uso ativado.",
+      "overageOff": "Pague pelo uso desativado.",
+      "extraSoFar": "{extra, plural, one {# agendamento extra} other {# agendamentos extras}} neste mês: {cost}.",
+      "overageTrial": "Disponível nos planos pagos. O teste grátis inclui {quota} agendamentos online: assine um plano para continuar depois deles."
+    },
+    "plan": {
+      "planTitle": "Seu plano",
+      "planDescription": "O que o seu plano inclui e quanto você está usando.",
+      "plans": {
+        "SOLO": "Solo",
+        "TEAM": "Equipe",
+        "BUSINESS": "Negócio"
+      },
+      "status": {
+        "TRIALING": "Teste grátis",
+        "ACTIVE": "Ativo",
+        "PAST_DUE": "Pagamento pendente",
+        "CANCELED": "Cancelado"
+      },
+      "trialEnds": "{days, plural, =0 {O teste termina hoje} one {Falta # dia de teste} other {Faltam # dias de teste}} (até {date}). No teste você tem todos os recursos, com os limites do teste abaixo.",
+      "readOnly": "A sua assinatura está inativa: você ainda vê os seus dados, mas as alterações estão bloqueadas.",
+      "changeSoon": "Escolher e trocar de plano e pagar online chegam em breve.",
+      "teamTitle": "Equipe",
+      "teamCount": "{used} de {max} profissionais",
+      "teamUnlimited": "{used, plural, one {# profissional} other {# profissionais}} (sem limite)",
+      "teamHint": "Convites pendentes também ocupam uma vaga.",
+      "bookingTitle": "Agendamentos online deste mês",
+      "bookingDescription": "Agendamentos feitos pelos clientes no seu link. Os que a sua equipe faz no app não contam.",
+      "exportsTitle": "Exportação em PDF",
+      "exportsDescription": "Cada PDF cobre até {days} dias e {rows} linhas.",
+      "exportsToday": "{used} de {max} PDFs hoje",
+      "exportsHint": "A contagem recomeça todo dia.",
+      "exportsTrial": "O teste grátis tem limites menores de PDF. Os planos pagos cobrem períodos maiores.",
+      "loadFailed": "Não foi possível carregar o seu plano."
     }
   },
   "services": {
@@ -451,7 +496,9 @@
       "name_too_long": "O seu nome pode ter no máximo 120 caracteres.",
       "contact_required": "Informe um telefone ou um email.",
       "invalid_phone": "Telefone inválido.",
-      "too_many_requests": "Muitas tentativas. Espere alguns minutos e tente de novo."
+      "too_many_requests": "Muitas tentativas. Espere alguns minutos e tente de novo.",
+      "unavailable": "O agendamento online não está disponível agora. Fale com o estabelecimento.",
+      "overage_trial": "O pague pelo uso precisa de um plano pago. Assine para continuar aceitando agendamentos online."
     }
   },
   "schedule": {
@@ -930,5 +977,16 @@
     "notFoundTitle": "Página de agendamento não encontrada",
     "notFoundBody": "Este link não existe ou o agendamento online está desligado. Fale direto com o estabelecimento.",
     "poweredBy": "Agendamento online por <brand>Bizly</brand>"
+  },
+  "bookingQuota": {
+    "warning": "Você já usou {used} dos {quota} agendamentos online incluídos neste mês.",
+    "trialWarning": "Você já usou {used} dos {quota} agendamentos online incluídos no teste grátis.",
+    "reached": "O seu link de agendamento atingiu os {quota} agendamentos online deste mês e parou de aceitar novos. Ativar o pague pelo uso ({price} por agendamento extra)?",
+    "trialReached": "O seu link de agendamento atingiu os {quota} agendamentos online do teste grátis e parou de aceitar novos. Assine um plano para continuar.",
+    "enable": "Ativar ({price} cada)",
+    "notNow": "Agora não",
+    "enabled": "Pague pelo uso ativado: o seu link voltou a aceitar agendamentos.",
+    "enableFailed": "Não foi possível ativar o pague pelo uso.",
+    "overage": "{extra, plural, one {# agendamento online extra} other {# agendamentos online extras}} neste mês: {cost} na próxima fatura."
   }
 }

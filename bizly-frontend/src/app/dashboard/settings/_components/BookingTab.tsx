@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { Copy, ExternalLink, MessageCircle } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
+import OverageToggle, { type BookingUsage } from "./OverageToggle"
 import { Card, Field, inputClass, primaryButtonClass, secondaryButtonClass } from "./ui"
 
 type Settings = {
@@ -14,9 +15,9 @@ type Settings = {
     leadMinutes: number
     maxDaysAhead: number
     stepMinutes: number
-    available: boolean
     hasHours: boolean
     staff: { id: string; name: string; bookable: boolean }[]
+    usage: BookingUsage
 }
 
 const LEADS = [0, 30, 60, 120, 240, 720, 1440, 2880]
@@ -89,20 +90,17 @@ export default function BookingTab() {
             <Card
                 title={t("title")}
                 description={t("description")}
-                footer={<button onClick={save} disabled={isSaving || (!s.available && s.enabled)} className={primaryButtonClass}>
+                footer={<button onClick={save} disabled={isSaving} className={primaryButtonClass}>
                     {isSaving ? tCommon("saving") : t("save")}
                 </button>}
             >
                 <div className="space-y-5">
-                    {!s.available && (
-                        <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary">{t("planLocked")}</p>
-                    )}
                     {!s.hasHours && (
                         <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">{t("noHours")}</p>
                     )}
 
                     <label className="flex cursor-pointer items-start gap-3">
-                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={s.enabled} disabled={!s.available}
+                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={s.enabled}
                             onChange={e => setS({ ...s, enabled: e.target.checked })} />
                         <span>
                             <span className="block text-sm font-medium text-foreground">{t("enable")}</span>
@@ -160,6 +158,10 @@ export default function BookingTab() {
                         </ul>
                     </div>
                 </div>
+            </Card>
+
+            <Card title={t("usageTitle")} description={s.usage.unlimited ? t("usageUnlimited") : t("usageDescription")}>
+                <OverageToggle usage={s.usage} onChange={usage => setS({ ...s, usage })} />
             </Card>
         </div>
     )

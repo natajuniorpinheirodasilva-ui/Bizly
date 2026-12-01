@@ -18,6 +18,7 @@ type Page = {
     today: string
     maxDaysAhead: number
     openDays: number[]
+    accepting: boolean // false when the business used its monthly quota
     services: Service[]
     staff: Staff[]
 }
@@ -226,7 +227,7 @@ export default function BookingPage() {
                 </div>
             </header>
 
-            {page.services.length === 0 || page.staff.length === 0 || page.openDays.length === 0 ? (
+            {!page.accepting || page.services.length === 0 || page.staff.length === 0 || page.openDays.length === 0 ? (
                 <div className={`${card} text-center text-sm text-foreground-muted`}>{t("unavailable")}</div>
             ) : (
                 <>

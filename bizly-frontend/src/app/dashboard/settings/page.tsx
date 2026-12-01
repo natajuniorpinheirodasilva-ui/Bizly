@@ -2,18 +2,20 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Building2, CalendarPlus, Clock, UserCircle } from "lucide-react"
+import { Building2, CalendarPlus, Clock, Gauge, UserCircle } from "lucide-react"
 import { useSession } from "@/components/Session"
 import BusinessTab from "./_components/BusinessTab"
 import HoursTab from "./_components/HoursTab"
 import AccountTab from "./_components/AccountTab"
 import BookingTab from "./_components/BookingTab"
+import PlanTab from "./_components/PlanTab"
 
 // labels come from settings.tabs.<id>; business settings are for owner/admins (the API enforces it)
 const TABS = [
     { id: "business", icon: Building2, component: BusinessTab, managerOnly: true },
     { id: "hours", icon: Clock, component: HoursTab, managerOnly: true },
     { id: "booking", icon: CalendarPlus, component: BookingTab, managerOnly: true },
+    { id: "plan", icon: Gauge, component: PlanTab, managerOnly: true },
     { id: "account", icon: UserCircle, component: AccountTab, managerOnly: false },
 ] as const
 

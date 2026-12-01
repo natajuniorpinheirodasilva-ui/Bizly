@@ -107,7 +107,8 @@
       "business": "Business",
       "hours": "Business hours",
       "account": "Account",
-      "booking": "Online booking"
+      "booking": "Online booking",
+      "plan": "Plan & usage"
     },
     "business": {
       "profileTitle": "Business profile",
@@ -188,14 +189,15 @@
       "updating": "Updating...",
       "passwordSaved": "Password changed.",
       "passwordFailed": "Couldn't change the password.",
-      "loadFailed": "Couldn't load your account."
+      "loadFailed": "Couldn't load your account.",
+      "languageTitle": "Language",
+      "languageDescription": "The language of the app and of the PDFs you export. Saved in your account."
     },
     "booking": {
       "title": "Online booking",
       "description": "Share a link so your clients book on their own, at any time, without calling you.",
       "enable": "Accept online bookings",
       "enableHint": "When off, the link shows that online booking is unavailable.",
-      "planLocked": "Online booking isn't included in your plan.",
       "noHours": "Set your business hours first: clients can only book within them.",
       "link": "Your booking link",
       "copy": "Copy",
@@ -219,7 +221,50 @@
       "save": "Save",
       "saved": "Online booking settings saved.",
       "saveFailed": "Couldn't save the online booking settings.",
-      "loadFailed": "Couldn't load the online booking settings."
+      "loadFailed": "Couldn't load the online booking settings.",
+      "usageTitle": "This month's online bookings",
+      "usageDescription": "Each plan includes a number of online bookings per month. Bookings made by your team in the app don't count.",
+      "usageUnlimited": "Your plan has no limit on online bookings.",
+      "usageCount": "{used} of {quota} online bookings",
+      "usageCountUnlimited": "{used, plural, one {# online booking} other {# online bookings}} this month",
+      "stopped": "Your link stopped taking bookings: you reached this month's quota.",
+      "stoppedTrial": "Your link stopped taking bookings: you reached the free trial's quota.",
+      "overage": "Keep taking bookings past the quota, paying {price} per extra booking",
+      "overageHint": "Pay as you go: the extra bookings are added to your next bill. Turn it off at any time.",
+      "overageOn": "Pay as you go turned on.",
+      "overageOff": "Pay as you go turned off.",
+      "extraSoFar": "{extra, plural, one {# extra booking} other {# extra bookings}} this month: {cost}.",
+      "overageTrial": "Available on paid plans. The free trial includes {quota} online bookings: subscribe to a plan to keep going past them."
+    },
+    "plan": {
+      "planTitle": "Your plan",
+      "planDescription": "What your plan includes and how much of it you are using.",
+      "plans": {
+        "SOLO": "Solo",
+        "TEAM": "Team",
+        "BUSINESS": "Business"
+      },
+      "status": {
+        "TRIALING": "Free trial",
+        "ACTIVE": "Active",
+        "PAST_DUE": "Payment pending",
+        "CANCELED": "Canceled"
+      },
+      "trialEnds": "{days, plural, =0 {The trial ends today} one {# day left in the trial} other {# days left in the trial}} (until {date}). During the trial you have every feature, with the trial limits below.",
+      "readOnly": "Your subscription is inactive: you can still see your data, but changes are blocked.",
+      "changeSoon": "Choosing and changing plans, and paying online, are coming soon.",
+      "teamTitle": "Team",
+      "teamCount": "{used} of {max} professionals",
+      "teamUnlimited": "{used, plural, one {# professional} other {# professionals}} (no limit)",
+      "teamHint": "Pending invitations also take a seat.",
+      "bookingTitle": "Online bookings this month",
+      "bookingDescription": "Bookings made by clients on your link. Bookings your team makes in the app don't count.",
+      "exportsTitle": "PDF exports",
+      "exportsDescription": "Each PDF covers up to {days} days and {rows} rows.",
+      "exportsToday": "{used} of {max} PDFs today",
+      "exportsHint": "The count restarts every day.",
+      "exportsTrial": "The free trial has smaller PDF limits. Paid plans cover longer periods.",
+      "loadFailed": "Couldn't load your plan."
     }
   },
   "services": {
@@ -451,7 +496,9 @@
       "name_too_long": "Your name can have at most 120 characters.",
       "contact_required": "Enter a phone number or an email.",
       "invalid_phone": "Invalid phone number.",
-      "too_many_requests": "Too many attempts. Wait a few minutes and try again."
+      "too_many_requests": "Too many attempts. Wait a few minutes and try again.",
+      "unavailable": "Online booking isn't available right now. Please contact the business.",
+      "overage_trial": "Pay as you go needs a paid plan. Subscribe to keep taking online bookings."
     }
   },
   "schedule": {
@@ -930,5 +977,16 @@
     "notFoundTitle": "Booking page not found",
     "notFoundBody": "This link doesn't exist or online booking is turned off. Contact the business directly.",
     "poweredBy": "Online booking by <brand>Bizly</brand>"
+  },
+  "bookingQuota": {
+    "warning": "You've used {used} of the {quota} online bookings included this month.",
+    "trialWarning": "You've used {used} of the {quota} online bookings included in the free trial.",
+    "reached": "Your booking link reached this month's {quota} online bookings and stopped taking new ones. Turn on pay as you go ({price} per extra booking)?",
+    "trialReached": "Your booking link reached the {quota} online bookings of the free trial and stopped taking new ones. Subscribe to a plan to keep going.",
+    "enable": "Turn on ({price} each)",
+    "notNow": "Not now",
+    "enabled": "Pay as you go turned on: your link is taking bookings again.",
+    "enableFailed": "Couldn't turn on pay as you go.",
+    "overage": "{extra, plural, one {# extra online booking} other {# extra online bookings}} this month: {cost} on your next bill."
   }
 }

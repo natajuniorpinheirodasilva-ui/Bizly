@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import RoleBadge from "@/components/RoleBadge"
+import LocaleSwitcher from "@/components/LocaleSwitcher"
 import type { Role } from "@/components/Session"
 import { Card, Field, inputClass, primaryButtonClass } from "./ui"
 
@@ -135,6 +136,10 @@ export default function AccountTab() {
                     </div>
                 </Card>
             </form>
+
+            <Card title={t("languageTitle")} description={t("languageDescription")}>
+                <LocaleSwitcher className="text-foreground" />
+            </Card>
 
             <form onSubmit={savePassword}>
                 <Card

@@ -61,7 +61,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                 <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-6">
                     {items.map((item) => {
                         const isActive = pathname === item.href
-                        return (
+                        const link = (
                             <Link
                                 key={item.href}
                                 href={item.href}
@@ -75,6 +75,10 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                                 {t(item.labelKey)}
                             </Link>
                         )
+                        // settings sits apart, at the bottom of the panel
+                        return item.labelKey === "settings"
+                            ? <div key={item.href} className="mt-auto border-t border-border pt-4">{link}</div>
+                            : link
                     })}
                 </nav>
             </aside>
