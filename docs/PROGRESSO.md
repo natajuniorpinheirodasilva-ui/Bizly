@@ -5,9 +5,124 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — PDFs: limite do teste grátis e cota diária
+
+Commits `ce9bb59` (API) e `8c555b7` (frontend), junto com as duas entradas abaixo.
+
+**O que** (pedido do usuário: o teste grátis roda no plano Negócio e podia exportar um ano inteiro; se 800 de cada
+1.000 cadastros ficarem no teste, isso vira prejuízo): o teste grátis passa a ter os **menores** limites, seja qual for
+o plano, e toda empresa tem uma **cota de PDFs por dia**.
+
+**Como** (`exportlimits.go`):
+- `exportLimitsFor(plano, status)`: `TRIALING` → `trialExportLimits` = **31 dias, 1.000 linhas, 10 PDFs/dia**
+  (pior caso ~45 MB por ~35 ms). Pagos: Solo 31/1.500/**30 por dia**, Equipe 93/4.000/**60**, Negócio 366/8.000/**120**.
+  Cancelado ou atrasado mantém os limites do plano (exportar é leitura, que continua liberada).
+- `exportGate` conta os PDFs **iniciados** por empresa por dia (UTC); passou da cota → 429 `export.daily_limit` com
+  `{max}`. Os contadores ficam em memória (zeram ao reiniciar e valem por instância do servidor; anotado no TODO).
+- Cada exportação passou a ter três etapas: **valida** com consultas baratas (fuso, período, profissional), **pega a
+  vaga** (só aqui conta na cota) e **busca os dados**. Um pedido inválido não gasta vaga nem cota.
+- `GET /subscription` manda `export_limits.per_day`. A janela de exportação mostra "Até N PDFs por dia" e, no teste
+  grátis, "cada PDF cobre até 31 dias; os planos pagos permitem períodos maiores (até um ano)".
+
+**Decisões tomadas sem confirmação (revisar):** os números (teste 31 dias/1.000 linhas/10 por dia; cotas 30/60/120);
+dia da cota em UTC (vira às 21h no horário de Brasília).
+
+**Verificação:** `TestExportLimitsFor` (teste grátis nunca permite mais que nenhum plano pago; cancelado mantém o
+plano), `TestExportGateDailyQuota` (3 de 3, o 4º recusado, outra empresa não é afetada, o dia seguinte zera; pedido
+que não conseguiu vaga não conta); `go vet`, `go test ./...`, `tsc`, `next build`; 567 chaves e 80 códigos traduzidos.
+Ponta a ponta, **12 cenários** do teste grátis (limites na assinatura, 32 dias/um ano/clientes de um ano recusados,
+3 pedidos inválidos sem gastar cota, 10 PDFs no dia e o 11º com `export.daily_limit`, cota vale para clientes também,
+outra empresa com cota própria, virar cliente pagante libera um ano, Solo pago com 30/dia) + os **32** anteriores
+rodando como cliente pagante.
+
+---
+
+## 01/12/2026 — PDFs: período escolhido, limite por plano e fila
+
+Commits `ce9bb59` (API) e `8c555b7` (frontend), junto com a entrada abaixo.
+
+**O que** (pedido do usuário: gerar o PDF de um ano inteiro sem limite poderia derrubar o servidor): ao clicar em
+"Exportar PDF", abre uma janela que **pede o período**, com atalhos (esta semana, este mês, mês passado, últimos 3
+meses, este ano) e o aviso de quantos dias o plano permite. O limite depende do plano, e o servidor gera poucos PDFs
+ao mesmo tempo.
+
+**Medição** (`BenchmarkRenderPDF`, em `pdf_bench_test.go`): 1.000 linhas = 32 ms, 51 MB alocados, 128 KB;
+5.000 = 111 ms, 223 MB; 10.000 = 212 ms, 437 MB, 1 MB de PDF. O gargalo é **memória** (~44 KB por linha), não CPU.
+Um ano de uma barbearia de 3 cadeiras dá ~7.000 linhas (~300 MB por PDF).
+
+**Como** (`internal/httpapi/exportlimits.go`):
+- Limites por plano: **Solo 31 dias / 1.500 linhas**, **Equipe 93 dias / 4.000**, **Negócio (e teste grátis) 366
+  dias / 8.000**. Plano desconhecido ou sem assinatura = Solo. Período acima do limite → 400 `export.range_too_long`
+  com `{max}`; linhas além do limite são cortadas com uma nota no fim do PDF. `GET /subscription` passou a mandar
+  `export_limits` para a tela.
+- **Fila** (`exportGate`, no `Server`, não em variável global): no máximo **2 PDFs ao mesmo tempo** no servidor e
+  **1 por empresa**. Quem não consegue vaga em 15 s (ou já tem um rodando) recebe **429** `export.busy` com
+  `Retry-After: 5`. O lugar é pego antes da consulta ao banco (que também usa memória) e liberado no fim.
+- PDF de clientes ganhou `?start=&end=` opcional (data de cadastro); a agenda passou a exigir o período.
+- Frontend: `src/components/ExportDialog.tsx`, usado na agenda (começa com o período da tela e leva o filtro de
+  profissional) e em clientes ("Todos os clientes" ou "Cadastrados no período"; leva a busca). Atalhos acima do
+  limite ficam desabilitados; o botão só libera com período válido.
+
+**Decisões tomadas sem confirmação (revisar):** os números dos limites (31/93/366 dias, 1.500/4.000/8.000 linhas);
+2 PDFs simultâneos no servidor (subir quando houver máquina maior); 15 s de espera por vaga.
+
+**Verificação:** testes novos `TestExportLimitsFor` (planos maiores nunca permitem menos), `TestCheckExportRange`
+(31 vs 32 dias, um dia, mudança de horário de verão), `TestParseExportRange`, `TestExportGate` (mesma empresa
+recusada, segunda vaga para outra empresa, espera e desistência, vaga liberada durante a espera, pedido cancelado
+desiste na hora); `go vet`, `go test ./...`, `tsc`, `eslint`, `next build`; 564 chaves iguais e 79 códigos de erro
+traduzidos. Ponta a ponta, **32 cenários** (os 17 anteriores ajustados + `export_limits` na assinatura, clientes
+por período e acima do limite, agenda sem período, um ano no teste grátis e dois anos recusados, rajada de 4
+exportações da mesma empresa com 429 `export.busy`, duas empresas ao mesmo tempo, Solo 31 dias ok e 32 recusados,
+Equipe 3 meses ok e 4 recusados).
+
+---
+
+## 01/12/2026 — PDFs de clientes e da agenda
+
+Commits `ce9bb59` (API, com as dependências novas no `go.mod`/`go.sum`) e `8c555b7` (frontend).
+
+**O que:** os botões "Exportar PDF" das telas de clientes e de agenda passam a funcionar na API Go (antes chamavam
+rotas que só existiam no Python). O PDF sai no idioma de quem exporta, com acentos certos, datas e dinheiro no
+formato do idioma, cabeçalho da tabela repetido a cada página, "Página X de Y", data de geração e totais no fim.
+
+**Como:**
+- Dependências: `github.com/go-pdf/fpdf` (PDF em Go puro, sem cgo) e `golang.org/x/image` (fontes Go Regular e
+  Bold, embutidas no binário; cobrem latim, cirílico e grego, mas **não** chinês/japonês).
+- `internal/httpapi/pdf.go`: gerador de relatório em tabela reaproveitável (`renderPDF`), textos do PDF nos dois
+  idiomas (`pdfTexts`, o idioma vem de `users.locale`), `formatMoney` (centavos → "R$ 1.234,56" / "$1,234.56"),
+  `formatDate`, `fitText` (corta com "…" o que não cabe na coluna) e `pdfFilename` (nome ASCII seguro para o header).
+- `internal/httpapi/exports.go`:
+  - `GET /clients/export/pdf?q=` — **só dono/admin** (é a base inteira de clientes). Mesma busca da tela; todos os
+    clientes que batem, em ordem alfabética, até 5.000.
+  - `GET /appointments/export/pdf?start=&end=&staff_id=` — **todos os cargos** podem imprimir a agenda; a coluna
+    "Valor" e os totais em dinheiro só vão para dono/admin. Período de até 93 dias, filtro opcional por profissional
+    (precisa ser da empresa; senão 400 `staff.not_found`). Paisagem.
+  - O PDF é montado na memória antes de responder (erro nunca manda meio arquivo); `Cache-Control: no-store`.
+- CORS passou a expor `Content-Disposition`, para o navegador deixar o frontend ler o nome do arquivo.
+- Frontend: `src/lib/download.ts` (salva usando o nome mandado pela API); clientes exportam com a busca atual e o
+  botão some para o STAFF; a agenda exporta o período e o filtro de profissional da tela e mostra o erro traduzido.
+
+**Decisões tomadas sem confirmação (revisar):** exportar clientes é só para dono/admin (dados pessoais/LGPD);
+o profissional pode imprimir a agenda, sem valores; limite de 5.000 linhas por PDF.
+
+**Verificação:**
+- Testes novos: `TestFormatMoney` (BRL/USD/EUR/GBP, negativo, milhões, moeda desconhecida), `TestFormatDate`,
+  `TestPDFTexts` (as mesmas chaves nos dois idiomas e os fallbacks), `TestPDFFilename` (acentos, espaços, aspas,
+  só caracteres não latinos), `TestFitText`, `TestRenderPDF` (300 linhas em vários alfabetos → várias páginas;
+  relatório vazio).
+- `go vet`, `go test ./...`, `tsc`, `eslint` nos arquivos alterados, `next build`.
+- Ponta a ponta numa segunda instância com os dados realistas (3 profissionais, ~1.800 agendamentos), **17 cenários**:
+  PDF de clientes (200, `application/pdf`, nome do arquivo, CORS expondo o header), com busca, busca com byte
+  inválido, STAFF barrado (403), sem token (401); agenda do mês (várias páginas), de um profissional, do barbeiro
+  (sem valores), período invertido e maior que 93 dias (400), profissional inválido e de outra empresa (400), outra
+  empresa tentando imprimir a agenda do meu barbeiro (400) e recebendo só a própria agenda vazia.
+- Os PDFs gerados foram abertos e conferidos: acentos, colunas, quebras de página, rodapé e totais.
+
+---
+
 ## 01/12/2026 — Aba de comissões, "Meus ganhos" e confirmação na agenda
 
-**Ainda sem commit.**
+Commit `669383f` (feito pelo usuário).
 
 **O que** (pedido do usuário):
 - Era difícil saber quanto pagar a cada profissional, e o profissional não via quanto ganhou. O "não muda quando
@@ -49,7 +164,7 @@ Obs.: `eslint` acusa 2 erros antigos em `settings/` (arquivos que não mudaram).
 
 ## 01/12/2026 — Quem está logado, no cabeçalho
 
-**Ainda sem commit.**
+Commit `669383f` (feito pelo usuário).
 
 **O que:** a pedido do usuário (era difícil saber com qual conta e cargo se está logado). O cabeçalho mostra sempre
 o avatar com as iniciais, o **nome** e um **selo do cargo** (Dono em âmbar, Administrador em azul, Profissional em
@@ -66,7 +181,7 @@ verde) e, à esquerda, o **nome da barbearia** no lugar de "Espaço de trabalho"
 
 ## 01/12/2026 — Comissão por profissional
 
-**Ainda sem commit.**
+Commit `669383f` (feito pelo usuário).
 
 **O que:** o dono define, na página Equipe, o percentual de comissão de cada profissional (ex.: 40%). Cada atendimento
 concluído gera a comissão de quem atendeu. Na página Financeiro há o cartão **Comissões**, mês a mês: atendimentos

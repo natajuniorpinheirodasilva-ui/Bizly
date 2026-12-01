@@ -53,7 +53,13 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 
 ## Clients
 
-- [ ] `GET /api/v1/clients/export/pdf`
+- [x] `GET /api/v1/clients/export/pdf` (dono/admin, com a busca da tela)
+- [ ] PDF com nomes em chinês/japonês: a fonte Go não tem esses caracteres (embutir uma fonte CJK se precisar).
+- [ ] Exportar também em CSV/Excel (para o contador), se pedirem. CSV custa bem menos memória que PDF.
+- [ ] Revisar os limites de exportação por plano e a fila (2 simultâneos) quando houver servidor de produção.
+- [ ] Cota diária de PDFs está em memória (zera ao reiniciar, vale por instância): mover para o banco ou Redis
+  quando houver mais de uma instância da API.
+- [ ] Relatório muito grande: gerar em segundo plano e avisar quando estiver pronto, em vez de esperar na hora.
 
 ## Services
 
@@ -90,7 +96,7 @@ Referência: `git show python-backend-final:bizly-backend/app/api/<arquivo>.py`
 
 - [x] Services (`/services`)
 - [x] Appointments (`/appointments`), com profissional e conflito no banco
-- [ ] PDF da agenda (`/appointments/export/pdf`) e dos clientes
+- [x] PDF da agenda (`/appointments/export/pdf`) e dos clientes
 - [ ] `PUT /settings/company` (a aba "Negócio" ainda não salva) e as abas de configurações traduzidas
 - [ ] Conta e senha (`/settings/account`, `/settings/account/password`)
 - [ ] Settings (`/settings/company`, `/settings/hours`, `/settings/account`, `/settings/account/password`)

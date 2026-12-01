@@ -9,9 +9,9 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**Próximo: PDFs de clientes e agendamentos.**
-Comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
-Financeiro e comissões (01/12) têm decisões para revisar (ver PROGRESSO.md). As comissões ainda não foram commitadas.
+**Próximo: link de agendamento para o cliente final (plano de R$ 150).**
+PDFs, comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas estão prontos.
+Financeiro, comissões e PDFs (01/12) têm decisões para revisar (ver PROGRESSO.md).
 
 A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
 
@@ -23,8 +23,8 @@ com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
 3. ~~Equipe e permissões~~ (convite por link; STAFF não vê equipe, relatórios nem faturamento)
 4. ~~Financeiro~~ (lançamentos, painel com o dia e o mês, página "Financeiro" com gráficos; só dono/admin)
 5. ~~Comissão por profissional~~ (percentual por profissional, só o dono altera; relatório por mês no Financeiro)
-6. **PDFs de clientes e agendamentos.**
-7. Link de agendamento para o cliente final (plano de R$ 150).
+6. ~~PDFs de clientes e agendamentos~~ (clientes só dono/admin; agenda para todos, valores só dono/admin)
+7. **Link de agendamento para o cliente final (plano de R$ 150).**
 8. Lembrete no WhatsApp, pela API oficial da Meta, com cota de mensagens (plano de R$ 150).
 9. Pagamento (Stripe/Asaas).
 
@@ -97,6 +97,12 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
   Só o dono altera percentuais. Relatório exige o recurso `staff_reports` do plano (`hasFeature`); dono/admin veem
   todos (aba "Comissões" do Financeiro), STAFF vê só a própria linha ("Meus ganhos"). Inclui o previsto.
 - **Agenda:** STAFF vê e altera a agenda de todos, mas a tela pede confirmação ao mexer no atendimento de um colega.
+- **Exportações (PDF):** o período é sempre escolhido pelo usuário e limitado pelo plano (Solo 31 dias/1.500 linhas/
+  30 PDFs por dia, Equipe 93/4.000/60, Negócio 366/8.000/120; `exportLimitsByPlan`). O **teste grátis** tem os menores
+  limites, qualquer que seja o plano: 31 dias/1.000 linhas/10 por dia (`trialExportLimits`) — a maioria dos cadastros
+  fica no teste, então ele precisa custar pouco. Toda exportação nova: valida → `s.takeExportSlot` (fila: 2 por
+  servidor, 1 por empresa, cota diária; 429 `export.busy`/`export.daily_limit`) → busca os dados. Custo medido:
+  ~44 KB de memória por linha.
 
 ## Estado do código
 
@@ -116,7 +122,8 @@ RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 | `GET/POST /api/v1/transactions`, `PUT/DELETE /{id}` (entradas e despesas; só dono/admin) | feito, paginado (`?type=&from=&to=&q=`) |
 | `GET /api/v1/dashboard/stats` (valores só para dono/admin), `GET /api/v1/analytics?months=3\|6\|12` (só dono/admin) | feito |
 | `PUT /api/v1/team/members/{id}/commission` (só dono), `GET /api/v1/reports/commissions?from=&to=` (dono/admin, plano Equipe+) | feito |
-| `PUT /settings/company`, conta e senha, PDFs | a portar |
+| `GET /api/v1/clients/export/pdf?q=` (dono/admin), `GET /api/v1/appointments/export/pdf?start=&end=&staff_id=` | feito |
+| `PUT /settings/company`, conta e senha | a portar |
 
 O backend Python foi removido. Para consultar uma regra antiga:
 `git show python-backend-final:bizly-backend/app/api/appointments.py`
