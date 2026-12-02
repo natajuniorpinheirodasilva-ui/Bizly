@@ -1489,7 +1489,6 @@
     "pageOf": "Page {page} of {total}"
   },
   "admin": {
-    "notFound": "Page not found.",
     "codeTitle": "Access code",
     "codeHint": "Enter the 6 digits from your authenticator app.",
     "codeSubmit": "Enter",
@@ -1544,5 +1543,19 @@
     "save": "Save",
     "saved": "Subscription changed.",
     "saveFailed": "Couldn't save."
+  },
+  "notFound": {
+    "eyebrow": "Error 404",
+    "title": "This slot isn't on the schedule",
+    "text": "The page you're looking for doesn't exist or has moved. Check the link or head back home.",
+    "home": "Back to home",
+    "dashboard": "Go to dashboard",
+    "today": "Today",
+    "ghost": "Page not found",
+    "slots": {
+      "cut": "Haircut",
+      "beard": "Beard trim",
+      "combo": "Haircut and beard"
+    }
   }
 }

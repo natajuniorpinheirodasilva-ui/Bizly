@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { publicMessages } from "@/i18n/messages";
 import { cookies } from "next/headers";
 import { THEME_COOKIE, isTheme } from "@/lib/theme";
 import "./globals.css";
@@ -33,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
+  const messages = publicMessages(await getMessages());
   // a theme picked by the user is rendered on the server, so the page never flashes the other one
   const saved = (await cookies()).get(THEME_COOKIE)?.value;
   const theme = isTheme(saved) && saved !== "system" ? saved : undefined;
@@ -44,7 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${schibsted.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>
         <Toaster richColors position="bottom-right" />

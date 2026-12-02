@@ -1489,7 +1489,6 @@
     "pageOf": "Página {page} de {total}"
   },
   "admin": {
-    "notFound": "Página não encontrada.",
     "codeTitle": "Código de acesso",
     "codeHint": "Digite os 6 dígitos do seu app autenticador.",
     "codeSubmit": "Entrar",
@@ -1544,5 +1543,19 @@
     "save": "Salvar",
     "saved": "Assinatura alterada.",
     "saveFailed": "Não foi possível salvar."
+  },
+  "notFound": {
+    "eyebrow": "Erro 404",
+    "title": "Esse horário não está na agenda",
+    "text": "A página que você procurou não existe ou mudou de endereço. Confira o link ou volte para o início.",
+    "home": "Voltar ao início",
+    "dashboard": "Ir para o painel",
+    "today": "Hoje",
+    "ghost": "Página não encontrada",
+    "slots": {
+      "cut": "Corte",
+      "beard": "Barba",
+      "combo": "Corte e barba"
+    }
   }
 }

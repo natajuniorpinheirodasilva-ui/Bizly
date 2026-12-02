@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl"
 import { LogOut, Search, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import Logo from "@/components/Logo"
+import NotFoundView from "@/components/NotFoundView"
 import Pagination from "@/components/ui/Pagination"
 import { useApiError } from "@/lib/apiError"
 
@@ -96,16 +97,8 @@ export default function AdminPage() {
 
     if (phase === "loading") return <main className="min-h-screen bg-background" />
 
-    if (phase === "notfound") {
-        return (
-            <main className="flex min-h-screen items-center justify-center bg-background p-6 text-center">
-                <div>
-                    <p className="font-display text-5xl font-bold text-foreground">404</p>
-                    <p className="mt-2 text-foreground-muted">{t("notFound")}</p>
-                </div>
-            </main>
-        )
-    }
+    // e.g. the session ended while the page was open: same page as any unknown URL
+    if (phase === "notfound") return <NotFoundView loggedIn />
 
     if (phase === "code") {
         return (

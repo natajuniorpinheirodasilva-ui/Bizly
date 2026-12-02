@@ -9,7 +9,19 @@ const apiUrl = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http:/
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
+    return {
+      // /admin shows the internal admin page only when src/proxy.ts confirmed an admin (it always sets this
+      // header); a rewrite here stays inside the server, unlike a proxy.ts rewrite behind -H 127.0.0.1
+      beforeFiles: [
+        {
+          source: "/admin",
+          has: [{ type: "header", key: "x-bizly-admin-page", value: "1" }],
+          destination: "/admin-area",
+        },
+      ],
+      afterFiles: [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }],
+      fallback: [],
+    };
   },
 };
 
