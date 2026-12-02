@@ -1,5 +1,5 @@
+import LegalPage from "@/components/legal/LegalPage"
+
 export default function Privacy() {
-    return (
-        <div>Privacy</div>
-    )
+    return <LegalPage doc="privacy" />
 }

@@ -32,7 +32,7 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
   o cliente forja o IP e escapa dos limites por IP (o limite por e-mail continua valendo). Se o Next e a API ficarem
   em máquinas diferentes, use o segredo compartilhado (`PROXY_SECRET`, como no `deploy/free`).
 - [ ] **Recuperação de senha** — adiada (01/12): precisa de SMTP / serviço de e-mail. Hoje `/passwordreset` só avisa que não está disponível.
-- [ ] **Termos de uso e Política de privacidade** (LGPD): as páginas `/terms` e `/privacy` estão vazias e o cadastro aponta para elas.
+- [x] **Termos de uso e Política de privacidade** (02/12). Texto não revisado por advogado; configurar `SUPPORT_CONTACT`.
 - [ ] **Contato de suporte** (e-mail ou WhatsApp) na landing, no rodapé e na página de senha.
 - [ ] **Visual do painel** no mesmo estilo da landing (fonte dos títulos, cor de tinta).
 

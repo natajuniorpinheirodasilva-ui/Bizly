@@ -1,5 +1,5 @@
+import LegalPage from "@/components/legal/LegalPage"
+
 export default function Terms() {
-    return (
-        <div>Terms</div>
-    )
+    return <LegalPage doc="terms" />
 }

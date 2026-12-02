@@ -1304,5 +1304,152 @@
     "system": "same as device",
     "light": "light",
     "dark": "dark"
+  },
+  "legal": {
+    "updated": "Last updated: December 2, 2026.",
+    "contactFallback": "the support contact shown on the website",
+    "terms": {
+      "title": "Terms of use",
+      "intro": "These terms apply to everyone who uses Bizly: business owners, their teams and the clients who book through the link. By creating an account or using the service, you agree to them. Questions: {contact}.",
+      "sections": [
+        {
+          "h": "The service",
+          "p": [
+            "Bizly is an online system for scheduling, clients, services, finances and commissions for appointment-based businesses, with a public page where the business's clients can book.",
+            "Bizly is at an early stage. Features may change, be added or removed, and we will announce important changes."
+          ]
+        },
+        {
+          "h": "Account and access",
+          "p": [
+            "Using the dashboard requires an account with a name, email and password. You are responsible for keeping your password secret and for what is done with your account.",
+            "The account owner can invite team members and decide what each one can see and do, and is responsible for the access they grant.",
+            "If you suspect someone used your account, change your password and use \"Log out of all other devices\" in Settings."
+          ]
+        },
+        {
+          "h": "Free trial, plans and payment",
+          "p": [
+            "Every new account has a 14-day free trial, no card needed. When the trial ends, the account becomes read-only until a plan is chosen; nothing is deleted because of that.",
+            "Plans, prices and limits are on the Bizly home page. Billing is monthly, through the payment method given when subscribing. Pay-as-you-go for extra bookings is only charged if the owner turns it on.",
+            "Prices may change; we will give at least 30 days' notice, and the change applies from the next billing cycle."
+          ]
+        },
+        {
+          "h": "Acceptable use",
+          "p": [
+            "You may not use Bizly for illegal activities, spam, trying to access other businesses' data, testing security flaws without permission, deliberately overloading the system, or reselling the service without an agreement.",
+            "We may suspend accounts that break these terms, with notice when possible."
+          ]
+        },
+        {
+          "h": "Your clients' data",
+          "p": [
+            "The data you enter about your clients (name, phone, email, notes, appointments) belongs to your business. Under Brazil's LGPD you are the controller of that data and Bizly is the processor, handling it only to provide the service.",
+            "You must have a legitimate reason to keep that data and inform your clients about it. Do not store sensitive data (such as detailed health information) beyond what the service requires."
+          ]
+        },
+        {
+          "h": "Availability and liability",
+          "p": [
+            "We do our best to keep Bizly online and your data safe, but as an early-stage service we do not guarantee uninterrupted operation. We recommend exporting your PDF reports from time to time.",
+            "Bizly is not liable for indirect losses, such as lost profits, or for decisions based on its reports. Nothing in these terms limits rights guaranteed by consumer protection law."
+          ]
+        },
+        {
+          "h": "Cancellation and deletion",
+          "p": [
+            "You can stop using Bizly at any time. To delete the account and the business data, contact {contact}; deletion is done within 30 days."
+          ]
+        },
+        {
+          "h": "Changes to these terms",
+          "p": [
+            "We may update these terms. Important changes will be announced in Bizly or by email before they take effect."
+          ]
+        },
+        {
+          "h": "Governing law",
+          "p": [
+            "These terms are governed by the laws of Brazil."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "This policy explains what data Bizly keeps, why, and your rights under Brazil's General Data Protection Law (LGPD). For any request about your data: {contact}.",
+      "sections": [
+        {
+          "h": "Who is responsible for each piece of data",
+          "p": [
+            "Your account data (owner or team): Bizly decides how it is processed and is the controller.",
+            "Data a business enters about its own clients, including what is given on the booking link: the business is the controller and Bizly is the processor, handling it only to provide the service to the business."
+          ]
+        },
+        {
+          "h": "Data we keep",
+          "p": [
+            "Account: name, email, password (stored only as an irreversible argon2id hash), language and team role.",
+            "Business: name, currency, time zone, opening hours, services, financial entries and commissions.",
+            "The business's clients: name, phone, email, notes and appointment history.",
+            "Online booking: name, phone and, if given, email of the person booking.",
+            "Technical data: IP address and browser of each login session, and the cookies described below."
+          ]
+        },
+        {
+          "h": "How we use it",
+          "p": [
+            "To provide the service (schedule, reports, online booking), keep accounts secure (sessions, login attempt limits, abuse prevention), bill the subscription and contact you about your account.",
+            "We do not sell data, do not use it for advertising and never message your business's clients on our own."
+          ]
+        },
+        {
+          "h": "Legal bases",
+          "p": [
+            "Performance of the contract (providing the service you subscribed to or are trying), legitimate interest (security and fraud prevention) and legal obligations. For a business's client data, the legal basis is defined by the business."
+          ]
+        },
+        {
+          "h": "Cookies",
+          "p": [
+            "We only use necessary cookies: bizly_session (keeps you logged in; page scripts cannot read it), NEXT_LOCALE (language) and bizly_theme (light or dark theme). No advertising or tracking cookies."
+          ]
+        },
+        {
+          "h": "Who we share it with",
+          "p": [
+            "Providers that host the system and the database, which process data only to keep Bizly running. Some are outside Brazil; in those cases we require security standards compatible with the LGPD.",
+            "Authorities, only when required by law."
+          ]
+        },
+        {
+          "h": "Security",
+          "p": [
+            "HTTPS connections, hashed passwords, sessions that can be ended at any time and isolation between businesses in the database: each business can only access its own data.",
+            "If a security incident may cause risk, we will notify those affected and the ANPD as required by law."
+          ]
+        },
+        {
+          "h": "How long we keep it",
+          "p": [
+            "As long as the account exists. Login records are deleted up to 30 days after the session expires. When you ask to delete the account, we delete the data within 30 days, except what the law requires us to keep; backups are overwritten in their normal cycle."
+          ]
+        },
+        {
+          "h": "Your rights",
+          "p": [
+            "You can ask for confirmation that we process your data, access, correction, deletion, portability, information about sharing and review of consent, as provided in article 18 of the LGPD. We will answer within 15 days.",
+            "If you are a client of a business that uses Bizly, send the request to that business; if it does not answer, contact us and we will help."
+          ]
+        },
+        {
+          "h": "Changes to this policy",
+          "p": [
+            "We may update this policy. The date at the top shows the current version, and important changes will be announced before they take effect."
+          ]
+        }
+      ]
+    }
   }
 }

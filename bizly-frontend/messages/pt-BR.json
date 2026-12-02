@@ -1304,5 +1304,152 @@
     "system": "igual ao aparelho",
     "light": "claro",
     "dark": "escuro"
+  },
+  "legal": {
+    "updated": "Última atualização: 2 de dezembro de 2026.",
+    "contactFallback": "o contato de suporte informado no site",
+    "terms": {
+      "title": "Termos de uso",
+      "intro": "Estes termos valem para quem usa o Bizly: donos de negócio, suas equipes e os clientes que agendam pelo link. Ao criar uma conta ou usar o serviço, você concorda com eles. Dúvidas: {contact}.",
+      "sections": [
+        {
+          "h": "O serviço",
+          "p": [
+            "O Bizly é um sistema online de agenda, clientes, serviços, financeiro e comissões para negócios que trabalham com hora marcada, com uma página pública onde os clientes do negócio podem agendar.",
+            "O Bizly está em fase inicial. Recursos podem mudar, ser adicionados ou removidos, e avisaremos sobre mudanças importantes."
+          ]
+        },
+        {
+          "h": "Conta e acesso",
+          "p": [
+            "Para usar o painel é preciso criar uma conta com nome, e-mail e senha. Você é responsável por manter a senha em segredo e pelo que for feito com a sua conta.",
+            "O dono da conta pode convidar pessoas da equipe e definir o que cada uma pode ver e fazer. O dono responde pelos acessos que concede.",
+            "Se suspeitar que alguém usou sua conta, troque a senha e use \"Sair de todos os outros aparelhos\" em Configurações."
+          ]
+        },
+        {
+          "h": "Teste grátis, planos e pagamento",
+          "p": [
+            "Toda conta nova tem 14 dias de teste grátis, sem cartão. Ao fim do teste, a conta fica disponível só para consulta até a escolha de um plano; nada é apagado por causa disso.",
+            "Os planos, preços e limites estão na página inicial do Bizly. A cobrança é mensal, no meio de pagamento informado ao assinar. O pague pelo uso de agendamentos extras só é cobrado se o dono ativar.",
+            "Preços podem mudar; avisaremos com pelo menos 30 dias de antecedência, e a mudança vale a partir do ciclo seguinte."
+          ]
+        },
+        {
+          "h": "Uso permitido",
+          "p": [
+            "É proibido usar o Bizly para atividades ilegais, enviar spam, tentar acessar dados de outros negócios, testar falhas de segurança sem autorização, sobrecarregar o sistema de propósito ou revender o serviço sem acordo.",
+            "Podemos suspender contas que violem estes termos, avisando quando possível."
+          ]
+        },
+        {
+          "h": "Dados dos clientes do seu negócio",
+          "p": [
+            "Os dados que você cadastra sobre os seus clientes (nome, telefone, e-mail, observações, agendamentos) pertencem ao seu negócio. Você é o controlador desses dados pela LGPD e o Bizly atua como operador, tratando-os só para prestar o serviço.",
+            "Cabe a você ter motivo legítimo para guardar esses dados e informar seus clientes sobre isso. Não cadastre dados sensíveis (como informações de saúde detalhadas) além do necessário para o atendimento."
+          ]
+        },
+        {
+          "h": "Disponibilidade e responsabilidade",
+          "p": [
+            "Fazemos o possível para manter o Bizly no ar e os dados seguros, mas, por ser um serviço em fase inicial, não garantimos funcionamento sem interrupções. Recomendamos exportar seus relatórios em PDF de tempos em tempos.",
+            "O Bizly não responde por prejuízos indiretos, como lucros cessantes, nem por decisões tomadas com base nos relatórios. Nada nestes termos limita direitos garantidos pelo Código de Defesa do Consumidor."
+          ]
+        },
+        {
+          "h": "Cancelamento e exclusão",
+          "p": [
+            "Você pode parar de usar o Bizly a qualquer momento. Para excluir a conta e os dados do negócio, fale com {contact}; a exclusão é feita em até 30 dias."
+          ]
+        },
+        {
+          "h": "Mudanças nestes termos",
+          "p": [
+            "Podemos atualizar estes termos. Mudanças importantes serão avisadas no próprio Bizly ou por e-mail antes de valerem."
+          ]
+        },
+        {
+          "h": "Lei aplicável",
+          "p": [
+            "Estes termos seguem as leis do Brasil."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Política de privacidade",
+      "intro": "Esta política explica quais dados o Bizly guarda, para quê e quais são os seus direitos pela Lei Geral de Proteção de Dados (LGPD). Para qualquer pedido sobre seus dados: {contact}.",
+      "sections": [
+        {
+          "h": "Quem cuida de cada dado",
+          "p": [
+            "Dados da sua conta (dono ou equipe): o Bizly decide como são tratados e é o controlador.",
+            "Dados que um negócio cadastra sobre os próprios clientes, inclusive os informados no link de agendamento: o negócio é o controlador e o Bizly é o operador, que trata esses dados só para prestar o serviço ao negócio."
+          ]
+        },
+        {
+          "h": "Dados que guardamos",
+          "p": [
+            "Conta: nome, e-mail, senha (guardada só em forma criptografada com argon2id, que não pode ser revertida), idioma e cargo na equipe.",
+            "Negócio: nome, moeda, fuso horário, horário de funcionamento, serviços, lançamentos financeiros e comissões.",
+            "Clientes do negócio: nome, telefone, e-mail, observações e histórico de agendamentos.",
+            "Agendamento online: nome, telefone e, se informado, e-mail de quem agenda.",
+            "Dados técnicos: endereço IP e navegador de cada sessão de login, e os cookies descritos abaixo."
+          ]
+        },
+        {
+          "h": "Para que usamos",
+          "p": [
+            "Para prestar o serviço (agenda, relatórios, agendamento online), manter a conta segura (sessões, limite de tentativas de login, prevenção de abuso), cobrar a assinatura e falar com você sobre a conta.",
+            "Não vendemos dados, não usamos para publicidade e não mandamos mensagens aos clientes do seu negócio por conta própria."
+          ]
+        },
+        {
+          "h": "Bases legais",
+          "p": [
+            "Execução do contrato (prestar o serviço que você contratou ou está testando), legítimo interesse (segurança e prevenção de fraude) e cumprimento de obrigações legais. Para os dados de clientes do negócio, a base legal é definida pelo próprio negócio."
+          ]
+        },
+        {
+          "h": "Cookies",
+          "p": [
+            "Usamos só cookies necessários: bizly_session (mantém você conectado; não pode ser lido por scripts da página), NEXT_LOCALE (idioma) e bizly_theme (tema claro ou escuro). Não usamos cookies de publicidade nem de rastreamento."
+          ]
+        },
+        {
+          "h": "Com quem compartilhamos",
+          "p": [
+            "Com provedores que hospedam o sistema e o banco de dados, que só processam os dados para manter o Bizly funcionando. Alguns ficam fora do Brasil; nesses casos exigimos padrões de segurança compatíveis com a LGPD.",
+            "Com autoridades, só quando a lei obrigar."
+          ]
+        },
+        {
+          "h": "Segurança",
+          "p": [
+            "Conexões com HTTPS, senhas criptografadas, sessões que podem ser encerradas a qualquer momento e isolamento entre empresas no banco de dados: cada negócio só acessa os próprios dados.",
+            "Se acontecer um incidente de segurança que possa causar risco, avisaremos os afetados e a ANPD como manda a lei."
+          ]
+        },
+        {
+          "h": "Por quanto tempo guardamos",
+          "p": [
+            "Enquanto a conta existir. Registros de login são apagados até 30 dias depois que a sessão expira. Ao pedir a exclusão da conta, apagamos os dados em até 30 dias, exceto o que a lei obrigar a guardar; cópias de segurança são sobrescritas no ciclo normal."
+          ]
+        },
+        {
+          "h": "Seus direitos",
+          "p": [
+            "Você pode pedir confirmação de que tratamos seus dados, acesso, correção, exclusão, portabilidade, informação sobre compartilhamento e revisão de consentimento, conforme o artigo 18 da LGPD. Responderemos em até 15 dias.",
+            "Se você é cliente de um negócio que usa o Bizly, faça o pedido ao próprio negócio; se ele não responder, fale conosco e ajudaremos."
+          ]
+        },
+        {
+          "h": "Mudanças nesta política",
+          "p": [
+            "Podemos atualizar esta política. A data no topo mostra a versão atual, e mudanças importantes serão avisadas antes de valerem."
+          ]
+        }
+      ]
+    }
   }
 }

@@ -5,6 +5,23 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Termos de uso e política de privacidade
+
+Ainda sem commit.
+
+**O que:** `/terms` e `/privacy` estavam vazias (o cadastro aponta para elas). Agora têm texto em pt-BR e en, em
+`messages/*.json` (`legal.terms`, `legal.privacy`), renderizado por `components/legal/LegalPage.tsx`.
+O contato vem da variável `SUPPORT_CONTACT` (servidor); sem ela aparece "o contato de suporte informado no site".
+Papéis pela LGPD: o Bizly é controlador dos dados da conta e operador dos dados dos clientes de cada negócio.
+Cookies listados: `bizly_session`, `NEXT_LOCALE`, `bizly_theme`.
+
+**Verificação:** `tsc`, `eslint`, `next build`; as duas páginas renderizam com 9 e 10 seções.
+
+**Para revisar:** não é texto de advogado. Compromissos assumidos no texto: aviso de 30 dias para mudar preço,
+exclusão em até 30 dias, resposta a pedidos LGPD em até 15 dias, notificar a ANPD em incidente, exigir padrões
+compatíveis com a LGPD dos provedores fora do Brasil. Configurar `SUPPORT_CONTACT` na Vercel.
+---
+
 ## 01/12/2026 — Kit de deploy grátis: Neon + Render + Vercel
 
 Commit `d614383`.
