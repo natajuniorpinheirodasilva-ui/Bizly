@@ -36,6 +36,9 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] **Contato de suporte** (e-mail ou WhatsApp) na landing, no rodapé e na página de senha.
 - [ ] **Visual do painel** no mesmo estilo da landing (fonte dos títulos, cor de tinta).
 
+- [x] **Área de administrador** (`/admin`, 02/12): 2FA obrigatório, e-mails só no servidor, auditoria.
+  Configurar `ADMIN_EMAILS` e `ADMIN_TOTP_SECRET` no Render (`go run ./cmd/admin-totp`).
+
 ## Planos
 
 - [x] Planos Solo (1 profissional), Team (até 10) e Business (ilimitado) na migration `00002_plans.sql`.

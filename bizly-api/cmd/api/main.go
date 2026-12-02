@@ -74,9 +74,15 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
+	api := httpapi.NewServer(pool, logger, cfg.JWTSecret, cfg.Env == "production", cfg.ProxySecret)
+	api.EnableAdmin(cfg.AdminEmails, cfg.AdminTOTPSecret)
+	if len(cfg.AdminEmails) > 0 {
+		logger.Info("admin area on", "admins", len(cfg.AdminEmails))
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewServer(pool, logger, cfg.JWTSecret, cfg.Env == "production", cfg.ProxySecret).Routes(),
+		Handler:           api.Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

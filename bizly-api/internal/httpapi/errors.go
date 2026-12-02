@@ -38,6 +38,12 @@ var (
 	errClientNameTooLong     = apiError{"client.name_too_long", "Please, insert a shorter name"}
 	errClientContactRequired = apiError{"client.contact_required", "Please, provide at least one contact method"}
 	errClientInvalidStatus   = apiError{"client.invalid_status", "Invalid status"}
+	errNotFound              = apiError{"not_found", "Not found"}
+	errAdminHeader           = apiError{"admin.bad_request", "Missing admin request header"}
+	errAdminStepUp           = apiError{"admin.step_up_required", "Enter the 6-digit code to open the admin area"}
+	errAdminBadCode          = apiError{"admin.bad_code", "Invalid or already used code"}
+	errAdminInvalid          = apiError{"admin.invalid", "Invalid plan, status or date"}
+	errAdminReason           = apiError{"admin.reason_required", "Write a reason (3 to 500 characters)"}
 	errClientNotesTooLong    = apiError{"client.notes_too_long", "Notes can have at most 1000 characters"}
 	// 409 with params.name: another client has this phone; resend with confirmDuplicatePhone to save anyway
 	errClientPhoneExists = apiError{"client.phone_exists", "Another client already has this phone"}

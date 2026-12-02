@@ -26,6 +26,8 @@ type Server struct {
 	loginByIP    *rateLimiter
 	loginByEmail *rateLimiter
 	signupByIP   *rateLimiter
+	// platform admin; nil = admin area off (see admin.go)
+	admin *adminGate
 }
 
 func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCookies bool, proxySecret string) *Server {
@@ -49,6 +51,14 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/auth/me", s.requireAuth(s.handleMe))
 	mux.HandleFunc("POST /api/v1/auth/logout", s.requireAuth(s.handleLogout))
 	mux.HandleFunc("POST /api/v1/auth/logout-others", s.requireAuth(s.handleLogoutOthers))
+
+	// platform admin: 404 for everyone else; data routes need the 2FA cookie (admin.go)
+	mux.HandleFunc("POST /api/v1/admin/verify", s.requireAdmin(false, s.handleAdminVerify))
+	mux.HandleFunc("POST /api/v1/admin/logout", s.requireAdmin(false, s.handleAdminLogout))
+	mux.HandleFunc("GET /api/v1/admin/overview", s.requireAdmin(true, s.handleAdminOverview))
+	mux.HandleFunc("GET /api/v1/admin/companies", s.requireAdmin(true, s.handleAdminCompanies))
+	mux.HandleFunc("PATCH /api/v1/admin/companies/{id}/subscription", s.requireAdmin(true, s.handleAdminUpdateSubscription))
+	mux.HandleFunc("GET /api/v1/admin/audit", s.requireAdmin(true, s.handleAdminAudit))
 	// own preferences stay editable even with an inactive subscription
 	mux.HandleFunc("PATCH /api/v1/auth/me", s.requireAuth(s.handleUpdateMe))
 	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)

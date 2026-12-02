@@ -2,6 +2,9 @@
 package config
 
 import (
+	"strings"
+
+	"bizly-api/internal/auth"
 	"errors"
 	"fmt"
 	"net/url"
@@ -39,6 +42,11 @@ type Config struct {
 	// ProxySecret: requests carrying it in X-Origin-Secret came through our frontend's edge
 	// (Vercel), so their X-Forwarded-For can be trusted. Empty = no such proxy.
 	ProxySecret string
+
+	// Platform admin (/api/v1/admin): emails allowed (ADMIN_EMAILS, comma-separated) and the 2FA secret
+	// (ADMIN_TOTP_SECRET, base32). Both live only in the server environment; empty = admin area off.
+	AdminEmails     []string
+	AdminTOTPSecret []byte
 }
 
 func Load() (Config, error) {
@@ -92,6 +100,19 @@ func Load() (Config, error) {
 
 	if len(cfg.JWTSecret) < 32 {
 		return Config{}, errors.New("JWT_SECRET must be at least 32 characters")
+	}
+
+	if emails := os.Getenv("ADMIN_EMAILS"); emails != "" {
+		for _, e := range strings.Split(emails, ",") {
+			if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+				cfg.AdminEmails = append(cfg.AdminEmails, e)
+			}
+		}
+		key, err := auth.DecodeTOTPSecret(os.Getenv("ADMIN_TOTP_SECRET"))
+		if err != nil {
+			return Config{}, fmt.Errorf("ADMIN_EMAILS is set, so ADMIN_TOTP_SECRET must be a valid secret (go run ./cmd/admin-totp): %w", err)
+		}
+		cfg.AdminTOTPSecret = key
 	}
 
 	if cfg.ProxySecret != "" && len(cfg.ProxySecret) < 32 {
