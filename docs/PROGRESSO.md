@@ -5,6 +5,22 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Logo
+
+Ainda sem commit.
+
+**O que:** marca "Bizly" (`components/Logo.tsx`): o nome na fonte dos títulos, com um traço de marca-texto amarelo
+por baixo que termina num check verde-petróleo ("horário marcado"), inspirado na ideia do sublinhado da Amazon sem
+copiar a seta. Ícone (`src/app/icon.svg`, também em `public/brand/bizly-icon.svg`): "b" desenhado em traço sobre o
+mesmo sublinhado com check, em quadrado tinta; vira o favicon pelo Next. Aplicada no cabeçalho da landing, nas telas
+de conta e no menu lateral do painel.
+
+**Verificação:** `tsc`, `eslint`, `next build`; prints claro e escuro (a primeira versão, com o amarelo atrás das
+letras, ficava ilegível no escuro e foi trocada pelo sublinhado); o `<link rel="icon">` sai no HTML.
+
+**Para revisar:** proposta inicial; o menu lateral do painel não foi visto em print.
+---
+
 ## 02/12/2026 — Termos de uso e política de privacidade
 
 Ainda sem commit.

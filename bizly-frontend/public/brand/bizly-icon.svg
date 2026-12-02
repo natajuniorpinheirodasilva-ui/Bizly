@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#2a1f1b"/>
+  <!-- a drawn "b" over the wordmark's highlighter stroke, which ends in a check -->
+  <path d="M22 11 V41" stroke="#f6efe9" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="32.5" cy="31.5" r="10" fill="none" stroke="#f6efe9" stroke-width="7"/>
+  <path d="M12 52 L40 50 L44 54 L53 43" fill="none" stroke="#ffe45c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

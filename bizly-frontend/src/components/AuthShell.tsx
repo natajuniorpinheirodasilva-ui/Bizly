@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl"
 import Footer from "@/components/Footer"
 import FormInput from "@/components/ui/FormInput"
 import ThemeToggle from "@/components/ThemeToggle"
+import Logo from "@/components/Logo"
 
 // Shared frame of the account pages (login, sign-up, password, invitation): same header and type as the landing.
 export default function AuthShell({ title, subtitle, children, below }: {
@@ -19,8 +20,8 @@ export default function AuthShell({ title, subtitle, children, below }: {
         <div className="flex min-h-screen flex-col bg-background text-foreground">
             <header className="border-b border-border/70">
                 <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-                    <Link href="/" className="font-display text-2xl font-extrabold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-                        Bizly
+                    <Link href="/" aria-label="Bizly" className="rounded text-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                        <Logo />
                     </Link>
                     <ThemeToggle />
                 </div>

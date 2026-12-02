@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Logo from "@/components/Logo"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, Users, Scissors, Calendar, Settings, X, BarChart3, UserCog, Wallet } from "lucide-react"
 import { useTranslations } from "next-intl"
@@ -45,8 +46,8 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
                     }`}
             >
                 <div className="flex h-16 shrink-0 items-center justify-between px-6 border-b border-border">
-                    <Link href="/dashboard" className="text-xl font-bold tracking-tight text-foreground">
-                        Biz<span className="text-primary">ly</span>
+                    <Link href="/dashboard" aria-label="Bizly" className="text-xl">
+                        <Logo />
                     </Link>
 
                     <button
