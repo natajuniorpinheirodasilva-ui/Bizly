@@ -151,7 +151,8 @@ Abrir <http://localhost:3000>.
 ## Área de administrador
 
 Em `/admin` (sem link no site): números das assinaturas, lista de empresas, troca de plano/status/datas (com
-motivo obrigatório) e histórico de ações. Para quem não é admin, a página e a API respondem "não encontrado".
+motivo obrigatório) e histórico de ações. Para quem não é admin, `/admin` é igual a qualquer endereço que não existe
+(mesma página 404, mesmo status), e a API também responde "não encontrado".
 
 Para entrar é preciso **as três coisas**: estar logado no Bizly com uma conta cujo e-mail está em `ADMIN_EMAILS`,
 e o **código de 6 dígitos** de um app autenticador (Google Authenticator, 1Password, Authy...).

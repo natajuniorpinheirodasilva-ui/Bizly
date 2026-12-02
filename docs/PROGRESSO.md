@@ -5,6 +5,58 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Página 404 do Bizly e /admin indistinguível de uma URL qualquer
+
+Commit `26daa55`.
+
+**O que** (pedido do usuário: trocar a 404 padrão do Next por uma com a cara do Bizly e usar a mesma no admin,
+para a 404 falsa do admin ficar convincente):
+- **Página 404** (`src/app/not-found.tsx` e `src/components/NotFoundView.tsx`): "Erro 404 · Esse horário não está
+  na agenda", com um cartão de agenda em que o horário 04:04 está vazio. Tem um botão só, que muda conforme a
+  sessão: logado, "Ir para o painel"; sem login, "Voltar ao início". Logado não faz sentido ir para o início,
+  porque o `proxy.ts` manda para o painel. Funciona nos temas claro e escuro e no celular.
+- **/admin igual a qualquer URL inexistente:** antes, a página de admin respondia 200 e mostrava um "404" próprio,
+  montado no navegador. Agora:
+  - A página mudou para a rota interna `src/app/admin-area`.
+  - O `proxy.ts` pergunta à API se o visitante é admin. A resposta conta como "sim" se for 200, ou 401 com
+    `admin.step_up_required`. Qualquer outro 401, como sessão falsa ou vencida, conta como "não".
+  - O `proxy.ts` sempre escreve o cabeçalho `x-bizly-admin-page` (1 ou 0), então o cliente não consegue forjá-lo.
+  - O `next.config.ts` só leva `/admin` até `/admin-area` quando esse cabeçalho é "1". Para os outros, `/admin`
+    não é uma rota, e eles recebem a 404 genuína do Next.
+  - Abrir `/admin-area` direto também dá 404, porque o layout confere o mesmo cabeçalho.
+- **Textos do admin fora das páginas públicas** (`src/i18n/messages.ts`): o `NextIntlClientProvider` enviava todas
+  as traduções para todas as páginas, inclusive "Entrou no admin" e os erros do admin. Isso entregava que a área
+  existe. Agora o layout raiz tira `admin` e `errors.admin`, e só o layout do admin manda o conjunto completo.
+
+**Decisões técnicas:**
+- Tentei e descartei duas abordagens:
+  - **`notFound()` dentro da página:** no Next 16 isso gera um HTML de emergência
+    (`<html id="__next_error__">`, sem CSS), e a 404 é montada no navegador. Na tela fica igual, mas no
+    código-fonte fica diferente da 404 normal.
+  - **Rewrite no `proxy.ts`:** o caminho interno aparecia no HTML. Além disso, com `next start -H 127.0.0.1`
+    (o kit da Oracle), o Next transforma esse rewrite numa chamada HTTP para `localhost` e quebra com erro 500.
+    O rewrite do `next.config` não tem esse problema.
+
+**Verificação:** `tsc`, `eslint`, `next build`; chaves iguais nos dois idiomas. Testei de ponta a ponta com uma API
+de teste (8091, com `ADMIN_EMAILS`) e o `next start -H 127.0.0.1`:
+
+| Visitante | `/admin` | `/admin-area` |
+|---|---|---|
+| Sem login | 404 | 404 |
+| Cookie falso | 404 | 404 |
+| Usuário comum | 404 | 404 |
+| Cabeçalho forjado | 404 | 404 |
+| Admin | **200**, mostra o pedido do código | 404 |
+| Admin com `Host` de outro domínio (como atrás do Caddy) | 200 | — |
+
+- O HTML do `/admin` para quem não é admin é idêntico ao de `/zzzzz`, trocando só o caminho.
+- `/` e `/zzzzz` não contêm nenhum texto do admin.
+- Prints no Edge headless: claro, escuro e 500 px.
+
+**Para revisar:** os nomes do cartão (Lucas, Rafael, João) são exemplos fixos, como no cartão da landing.
+
+---
+
 ## 02/12/2026 — Deploy grátis: URL do banco colada com sobra
 
 Commit `c61ca3d`.
