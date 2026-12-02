@@ -6,6 +6,7 @@ export type Appointment = {
     clientName: string
     clientEmail: string | null
     clientPhone: string | null
+    clientNotes?: string | null
     serviceId: string
     serviceName: string
     staffId: string | null

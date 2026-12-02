@@ -6,6 +6,7 @@ import type { Appointment, AppointmentStatus } from "./types"
 import { STATUS } from "./types"
 import { formatDay } from "./dates"
 import StatusBadge from "./StatusBadge"
+import { SheetHandle, useSheetDrag } from "@/components/ui/useSheetDrag"
 
 // The next step for each status gets the big button; the other changes stay small.
 const PRIMARY: Partial<Record<AppointmentStatus, AppointmentStatus>> = { SCHEDULED: "CONFIRMED", CONFIRMED: "COMPLETED" }
@@ -29,10 +30,12 @@ export default function AppointmentDetails({ apt, money, onClose, onEdit, onStat
     const tCommon = useTranslations("common")
     const locale = useLocale()
     const primary = PRIMARY[apt.status]
+    const { sheetRef, dragProps } = useSheetDrag(onClose)
 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
             <div
+                ref={sheetRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label={t("details.dialogLabel", { name: apt.clientName })}
@@ -40,9 +43,10 @@ export default function AppointmentDetails({ apt, money, onClose, onEdit, onStat
                 className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-border bg-surface shadow-2xl sm:rounded-2xl"
             >
                 <div className="h-1.5" style={{ background: STATUS[apt.status].color }} />
+                <SheetHandle {...dragProps} />
 
-                {/* when */}
-                <div className="flex items-start justify-between gap-3 px-6 pt-5">
+                {/* when (also a drag area on phones) */}
+                <div {...dragProps} className="flex items-start justify-between gap-3 px-6 pt-2 sm:pt-5">
                     <div>
                         <p className="whitespace-nowrap font-display text-2xl font-bold text-foreground sm:text-3xl">{apt.time}<span className="text-foreground-muted"> – {apt.endTime}</span></p>
                         <p className="mt-0.5 text-sm text-foreground-muted first-letter:uppercase">
@@ -51,7 +55,7 @@ export default function AppointmentDetails({ apt, money, onClose, onEdit, onStat
                     </div>
                     <div className="flex items-center gap-3">
                         <StatusBadge status={apt.status} />
-                        <button onClick={onClose} aria-label={tCommon("close")} className="rounded-lg p-1 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer">
+                        <button onClick={onClose} aria-label={tCommon("close")} className="hidden rounded-lg p-1 text-foreground-muted transition-colors hover:bg-background hover:text-foreground cursor-pointer sm:block">
                             <X className="h-5 w-5" />
                         </button>
                     </div>
@@ -63,6 +67,12 @@ export default function AppointmentDetails({ apt, money, onClose, onEdit, onStat
                         {apt.clientName}
                         {!apt.customerId && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-foreground-muted">{t("walkIn")}</span>}
                     </p>
+                    {apt.clientNotes && (
+                        <p className="mt-2 flex gap-2 rounded-lg bg-highlight/40 px-3 py-2 text-sm text-foreground">
+                            <StickyNote className="mt-0.5 h-4 w-4 shrink-0" />
+                            <span className="whitespace-pre-line wrap-break-word">{apt.clientNotes}</span>
+                        </p>
+                    )}
                     {(apt.clientPhone || apt.clientEmail) && (
                         <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                             {apt.clientPhone && (

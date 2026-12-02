@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { useLocale, useTranslations } from "next-intl"
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Edit, Plus, Trash, X } from "lucide-react"
+import { ArrowDownRight, ArrowUpRight, Edit, Plus, Trash, X } from "lucide-react"
+import Pagination from "@/components/ui/Pagination"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import { Field, inputClass, primaryButtonClass } from "../../settings/_components/ui"
@@ -305,18 +306,8 @@ export default function TransactionsCard({ money, currency, onChange }: {
             )}
 
             {data && data.total > PAGE_SIZE && (
-                <div className="mt-3 flex items-center justify-between text-xs text-foreground-muted">
-                    <span>{t("pagination.page", { page, pages })}</span>
-                    <div className="flex gap-2">
-                        <button onClick={() => setPage(page - 1)} disabled={page <= 1} aria-label={t("pagination.previous")}
-                            className="rounded-lg border border-border p-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40">
-                            <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button onClick={() => setPage(page + 1)} disabled={page >= pages} aria-label={t("pagination.next")}
-                            className="rounded-lg border border-border p-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40">
-                            <ChevronRight className="h-4 w-4" />
-                        </button>
-                    </div>
+                <div className="-mx-4 mt-3 sm:-mx-6">
+                    <Pagination page={page} totalPages={pages} onChange={setPage} summary={t("pagination.page", { page, pages })} />
                 </div>
             )}
 

@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from "react"
-import { Search, Plus, MoreHorizontal, Check, Trash, Edit, X, Download, ChevronLeft, ChevronRight } from "lucide-react"
+import { Search, Plus, MoreHorizontal, Trash, Edit, X, Download } from "lucide-react"
+import Pagination from "@/components/ui/Pagination"
+import { SheetHandle, useSheetDrag } from "@/components/ui/useSheetDrag"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import ExportDialog from "@/components/ExportDialog"
@@ -15,6 +17,7 @@ type Client = {
     name: string
     email: string | null
     phone: string | null
+    notes: string | null
     status: string
     created_at: string
 }
@@ -37,6 +40,8 @@ export default function ClientsPage() {
 
     const [searchQuery, setSearchQuery] = useState<string>("")
     const [debouncedQuery, setDebouncedQuery] = useState<string>("")
+    // inactive clients stay out of the daily list (and the schedule picker) unless asked for
+    const [statusFilter, setStatusFilter] = useState<"active" | "inactive" | "all">("active")
 
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
     const [exportOpen, setExportOpen] = useState(false)
@@ -44,11 +49,13 @@ export default function ClientsPage() {
     const [formData, setFormData] = useState({
         name: "",
         email: "",
-        phone: ""
+        phone: "",
+        notes: "",
+        status: "ACTIVE",
     })
 
-    const [editingClientId, setEditingClientId] = useState<string | null>(null)
-    const [editFormData, setEditFormData] = useState({ name: "", email: "", phone: "", status: "" })
+    // null = creating; a client = editing it (same popup for both)
+    const [editing, setEditing] = useState<Client | null>(null)
 
     const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false)
     const [clientToDelete, setClientToDelete] = useState<string | null>(null)
@@ -65,7 +72,7 @@ export default function ClientsPage() {
     useEffect(() => {
         async function fetchClients() {
             try {
-                const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), q: debouncedQuery })
+                const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), q: debouncedQuery, status: statusFilter })
                 const res = await apiFetch(`/api/v1/clients?${params}`)
                 if (!res.ok) {
                     toast.error(t("toasts.fetchFailed"))
@@ -86,100 +93,87 @@ export default function ClientsPage() {
             }
         }
         fetchClients()
-    }, [page, debouncedQuery, reloadKey, t])
+    }, [page, debouncedQuery, statusFilter, reloadKey, t])
+
+    // POST/PUT a client; if another client has the same phone, ask once and resend confirmed
+    async function sendClient(url: string, method: "POST" | "PUT", body: object) {
+        let res = await apiFetch(url, { method, body: JSON.stringify(body) })
+        let data = await res.json().catch(() => null)
+        if (res.status === 409 && data?.code === "client.phone_exists") {
+            if (!window.confirm(t("duplicatePhone", { name: data.params?.name ?? "" }))) return null
+            res = await apiFetch(url, { method, body: JSON.stringify({ ...body, confirmDuplicatePhone: true }) })
+            data = await res.json().catch(() => null)
+        }
+        if (!res.ok) {
+            toast.error(apiError(data, tCommon("unexpectedError")))
+            return null
+        }
+        return data
+    }
 
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-    async function handleAddClient(e: React.FormEvent) {
-        e.preventDefault()
-        if (formData.name.trim() === "" && formData.email.trim() === "" && formData.phone.trim() === "") {
-            toast.error(t("validation.fillFields"))
-            return
-        }
+    function closeModal() {
+        setIsModalOpen(false)
+        setEditing(null)
+    }
+    const { sheetRef, dragProps } = useSheetDrag(closeModal)
 
+    const emptyForm = { name: "", email: "", phone: "", notes: "", status: "ACTIVE" }
+
+    function openCreate() {
+        setEditing(null)
+        setFormData(emptyForm)
+        setIsModalOpen(true)
+    }
+
+    function startEditing(client: Client) {
+        setEditing(client)
+        setFormData({
+            name: client.name,
+            email: client.email ?? "",
+            phone: client.phone ?? "",
+            notes: client.notes ?? "",
+            status: client.status,
+        })
+        setIsModalOpen(true)
+    }
+
+    async function handleSubmit(e: React.FormEvent) {
+        e.preventDefault()
         if (formData.name.trim() === "") {
             toast.error(t("validation.nameRequired"))
             return
         }
-
         if (formData.phone.trim() === "" && formData.email.trim() === "") {
-            toast.error(t("validation.contactRequired"))
+            toast.error(t(editing ? "validation.keepContact" : "validation.contactRequired"))
             return
         }
 
         setIsSubmitting(true)
-
         try {
-            const res = await apiFetch("/api/v1/clients", {
-                method: "POST",
-                body: JSON.stringify(formData)
-            })
-
-            const data = await res.json()
-
-            if (!res.ok) {
-                toast.error(apiError(data, tCommon("unexpectedError")))
-                return
+            if (editing) {
+                const data = await sendClient(`/api/v1/clients/${editing.id}`, "PUT", formData)
+                if (!data) return
+                // a client moved out of the current filter (e.g. made inactive) leaves the list
+                if (statusFilter !== "all" && data.status !== statusFilter.toUpperCase()) setReloadKey(k => k + 1)
+                else setClients(clients.map(c => (c.id === editing.id ? data : c)))
+                toast.success(t("toasts.updated"))
+            } else {
+                const { status: _status, ...body } = formData // new clients always start active
+                void _status
+                const data = await sendClient("/api/v1/clients", "POST", body)
+                if (!data) return
+                setReloadKey(k => k + 1); setPage(1)
+                toast.success(t("toasts.created"))
             }
-
-            setReloadKey(k => k + 1); setPage(1)
-            setFormData({ name: "", email: "", phone: "" })
             setIsModalOpen(false)
-            toast.success(t("toasts.created"))
+            setEditing(null)
         } catch {
             toast.error(tCommon("unexpectedError"))
         } finally {
             setIsSubmitting(false)
         }
-    }
-
-    function startEditing(client: Client) {
-        setEditingClientId(client.id)
-        setEditFormData({
-            name: client.name,
-            email: client.email ?? "",
-            phone: client.phone ?? "",
-            status: client.status
-        })
-    }
-
-    async function saveEdit(id: string, client: Client) {
-        const hasChanged =
-            editFormData.name !== client.name ||
-            editFormData.email !== (client.email ?? "") ||
-            editFormData.phone !== (client.phone ?? "") ||
-            editFormData.status !== client.status
-
-        if (!hasChanged) {
-            setEditingClientId(null)
-            return
-        }
-
-        if (editFormData.phone.trim() === "" && editFormData.email.trim() === "") {
-            toast.error(t("validation.keepContact"))
-            return
-        }
-
-        try {
-            const response = await apiFetch(`/api/v1/clients/${id}`, {
-                method: "PUT",
-                body: JSON.stringify(editFormData)
-            })
-
-            const data = await response.json()
-
-            if (!response.ok) {
-                toast.error(apiError(data, tCommon("unexpectedError")))
-                return
-            }
-
-            setClients(clients.map(c => (c.id === id ? data : c)))
-            setEditingClientId(null)
-            toast.success(t("toasts.updated"))
-        } catch {
-            toast.error(tCommon("unexpectedError"))
-        }
-
     }
 
     function waitingConfirmation(id: string) {
@@ -245,7 +239,7 @@ export default function ClientsPage() {
                     )}
 
                     <button
-                        onClick={() => setIsModalOpen(true)}
+                        onClick={openCreate}
                         className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:scale-95 cursor-pointer"
                     >
                         <Plus className="h-4 w-4" />
@@ -269,6 +263,13 @@ export default function ClientsPage() {
                         className="w-full rounded-lg border border-border bg-background py-2 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                 </div>
+                <select value={statusFilter} aria-label={t("statusFilter")}
+                    onChange={e => { setStatusFilter(e.target.value as typeof statusFilter); setPage(1) }}
+                    className="ml-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
+                    <option value="active">{t("filter.active")}</option>
+                    <option value="inactive">{t("filter.inactive")}</option>
+                    <option value="all">{t("filter.all")}</option>
+                </select>
             </div>
 
             {/* clients table */}
@@ -334,80 +335,12 @@ export default function ClientsPage() {
                             ) : (
                                 // actual data
                                 clients.map((client) => (
-                                    editingClientId === client.id ? (
-                                        <tr key={client.id} className="bg-background/50">
-                                            <td className="px-6 py-4">
-                                                <input
-                                                    type="text"
-                                                    placeholder={t("fields.name")}
-                                                    aria-label={t("fields.name")}
-                                                    value={editFormData.name}
-                                                    onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                                                    className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-                                                />
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="flex flex-col gap-2">
-                                                    <input
-                                                        type="email"
-                                                        placeholder={t("fields.email")}
-                                                        aria-label={t("fields.email")}
-                                                        value={editFormData.email}
-                                                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                                                        className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-                                                    />
-                                                    <input
-                                                        type="tel"
-                                                        placeholder={t("fields.phone")}
-                                                        aria-label={t("fields.phone")}
-                                                        value={editFormData.phone}
-                                                        onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
-                                                        className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-                                                    />
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <select
-                                                    aria-label={t("columns.status")}
-                                                    value={editFormData.status}
-                                                    onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
-                                                    className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
-                                                >
-                                                    <option value="ACTIVE">
-                                                        {t("status.ACTIVE")}
-                                                    </option>
-
-                                                    <option value="INACTIVE">
-                                                        {t("status.INACTIVE")}
-                                                    </option>
-                                                </select>
-                                            </td>
-                                            <td className="px-6 py-4 text-foreground-muted">
-                                                {new Date(client.created_at).toLocaleDateString(locale)}
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="flex justify-end gap-2">
-                                                    <button
-                                                        aria-label={t("saveEdit")}
-                                                        onClick={() => saveEdit(client.id, client)}
-                                                        className="rounded-md bg-emerald-500/10 p-2 text-emerald-500 transition-colors hover:bg-emerald-500/20 cursor-pointer"
-                                                    >
-                                                        <Check className="h-4 w-4" />
-                                                    </button>
-                                                    <button
-                                                        aria-label={t("cancelEdit")}
-                                                        onClick={() => setEditingClientId(null)}
-                                                        className="rounded-md bg-red-500/10 p-2 text-red-500 transition-colors hover:bg-red-500/20 cursor-pointer"
-                                                    >
-                                                        <X className="h-4 w-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ) : (
                                         <tr key={client.id} className="transition-colors hover:bg-background/50">
-                                            <td className="px-6 py-4 font-medium capitalize text-foreground">
-                                                {client.name}
+                                            <td className="px-6 py-4">
+                                                <span className="block font-medium capitalize text-foreground">{client.name}</span>
+                                                {client.notes && (
+                                                    <span title={client.notes} className="mt-0.5 block max-w-xs truncate text-xs text-foreground-muted">{client.notes}</span>
+                                                )}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col">
@@ -455,52 +388,31 @@ export default function ClientsPage() {
                                                 </DropdownMenu>
                                             </td>
                                         </tr>
-                                    )
                                 ))
                             )}
                         </tbody>
                     </table>
-                    <div className="flex items-center justify-between border-t border-border px-6 py-4 text-sm">
-                        <span className="text-muted-foreground">
-                            {t("pagination", { page, totalPages, total })}
-                        </span>
-                        <div className="flex gap-2">
-                            <button
-                                aria-label={t("previousPage")}
-                                onClick={() => setPage(page - 1)}
-                                disabled={page <= 1}
-                                className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                                <ChevronLeft className="h-4 w-4" />
-                            </button>
-                            <button
-                                aria-label={t("nextPage")}
-                                onClick={() => setPage(page + 1)}
-                                disabled={page >= totalPages}
-                                className="rounded-lg border border-border p-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                                <ChevronRight className="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
+                    <Pagination page={page} totalPages={totalPages} onChange={setPage}
+                        summary={t("pagination", { page, totalPages, total })} />
                 </div>
             </section>
 
-            {/* add client modal */}
+            {/* create / edit client popup */}
             {isModalOpen && (
-                <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                    <div className="w-full max-w-md rounded-2xl border border-border bg-surface shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-border p-6">
-                            <h2 className="text-xl font-semibold text-foreground">{t("modal.title")}</h2>
+                <section className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4">
+                    <div ref={sheetRef} className="w-full max-w-md rounded-t-2xl border border-border bg-surface shadow-2xl sm:rounded-2xl">
+                        <SheetHandle {...dragProps} />
+                        <div {...dragProps} className="flex items-center justify-between border-b border-border px-6 pt-2 pb-5 sm:p-6">
+                            <h2 className="text-xl font-semibold text-foreground">{editing ? t("modal.editTitle") : t("modal.title")}</h2>
                             <button
                                 aria-label={tCommon("close")}
-                                onClick={() => setIsModalOpen(false)}
-                                className="text-foreground-muted transition-colors hover:text-foreground"
+                                onClick={closeModal}
+                                className="hidden text-foreground-muted transition-colors hover:text-foreground cursor-pointer sm:block"
                             >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
-                        <form onSubmit={handleAddClient} className="p-6">
+                        <form onSubmit={handleSubmit} className="max-h-[75vh] overflow-y-auto p-6">
                             <div className="space-y-4">
                                 <div>
                                     <label htmlFor="name" className="mb-2 block text-sm font-medium text-foreground">
@@ -541,12 +453,46 @@ export default function ClientsPage() {
                                         placeholder={t("fields.phonePlaceholder")}
                                     />
                                 </div>
+
+                                <div>
+                                    <label htmlFor="notes" className="mb-2 block text-sm font-medium text-foreground">
+                                        {t("fields.notes")}
+                                    </label>
+                                    <textarea
+                                        id="notes"
+                                        rows={3}
+                                        maxLength={1000}
+                                        value={formData.notes}
+                                        onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                        placeholder={t("fields.notesPlaceholder")}
+                                        className="w-full resize-y rounded-lg border border-border bg-background px-4 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    />
+                                    <p className="mt-1.5 text-xs text-foreground-muted">{t("fields.notesHint")}</p>
+                                </div>
+
+                                {editing && (
+                                    <div>
+                                        <label htmlFor="status" className="mb-2 block text-sm font-medium text-foreground">
+                                            {t("columns.status")}
+                                        </label>
+                                        <select
+                                            id="status"
+                                            value={formData.status}
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                            className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                        >
+                                            <option value="ACTIVE">{t("status.ACTIVE")}</option>
+                                            <option value="INACTIVE">{t("status.INACTIVE")}</option>
+                                        </select>
+                                        <p className="mt-1.5 text-xs text-foreground-muted">{t("fields.statusHint")}</p>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="mt-8 flex justify-end gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setIsModalOpen(false)}
+                                    onClick={closeModal}
                                     className="rounded-lg px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-border hover:text-foreground cursor-pointer"
                                 >
                                     {tCommon("cancel")}

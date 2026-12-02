@@ -336,21 +336,22 @@
     "empty": "Nenhum cliente ainda. Clique em \"Adicionar cliente\" para começar.",
     "noMatch": "Nenhum cliente encontrado para essa busca.",
     "pagination": "Página {page} de {totalPages} · {total, plural, one {# cliente} other {# clientes}}",
-    "previousPage": "Página anterior",
-    "nextPage": "Próxima página",
     "rowActions": "Ações para {name}",
-    "saveEdit": "Salvar alterações",
-    "cancelEdit": "Cancelar edição",
     "fields": {
       "name": "Nome",
       "email": "Email",
       "phone": "Telefone",
       "namePlaceholder": "Maria Souza",
       "emailPlaceholder": "maria@email.com",
-      "phonePlaceholder": "+55 11 99999-0000"
+      "phonePlaceholder": "+55 11 99999-0000",
+      "notes": "Anotações",
+      "notesPlaceholder": "Ex.: prefere a máquina 2, chega sempre adiantado",
+      "notesHint": "Aparece na agenda, nos detalhes de cada atendimento deste cliente.",
+      "statusHint": "Inativos somem da lista e da busca ao agendar, mas o histórico continua."
     },
     "modal": {
-      "title": "Novo cliente"
+      "title": "Novo cliente",
+      "editTitle": "Editar cliente"
     },
     "validation": {
       "fillFields": "Preencha os dados do cliente.",
@@ -372,7 +373,14 @@
       "body": "Essa ação não pode ser desfeita. Os agendamentos antigos mantêm o nome do cliente.",
       "confirm": "Sim, excluir",
       "cancel": "Não, manter"
-    }
+    },
+    "statusFilter": "Mostrar clientes",
+    "filter": {
+      "active": "Ativos",
+      "inactive": "Inativos",
+      "all": "Todos"
+    },
+    "duplicatePhone": "{name} já usa esse telefone. Salvar mesmo assim? (Use só se for outra pessoa, como um filho.)"
   },
   "errors": {
     "internal_error": "Algo deu errado do nosso lado. Tente novamente.",
@@ -408,7 +416,9 @@
       "name_required": "Informe um nome.",
       "name_too_long": "O nome pode ter no máximo 120 caracteres.",
       "contact_required": "Informe pelo menos uma forma de contato.",
-      "invalid_status": "Status inválido."
+      "invalid_status": "Status inválido.",
+      "notes_too_long": "As anotações podem ter no máximo 1000 caracteres.",
+      "phone_exists": "Outro cliente já usa esse telefone."
     },
     "subscription": {
       "inactive": "Sua assinatura está inativa. Escolha um plano para continuar fazendo alterações.",
@@ -1462,5 +1472,12 @@
         }
       ]
     }
+  },
+  "pagination": {
+    "label": "Páginas",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "jump": "Ir para a página",
+    "pageOf": "Página {page} de {total}"
   }
 }

@@ -5,6 +5,58 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Arrastar para fechar no celular
+
+Ainda sem commit.
+
+**O que:** `components/ui/useSheetDrag.tsx` (gancho + barrinha `SheetHandle`): nas janelas que sobem de baixo no
+celular, arrastar a barrinha ou o título para baixo fecha como "Cancelar" (sem salvar); soltar antes volta. Fecha se
+passar de 120 px ou se o gesto for rápido. Usado nos detalhes do agendamento e na janela de cliente. No celular o X
+some (fecha arrastando ou em Cancelar); no computador continua.
+
+**Verificação:** `tsc`, `eslint`. Gesto não testado num celular de verdade (o usuário testa).
+---
+
+## 02/12/2026 — Clientes: anotações, inativo com sentido e telefone repetido
+
+Ainda sem commit.
+
+**O que:**
+- **Anotações do cliente** (coluna `customers.notes`, que existia mas nunca era usada): no cadastro e na edição,
+  até 1.000 caracteres, aparecem embaixo do nome na lista e **nos detalhes do agendamento** (destacadas), para quem
+  atende ver na hora. O agendamento passou a trazer `clientNotes`.
+- **Inativo com sentido**: `GET /clients` tem `?status=active` (padrão) | `inactive` | `all`. A lista e o
+  seletor de cliente da agenda mostram só os ativos; filtro "Ativos / Inativos / Todos" na tela. Cliente inativo que
+  agenda pelo link volta a ficar ativo. A busca agora também procura no telefone.
+- **Telefone repetido**: pode (família divide celular), mas pergunta antes: criar/editar com um telefone que outro
+  cliente já tem (comparando só os dígitos) responde 409 `client.phone_exists` com o nome dele; a tela confirma e
+  reenvia com `confirmDuplicatePhone`. E-mail repetido continua bloqueado.
+
+**Verificação:** `go vet`, build; 13 checagens de ponta a ponta numa instância isolada (anotações, 409 com nome e
+formato diferente do telefone, confirmação, limite de 1.000, filtros de status, busca por telefone, reativação pelo
+agendamento online, `clientNotes` no agendamento). `tsc`, `eslint`, chaves iguais. Interface não vista.
+
+**Para revisar:** no agendamento online, se dois clientes dividem o telefone, o agendamento vai para o mais antigo.
+A confirmação de telefone repetido usa o `confirm` nativo do navegador.
+
+**Depois, no mesmo dia:** a edição na linha da tabela virou a mesma janela de “Novo cliente” (no celular abre de
+baixo), com status e as dicas “Aparece na agenda…” nas anotações e o efeito do inativo.
+---
+
+## 02/12/2026 — Paginação melhor e PDF em preto e cinza
+
+Ainda sem commit.
+
+**O que:**
+- `components/ui/Pagination.tsx`: no computador, páginas numeradas com reticências (1 … 4 5 6 … 20); no celular,
+  botões grandes Anterior/Próxima e um seletor nativo "Página X de Y" para pular para qualquer página. Volta ao topo
+  da lista ao trocar de página. Usado em Clientes e nos lançamentos do Financeiro.
+- PDF: os cinzas "azulados" do Tailwind (texto `#111827` etc.) viraram preto e cinzas neutros (R=G=B), para
+  imprimir igual em impressora preto e branco. Por isso não foi criada a opção de cor (decisão para revisar).
+
+**Verificação:** `tsc`, `eslint`; `go vet` e `go test` do pacote `httpapi`. Interface não vista (o usuário testa).
+---
+
 ## 02/12/2026 — Agenda: atendimentos curtos e navegação de dias no celular
 
 Ainda sem commit.

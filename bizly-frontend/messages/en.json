@@ -336,21 +336,22 @@
     "empty": "No clients yet. Click \"Add client\" to get started.",
     "noMatch": "No clients match your search.",
     "pagination": "Page {page} of {totalPages} · {total, plural, one {# client} other {# clients}}",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
     "rowActions": "Actions for {name}",
-    "saveEdit": "Save changes",
-    "cancelEdit": "Cancel editing",
     "fields": {
       "name": "Name",
       "email": "Email",
       "phone": "Phone number",
       "namePlaceholder": "Mary Johnson",
       "emailPlaceholder": "mary@email.com",
-      "phonePlaceholder": "+1 555-0000"
+      "phonePlaceholder": "+1 555-0000",
+      "notes": "Notes",
+      "notesPlaceholder": "E.g. likes clipper #2, always arrives early",
+      "notesHint": "Shown in the schedule, in the details of each of this client's appointments.",
+      "statusHint": "Inactive clients leave the list and the booking search, but their history stays."
     },
     "modal": {
-      "title": "Add new client"
+      "title": "Add new client",
+      "editTitle": "Edit client"
     },
     "validation": {
       "fillFields": "Fill in the client's details.",
@@ -372,7 +373,14 @@
       "body": "This action cannot be undone. Past appointments keep the client's name.",
       "confirm": "Yes, delete",
       "cancel": "No, keep it"
-    }
+    },
+    "statusFilter": "Show clients",
+    "filter": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "all": "All"
+    },
+    "duplicatePhone": "{name} already uses this phone. Save anyway? (Only if it's someone else, like a child.)"
   },
   "errors": {
     "internal_error": "Something went wrong on our side. Please try again.",
@@ -408,7 +416,9 @@
       "name_required": "Please enter a name.",
       "name_too_long": "The name must have at most 120 characters.",
       "contact_required": "Please enter at least one contact method.",
-      "invalid_status": "Invalid status."
+      "invalid_status": "Invalid status.",
+      "notes_too_long": "Notes can have at most 1000 characters.",
+      "phone_exists": "Another client already uses this phone."
     },
     "subscription": {
       "inactive": "Your subscription is inactive. Choose a plan to keep making changes.",
@@ -1462,5 +1472,12 @@
         }
       ]
     }
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "jump": "Go to page",
+    "pageOf": "Page {page} of {total}"
   }
 }
