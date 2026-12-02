@@ -24,8 +24,8 @@ Todas as contas podem ser criadas com o login do GitHub.
 
 1. Crie um projeto chamado `bizly`, com **Postgres 17** e região **AWS US East 1 (N. Virginia)**.
    A região precisa ser a mesma do Render (passo 2).
-2. Em **Connect**, **desligue "Connection pooling"** e copie a connection string. Ela começa com
-   `postgresql://neondb_owner:...`. Guarde para o passo 2.
+2. Em **Connect**, **desligue "Connection pooling"**, escolha o formato **Connection string** (não "psql") e copie.
+   Ela começa com `postgresql://neondb_owner:...`. Guarde só a URL, sem `psql` e sem aspas, para o passo 2.
 
 Não precisa criar tabela nem usuário. Quando a API sobe, ela roda as migrações e cria sozinha o usuário
 `bizly_app`, que é o usuário sujeito ao RLS. Se esse usuário puder ignorar o RLS, a API se recusa a subir.

@@ -2,16 +2,16 @@
 package config
 
 import (
-	"strings"
-
-	"bizly-api/internal/auth"
 	"errors"
 	"fmt"
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
+
+	"bizly-api/internal/auth"
 )
 
 type Config struct {
@@ -62,8 +62,8 @@ func Load() (Config, error) {
 		OwnerPassword:    os.Getenv("DB_OWNER_PASSWORD"),
 		AppUser:          getEnv("DB_APP_USER", "bizly_app"),
 		AppPassword:      os.Getenv("DB_APP_PASSWORD"),
-		OwnerDatabaseURL: os.Getenv("OWNER_DATABASE_URL"),
-		AppDatabaseURL:   os.Getenv("APP_DATABASE_URL"),
+		OwnerDatabaseURL: cleanURL(os.Getenv("OWNER_DATABASE_URL")),
+		AppDatabaseURL:   cleanURL(os.Getenv("APP_DATABASE_URL")),
 		JWTSecret:        os.Getenv("JWT_SECRET"),
 		ProxySecret:      os.Getenv("PROXY_SECRET"),
 	}
@@ -133,11 +133,24 @@ func httpAddr() string {
 	return "127.0.0.1:8080"
 }
 
+// cleanURL drops what usually comes along when a connection string is copied from a dashboard:
+// surrounding spaces/newlines and quotes.
+func cleanURL(s string) string {
+	return strings.Trim(strings.TrimSpace(s), `'"`)
+}
+
 // withUser returns rawURL with its credentials replaced, keeping host, database and options.
+// Errors never include the URL: it holds the password.
 func withUser(rawURL, user, password string) (string, error) {
+	if !strings.HasPrefix(rawURL, "postgres://") && !strings.HasPrefix(rawURL, "postgresql://") {
+		return "", errors.New("invalid OWNER_DATABASE_URL: it must start with postgresql:// (paste only the connection string, not the psql command)")
+	}
 	u, err := url.Parse(rawURL)
-	if err != nil || u.Host == "" {
-		return "", errors.New("invalid OWNER_DATABASE_URL")
+	if err != nil {
+		return "", errors.New("invalid OWNER_DATABASE_URL: malformed URL (a special character in the password may need to be percent-encoded)")
+	}
+	if u.Host == "" {
+		return "", errors.New("invalid OWNER_DATABASE_URL: missing host")
 	}
 	u.User = url.UserPassword(user, password)
 	return u.String(), nil

@@ -15,8 +15,25 @@ func TestWithUser(t *testing.T) {
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	if _, err := withUser("not a url", "u", "p"); err == nil {
-		t.Error("a URL without host must fail")
+	for _, bad := range []string{"not a url", "psql 'postgresql://u:p@h/db'", "postgresql:///db"} {
+		if _, err := withUser(bad, "u", "p"); err == nil {
+			t.Errorf("%q must fail", bad)
+		} else if strings.Contains(err.Error(), "p@h") {
+			t.Errorf("error leaks the URL: %v", err)
+		}
+	}
+}
+
+func TestCleanURL(t *testing.T) {
+	for _, in := range []string{
+		"postgresql://u:p@h/db",
+		"  postgresql://u:p@h/db\n",
+		"'postgresql://u:p@h/db'",
+		"\"postgresql://u:p@h/db\"",
+	} {
+		if got := cleanURL(in); got != "postgresql://u:p@h/db" {
+			t.Errorf("cleanURL(%q) = %q", in, got)
+		}
 	}
 }
 
