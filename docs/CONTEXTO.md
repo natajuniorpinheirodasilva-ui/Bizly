@@ -11,7 +11,7 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 **MVP pronto para demonstração** (resumo para quem chega agora: [README.md](../README.md)).
 
-**Próximo:** apresentar pela internet com `deploy/local-tunnel/` (a Oracle pede CNPJ), pagamento (Asaas/Stripe),
+**Próximo:** colocar no ar grátis com `deploy/free/` (Neon + Render + Vercel; a Oracle pede CNPJ), pagamento (Asaas/Stripe),
 termos/privacidade (LGPD), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
 estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
 

@@ -5,6 +5,51 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 01/12/2026 — Kit de deploy grátis: Neon + Render + Vercel
+
+Commit `d614383`.
+
+**O que** (a Oracle pediu CNPJ, então o usuário escolheu a opção sem servidor próprio): pasta `deploy/free/`, com o
+passo a passo para pôr o banco no Neon, a API no Render e o site na Vercel. Também mudei a API para rodar nesses
+serviços.
+
+**Como:**
+- **API** (`config.go`, `main.go`, `database.go`):
+  - Com `OWNER_DATABASE_URL` e `DB_APP_PASSWORD` (sem `APP_DATABASE_URL`), a API monta a URL do `bizly_app` a partir da
+    do dono e cria o usuário antes das migrações (`EnableAppUser` agora cria ou altera). No Neon, usuário criado por SQL
+    não ganha o `neon_superuser` e fica sem BYPASSRLS.
+  - `CheckAppRole`: a API não sobe se o usuário dela for superuser, tiver BYPASSRLS ou for dono de alguma tabela. Vale
+    em todos os ambientes.
+  - `PORT` (Render) vira `HTTP_ADDR=:PORT` quando `HTTP_ADDR` não vem.
+  - `GET /livez`: responde sem consultar o banco. Serve para o health check do Render e para o ping que impede a API
+    de dormir, sem acordar o Neon.
+- **IP do cliente** (`sessions.go`): a Vercel repassa `/api/*` para o Render (`bizly-frontend/vercel.json`, `routes`
+  com `transforms`) e acrescenta o cabeçalho `X-Origin-Secret`, que é igual ao `PROXY_SECRET` da API. Com o segredo
+  certo, a API usa a primeira entrada do `X-Forwarded-For`: a Vercel sobrescreve esse cabeçalho com o IP do visitante,
+  e o Render acrescenta o dele depois. Sem o segredo, a API ignora o cabeçalho. O caminho da VPS (loopback, última
+  entrada) não mudou.
+- **Infra:** `bizly-api/Dockerfile` (Go 1.27.4 → distroless static, sem cgo), `.dockerignore` (sem `.env` e `.data`) e
+  `render.yaml` (Blueprint: free, região Virginia, que é a mesma do Neon us-east-1; o Render gera os segredos).
+- **Landing:** a busca de preços tem timeout de 8 s, para a página não ficar presa enquanto a API do Render acorda.
+
+**Verificação:** `go vet`, `go test ./...`. Os testes novos cobrem: a URL derivada; `PORT`; o `PROXY_SECRET` curto
+recusado; o `clientIP` com segredo certo, errado e sem segredo; a criação do usuário antes das migrações; e
+`CheckAppRole`, que aceita o `bizly_app` e recusa o dono. Também testei de ponta a ponta numa segunda instância
+(8091/5444): `PORT=8091`, `/livez` e `/health` ok. O login com segredo gravou o IP do visitante; com segredo errado,
+gravou a última entrada (comportamento antigo). `tsc` e `next build` ok.
+
+**Não verificado (para revisar):**
+- Não foi possível testar no Render, no Neon e na Vercel de verdade, porque precisa das contas.
+- A ordem do `X-Forwarded-For` no Render segue a documentação da Vercel e relatos da comunidade do Render. O passo 5
+  do README confere isso pela tabela `sessions`.
+- Não foi possível testar se o `routes` do `vercel.json` convive bem com o Next 16 na Vercel. Se não funcionar, o
+  rewrite do `next.config` continua levando `/api/*` (via `API_URL`), mas sem o segredo, e todos os visitantes
+  passam a contar como um IP só nos limites.
+- Decisões sem confirmação: região Virginia (o Render não tem região no Brasil) e Vercel só para demonstração (o plano
+  Hobby proíbe uso comercial).
+
+---
+
 ## 01/12/2026 — Landing com fotos e paleta nova
 
 Commit `3e7a511`.

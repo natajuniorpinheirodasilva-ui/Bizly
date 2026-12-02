@@ -143,6 +143,7 @@ npm run dev
 Abrir <http://localhost:3000>.
 
 - **Mostrar pela internet a partir do próprio PC** (grátis, sem conta): [deploy/local-tunnel](deploy/local-tunnel/README.md)
+- **Colocar no ar grátis, sem servidor** (Neon + Render + Vercel): [deploy/free](deploy/free/README.md)
 - **Colocar num servidor Linux** com HTTPS e backup: [deploy/oracle](deploy/oracle/README.md)
 
 ---

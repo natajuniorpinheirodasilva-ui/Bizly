@@ -22,11 +22,15 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] **Limite de tentativas:** login 10 por e-mail e 30 por IP a cada 15 min; cadastro 10 por IP por hora (429).
   Em memória: com mais de uma instância da API, passar para o banco ou Redis.
 - [x] Deploy grátis na Oracle (`deploy/oracle/`), com o Caddy sobrescrevendo o `X-Forwarded-For`.
+- [x] Deploy grátis sem servidor (`deploy/free/`: Neon + Render + Vercel). A Vercel manda `X-Origin-Secret`
+  (`PROXY_SECRET`) e só então a API confia no `X-Forwarded-For`.
+- [ ] Conferir no primeiro deploy do `deploy/free` se o IP gravado em `sessions` é o do visitante (passo 5 do README).
+- [ ] Antes do primeiro cliente pagante: tirar o site da Vercel Hobby (proíbe uso comercial) → Netlify ou VPS.
 - [ ] Backup fora da máquina (hoje só local, 14 dias).
 - [ ] **Outros deploys: o proxy na frente do Next (Caddy/nginx/CDN) tem que sobrescrever `X-Forwarded-For`** com o IP real.
   O Next só preenche esse cabeçalho quando ele não vem, e a API confia na última entrada vinda do Next local; sem isso
   o cliente forja o IP e escapa dos limites por IP (o limite por e-mail continua valendo). Se o Next e a API ficarem
-  em máquinas diferentes, a API precisa de uma lista de proxies confiáveis (hoje só confia em loopback).
+  em máquinas diferentes, use o segredo compartilhado (`PROXY_SECRET`, como no `deploy/free`).
 - [ ] **Recuperação de senha** — adiada (01/12): precisa de SMTP / serviço de e-mail. Hoje `/passwordreset` só avisa que não está disponível.
 - [ ] **Termos de uso e Política de privacidade** (LGPD): as páginas `/terms` e `/privacy` estão vazias e o cadastro aponta para elas.
 - [ ] **Contato de suporte** (e-mail ou WhatsApp) na landing, no rodapé e na página de senha.
