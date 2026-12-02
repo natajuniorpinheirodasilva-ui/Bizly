@@ -19,7 +19,7 @@ export default async function LegalPage({ doc }: { doc: "terms" | "privacy" }) {
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 sm:px-6">
                 <h1 className="font-display text-4xl font-bold tracking-tight text-ink">{t("title")}</h1>
                 <p className="mt-3 text-sm text-foreground-muted">{tLegal("updated")}</p>
-                <p className="mt-6 leading-relaxed text-foreground-muted">{fill(t("intro"))}</p>
+                <p className="mt-6 leading-relaxed text-foreground-muted">{t("intro", { contact })}</p>
                 {sections.map((s, i) => (
                     <section key={i} className="mt-10">
                         <h2 className="font-display text-xl font-bold text-foreground">{i + 1}. {s.h}</h2>
