@@ -48,6 +48,13 @@ func run(logger *slog.Logger) error {
 		}()
 	}
 
+	// managed Postgres: the role must exist with login before the migrations grant it privileges
+	if cfg.ProvisionAppUser {
+		if err := database.EnableAppUser(ctx, cfg.OwnerDatabaseURL, cfg.AppUser, cfg.AppPassword); err != nil {
+			return err
+		}
+	}
+
 	if err := database.Migrate(ctx, cfg.OwnerDatabaseURL); err != nil {
 		return err
 	}
@@ -63,9 +70,13 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	if err := database.CheckAppRole(ctx, pool); err != nil {
+		return err
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewServer(pool, logger, cfg.JWTSecret, cfg.Env == "production").Routes(),
+		Handler:           httpapi.NewServer(pool, logger, cfg.JWTSecret, cfg.Env == "production", cfg.ProxySecret).Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

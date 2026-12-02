@@ -1,0 +1,25 @@
+# Render Blueprint for the API (free tier). Step by step: deploy/free/README.md
+services:
+  - type: web
+    name: bizly-api
+    runtime: docker
+    plan: free
+    region: virginia # same region as the Neon database (AWS us-east-1)
+    rootDir: bizly-api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /livez # does not wake the database
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: EMBEDDED_PG
+        value: "false"
+      - key: OWNER_DATABASE_URL # Neon connection string (direct, not "pooled")
+        sync: false
+      - key: DB_APP_PASSWORD # the API creates the bizly_app role with it (subject to RLS)
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PROXY_SECRET # copy this value to Vercel as ORIGIN_SECRET
+        generateValue: true

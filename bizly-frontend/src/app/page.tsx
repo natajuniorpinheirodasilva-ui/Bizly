@@ -13,10 +13,14 @@ type Plan = {
 }
 
 // Prices come from the API (plan_prices). Only BRL for now; if the API is down the table shows no price.
+// The timeout keeps the landing fast when a free-tier API is still waking up.
 async function getPlans(): Promise<Plan[]> {
     const api = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080"
     try {
-        const res = await fetch(`${api}/api/v1/plans?currency=BRL`, { next: { revalidate: 3600 } })
+        const res = await fetch(`${api}/api/v1/plans?currency=BRL`, {
+            next: { revalidate: 3600 },
+            signal: AbortSignal.timeout(8000),
+        })
         if (!res.ok) return []
         return await res.json()
     } catch {

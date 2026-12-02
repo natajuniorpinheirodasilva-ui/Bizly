@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"crypto/subtle"
 	"net"
 	"net/http"
 	"strings"
@@ -28,7 +29,7 @@ func (s *Server) startSession(ctx context.Context, w http.ResponseWriter, r *htt
 	var sessionID string
 	err := s.db.QueryRow(ctx, `
 		INSERT INTO sessions (user_id, expires_at, user_agent, ip) VALUES ($1, $2, $3, $4) RETURNING id`,
-		user.ID, expires, truncate(r.UserAgent(), 200), clientIP(r)).Scan(&sessionID)
+		user.ID, expires, truncate(r.UserAgent(), 200), s.clientIP(r)).Scan(&sessionID)
 	if err != nil {
 		return "", err
 	}
@@ -106,22 +107,33 @@ func (s *Server) revokeOtherSessions(ctx context.Context, userID, keepID string)
 	return tag.RowsAffected(), err
 }
 
-// clientIP is the address of whoever made the request. When it comes through our own frontend
-// (Next rewrites /api/*, running on this machine), the client is the last X-Forwarded-For entry.
-// Next only fills that header when it is missing, so it is trustworthy only if the edge proxy in front
-// of Next (Caddy/nginx/CDN) overwrites it with the real address; otherwise clients can forge it and
-// dodge the per-IP limits (the per-email login limit still holds). See TODO (deploy).
-func clientIP(r *http.Request) string {
+func (s *Server) clientIP(r *http.Request) string {
+	return clientIP(r, s.proxySecret)
+}
+
+// clientIP is the address of whoever made the request, used for the per-IP limits and session records.
+//   - Through our frontend on this machine (Next rewrites /api/*, VPS kit): the last X-Forwarded-For
+//     entry. Next only fills that header when it is missing, so the edge proxy in front of Next
+//     (Caddy) must overwrite it with the real address.
+//   - Through Vercel (free-tier kit): Vercel sets X-Origin-Secret and overwrites X-Forwarded-For with
+//     the visitor's address; the host's own proxy (Render) may append after it, so take the first entry.
+//   - Anything else: the TCP peer. Forged headers from outside are ignored.
+func clientIP(r *http.Request, proxySecret string) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
 	}
+	fwd := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+
+	if proxySecret != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Origin-Secret")), []byte(proxySecret)) == 1 {
+		if first := strings.TrimSpace(fwd[0]); net.ParseIP(first) != nil {
+			return first
+		}
+		return host
+	}
 	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-		if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-			parts := strings.Split(fwd, ",")
-			if last := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(last) != nil {
-				return last
-			}
+		if last := strings.TrimSpace(fwd[len(fwd)-1]); net.ParseIP(last) != nil {
+			return last
 		}
 	}
 	return host

@@ -277,7 +277,7 @@ func (s *Server) loadPublicCompany(ctx context.Context, slug string) (publicComp
 
 // publicRequest runs the checks every public route shares. On failure it has written the response.
 func (s *Server) publicRequest(w http.ResponseWriter, r *http.Request, limiter *rateLimiter) (publicCompany, bool) {
-	if !limiter.allow(clientIP(r)) {
+	if !limiter.allow(s.clientIP(r)) {
 		w.Header().Set("Retry-After", "60")
 		writeError(w, http.StatusTooManyRequests, errBookingTooManyRequests)
 		return publicCompany{}, false

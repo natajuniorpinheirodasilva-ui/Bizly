@@ -1,0 +1,7 @@
+# never send local secrets or the dev database to the image build
+.env
+.env.*
+.data/
+tmp/
+bin/
+*.exe

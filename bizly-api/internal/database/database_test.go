@@ -48,9 +48,14 @@ func setupDB(t *testing.T) *pgxpool.Pool {
 	ownerURL := "postgres://owner_test:" + cfg.OwnerPassword + "@localhost:5544/bizly_test?sslmode=disable"
 	appURL := "postgres://bizly_app:" + cfg.AppPassword + "@localhost:5544/bizly_test?sslmode=disable"
 
+	// managed-Postgres order (Neon): the role is created before the migrations...
+	if err := EnableAppUser(ctx, ownerURL, cfg.AppUser, cfg.AppPassword); err != nil {
+		t.Fatal(err)
+	}
 	if err := Migrate(ctx, ownerURL); err != nil {
 		t.Fatal(err)
 	}
+	// ...and the embedded order (after them) must still work on an existing role
 	if err := EnableAppUser(ctx, ownerURL, cfg.AppUser, cfg.AppPassword); err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +64,18 @@ func setupDB(t *testing.T) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+
+	if err := CheckAppRole(ctx, pool); err != nil {
+		t.Fatalf("app role should pass the RLS check: %v", err)
+	}
+	owner, err := Connect(ctx, ownerURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer owner.Close()
+	if err := CheckAppRole(ctx, owner); err == nil {
+		t.Fatal("the owner role skips RLS and must be refused")
+	}
 	return pool
 }
 

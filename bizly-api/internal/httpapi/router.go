@@ -17,6 +17,8 @@ type Server struct {
 	exports   *exportGate // limits PDFs built at the same time (see exportlimits.go)
 	// session cookie only over HTTPS (production); local development runs on plain HTTP
 	secureCookies bool
+	// shared with the edge proxy in front of the frontend (Vercel); see clientIP
+	proxySecret string
 	// public booking page, per client IP (see booking.go)
 	publicReads    *rateLimiter
 	publicBookings *rateLimiter
@@ -26,9 +28,9 @@ type Server struct {
 	signupByIP   *rateLimiter
 }
 
-func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCookies bool) *Server {
+func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCookies bool, proxySecret string) *Server {
 	return &Server{
-		db: db, logger: logger, jwtSecret: jwtSecret, secureCookies: secureCookies,
+		db: db, logger: logger, jwtSecret: jwtSecret, secureCookies: secureCookies, proxySecret: proxySecret,
 		exports:        newExportGate(2, 15*time.Second),
 		publicReads:    newRateLimiter(120, time.Minute),
 		publicBookings: newRateLimiter(5, 10*time.Minute),
@@ -41,6 +43,7 @@ func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCo
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.handleHealth)
+	mux.HandleFunc("GET /livez", handleLivez)
 	mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/v1/auth/register", s.handleRegister)
 	mux.HandleFunc("GET /api/v1/auth/me", s.requireAuth(s.handleMe))
@@ -114,6 +117,12 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/settings/hours", s.requireAuth(s.handleGetHours))
 	mux.HandleFunc("PUT /api/v1/settings/hours", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handlePutHours))))
 	return s.logRequests(cors(mux))
+}
+
+// handleLivez answers without touching the database: for host health checks and keep-alive pings,
+// so a sleeping managed database (Neon) is not woken up every few minutes.
+func handleLivez(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

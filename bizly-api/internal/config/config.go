@@ -30,7 +30,15 @@ type Config struct {
 	OwnerDatabaseURL string
 	AppDatabaseURL   string
 
+	// ProvisionAppUser: the API creates/updates the app role itself (managed Postgres such as Neon,
+	// where APP_DATABASE_URL is derived from OWNER_DATABASE_URL and DB_APP_PASSWORD).
+	ProvisionAppUser bool
+
 	JWTSecret string
+
+	// ProxySecret: requests carrying it in X-Origin-Secret came through our frontend's edge
+	// (Vercel), so their X-Forwarded-For can be trusted. Empty = no such proxy.
+	ProxySecret string
 }
 
 func Load() (Config, error) {
@@ -38,7 +46,7 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		Env:              getEnv("APP_ENV", "development"),
-		HTTPAddr:         getEnv("HTTP_ADDR", "127.0.0.1:8080"),
+		HTTPAddr:         httpAddr(),
 		EmbeddedPG:       getEnv("EMBEDDED_PG", "true") == "true",
 		EmbeddedPGDir:    getEnv("EMBEDDED_PG_DIR", ".data"),
 		DBName:           getEnv("DB_NAME", "bizly"),
@@ -49,6 +57,7 @@ func Load() (Config, error) {
 		OwnerDatabaseURL: os.Getenv("OWNER_DATABASE_URL"),
 		AppDatabaseURL:   os.Getenv("APP_DATABASE_URL"),
 		JWTSecret:        os.Getenv("JWT_SECRET"),
+		ProxySecret:      os.Getenv("PROXY_SECRET"),
 	}
 
 	port, err := strconv.ParseUint(getEnv("EMBEDDED_PG_PORT", "5433"), 10, 32)
@@ -68,15 +77,49 @@ func Load() (Config, error) {
 		cfg.AppDatabaseURL = postgresURL(cfg.AppUser, cfg.AppPassword, cfg.EmbeddedPGPort, cfg.DBName)
 	}
 
+	if !cfg.EmbeddedPG && cfg.AppDatabaseURL == "" && cfg.OwnerDatabaseURL != "" && cfg.AppPassword != "" {
+		appURL, err := withUser(cfg.OwnerDatabaseURL, cfg.AppUser, cfg.AppPassword)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.AppDatabaseURL = appURL
+		cfg.ProvisionAppUser = true
+	}
+
 	if cfg.OwnerDatabaseURL == "" || cfg.AppDatabaseURL == "" {
-		return Config{}, errors.New("OWNER_DATABASE_URL and APP_DATABASE_URL are required without embedded Postgres")
+		return Config{}, errors.New("without embedded Postgres, set OWNER_DATABASE_URL plus APP_DATABASE_URL or DB_APP_PASSWORD")
 	}
 
 	if len(cfg.JWTSecret) < 32 {
 		return Config{}, errors.New("JWT_SECRET must be at least 32 characters")
 	}
 
+	if cfg.ProxySecret != "" && len(cfg.ProxySecret) < 32 {
+		return Config{}, errors.New("PROXY_SECRET must be at least 32 characters")
+	}
+
 	return cfg, nil
+}
+
+// httpAddr: HTTP_ADDR, or all interfaces on $PORT (Render and similar hosts set it).
+func httpAddr() string {
+	if v := os.Getenv("HTTP_ADDR"); v != "" {
+		return v
+	}
+	if port := os.Getenv("PORT"); port != "" {
+		return ":" + port
+	}
+	return "127.0.0.1:8080"
+}
+
+// withUser returns rawURL with its credentials replaced, keeping host, database and options.
+func withUser(rawURL, user, password string) (string, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Host == "" {
+		return "", errors.New("invalid OWNER_DATABASE_URL")
+	}
+	u.User = url.UserPassword(user, password)
+	return u.String(), nil
 }
 
 func postgresURL(user, password string, port uint32, db string) string {

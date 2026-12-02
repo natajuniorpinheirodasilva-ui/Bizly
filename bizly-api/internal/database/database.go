@@ -4,6 +4,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -34,8 +35,8 @@ func Migrate(ctx context.Context, ownerURL string) error {
 	return nil
 }
 
-// EnableAppUser enables login for the app role (embedded Postgres only;
-// in production the role is provisioned by the infra).
+// EnableAppUser gives the app role login with appPassword, creating the role if needed.
+// Used with embedded Postgres and managed hosts (Neon); on a VPS the infra provisions it.
 func EnableAppUser(ctx context.Context, ownerURL, appUser, appPassword string) error {
 	conn, err := pgx.Connect(ctx, ownerURL)
 	if err != nil {
@@ -43,12 +44,36 @@ func EnableAppUser(ctx context.Context, ownerURL, appUser, appPassword string) e
 	}
 	defer conn.Close(ctx)
 
-	// ALTER ROLE doesn't accept bind parameters, so quote manually.
-	stmt := fmt.Sprintf("ALTER ROLE %s WITH LOGIN PASSWORD '%s'",
-		pgx.Identifier{appUser}.Sanitize(),
-		strings.ReplaceAll(appPassword, "'", "''"))
+	var exists bool
+	if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = $1)", appUser).Scan(&exists); err != nil {
+		return fmt.Errorf("look up app user: %w", err)
+	}
+
+	// ALTER/CREATE ROLE don't accept bind parameters, so quote manually.
+	format := "ALTER ROLE %s WITH LOGIN PASSWORD '%s'"
+	if !exists {
+		format = "CREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '%s'"
+	}
+	stmt := fmt.Sprintf(format, pgx.Identifier{appUser}.Sanitize(), strings.ReplaceAll(appPassword, "'", "''"))
 	if _, err := conn.Exec(ctx, stmt); err != nil {
 		return fmt.Errorf("enable app user: %w", err)
+	}
+	return nil
+}
+
+// CheckAppRole refuses to run if the API's role would skip RLS
+// (superuser, BYPASSRLS, or owner of the tables).
+func CheckAppRole(ctx context.Context, pool *pgxpool.Pool) error {
+	var bypass, owns bool
+	err := pool.QueryRow(ctx, `
+		SELECT r.rolsuper OR r.rolbypassrls,
+		       EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user)
+		FROM pg_roles r WHERE r.rolname = current_user`).Scan(&bypass, &owns)
+	if err != nil {
+		return fmt.Errorf("check app role: %w", err)
+	}
+	if bypass || owns {
+		return errors.New("the API's database role bypasses RLS: use a role without SUPERUSER/BYPASSRLS that owns no tables")
 	}
 	return nil
 }

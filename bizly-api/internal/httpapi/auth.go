@@ -117,7 +117,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 
 	// sign-ups hash a password and create a company: limited per IP
-	if !s.signupByIP.allow(clientIP(r)) {
+	if !s.signupByIP.allow(s.clientIP(r)) {
 		w.Header().Set("Retry-After", "3600")
 		writeError(w, http.StatusTooManyRequests, errTooManyAttempts)
 		return
@@ -238,7 +238,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 	// before checking the password: guessing is limited per account and per IP, and every check
 	// costs a hash (~27 ms, 19 MiB)
-	if !s.loginByIP.allow(clientIP(r)) || !s.loginByEmail.allow(req.Email) {
+	if !s.loginByIP.allow(s.clientIP(r)) || !s.loginByEmail.allow(req.Email) {
 		w.Header().Set("Retry-After", "900")
 		writeError(w, http.StatusTooManyRequests, errTooManyAttempts)
 		return
