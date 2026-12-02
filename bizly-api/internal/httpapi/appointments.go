@@ -99,6 +99,7 @@ type appointmentRow struct {
 	ClientName  string    `db:"client_name"`
 	ClientEmail *string   `db:"client_email"`
 	ClientPhone *string   `db:"client_phone"`
+	ClientNotes *string   `db:"client_notes"`
 	ServiceID   string    `db:"service_id"`
 	ServiceName string    `db:"service_name"`
 	StaffID     *string   `db:"staff_id"`
@@ -117,6 +118,7 @@ type appointmentResponse struct {
 	ClientName  string  `json:"clientName"`
 	ClientEmail *string `json:"clientEmail"`
 	ClientPhone *string `json:"clientPhone"`
+	ClientNotes *string `json:"clientNotes"` // the client's own notes, for whoever attends
 	ServiceID   string  `json:"serviceId"`
 	ServiceName string  `json:"serviceName"`
 	StaffID     *string `json:"staffId"`
@@ -138,6 +140,7 @@ func (r appointmentRow) response(loc *time.Location) appointmentResponse {
 		ClientName:  r.ClientName,
 		ClientEmail: r.ClientEmail,
 		ClientPhone: r.ClientPhone,
+		ClientNotes: r.ClientNotes,
 		ServiceID:   r.ServiceID,
 		ServiceName: r.ServiceName,
 		StaffID:     r.StaffID,
@@ -155,7 +158,7 @@ func (r appointmentRow) response(loc *time.Location) appointmentResponse {
 // one query with joins: client, service and professional names come along (no query per row)
 const appointmentSelect = `
 	SELECT a.id, a.customer_id, COALESCE(c.name, a.client_name) AS client_name,
-	       c.email AS client_email, c.phone AS client_phone,
+	       c.email AS client_email, c.phone AS client_phone, c.notes AS client_notes,
 	       a.service_id, s.name AS service_name,
 	       a.staff_user_id AS staff_id, u.name AS staff_name,
 	       a.starts_at, a.ends_at, a.price_cents, a.status, a.notes

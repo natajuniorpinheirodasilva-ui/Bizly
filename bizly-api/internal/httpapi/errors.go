@@ -38,6 +38,9 @@ var (
 	errClientNameTooLong     = apiError{"client.name_too_long", "Please, insert a shorter name"}
 	errClientContactRequired = apiError{"client.contact_required", "Please, provide at least one contact method"}
 	errClientInvalidStatus   = apiError{"client.invalid_status", "Invalid status"}
+	errClientNotesTooLong    = apiError{"client.notes_too_long", "Notes can have at most 1000 characters"}
+	// 409 with params.name: another client has this phone; resend with confirmDuplicatePhone to save anyway
+	errClientPhoneExists = apiError{"client.phone_exists", "Another client already has this phone"}
 
 	errServiceNotFound           = apiError{"service.not_found", "Service not found"}
 	errServiceNameRequired       = apiError{"service.name_required", "Service name is required"}

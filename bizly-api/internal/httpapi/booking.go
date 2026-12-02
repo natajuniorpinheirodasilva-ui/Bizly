@@ -612,6 +612,9 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = tx.QueryRow(ctx, "INSERT INTO customers (company_id, name, email, phone) VALUES ($1, $2, $3, $4) RETURNING id",
 				c.id, in.Name, nullIfEmpty(in.Email), nullIfEmpty(in.Phone)).Scan(&customerID)
+		} else if err == nil {
+			// a client marked inactive who books again is back
+			_, err = tx.Exec(ctx, "UPDATE customers SET status = 'ACTIVE' WHERE id = $1 AND status = 'INACTIVE'", customerID)
 		}
 		if err != nil {
 			return err

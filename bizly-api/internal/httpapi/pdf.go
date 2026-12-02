@@ -128,6 +128,7 @@ func fitText(pdf *fpdf.Fpdf, s string, width float64) string {
 	return string(runes) + "…"
 }
 
+// Only black and neutral grays (R=G=B): the PDF prints the same on black-and-white printers.
 func renderPDF(w io.Writer, r pdfReport) error {
 	orientation := "P"
 	if r.landscape {
@@ -159,20 +160,20 @@ func renderPDF(w io.Writer, r pdfReport) error {
 
 	tableHeader := func() {
 		pdf.SetFont(pdfFont, "B", 9)
-		pdf.SetFillColor(243, 244, 246)
-		pdf.SetTextColor(55, 65, 81)
+		pdf.SetFillColor(238, 238, 238)
+		pdf.SetTextColor(34, 34, 34)
 		for i, c := range r.columns {
 			pdf.CellFormat(widths[i], 8, fitText(pdf, c.header, widths[i]-2), "B", 0, c.align, true, 0, "")
 		}
 		pdf.Ln(-1)
 		pdf.SetFont(pdfFont, "", 9)
-		pdf.SetTextColor(17, 24, 39)
+		pdf.SetTextColor(0, 0, 0)
 	}
 
 	pdf.SetFooterFunc(func() {
 		pdf.SetY(-11)
 		pdf.SetFont(pdfFont, "", 8)
-		pdf.SetTextColor(107, 114, 128)
+		pdf.SetTextColor(96, 96, 96)
 		pdf.CellFormat(usable/2, 5, fmt.Sprintf(pdfText(r.locale, "generated"), formatDate(r.generated, r.locale)+" "+r.generated.Format(timeLayout)), "", 0, "L", false, 0, "")
 		pdf.CellFormat(usable/2, 5, fmt.Sprintf(pdfText(r.locale, "page"), pdf.PageNo()), "", 0, "R", false, 0, "")
 	})
@@ -185,22 +186,22 @@ func renderPDF(w io.Writer, r pdfReport) error {
 
 	pdf.AddPage()
 	pdf.SetFont(pdfFont, "B", 16)
-	pdf.SetTextColor(17, 24, 39)
+	pdf.SetTextColor(0, 0, 0)
 	pdf.CellFormat(usable, 9, r.title, "", 1, "L", false, 0, "")
 	if r.subtitle != "" {
 		pdf.SetFont(pdfFont, "", 10)
-		pdf.SetTextColor(107, 114, 128)
+		pdf.SetTextColor(96, 96, 96)
 		pdf.MultiCell(usable, 5, r.subtitle, "", "L", false)
 	}
 	pdf.Ln(4)
 
 	tableHeader()
 	if len(r.rows) == 0 {
-		pdf.SetTextColor(107, 114, 128)
+		pdf.SetTextColor(96, 96, 96)
 		pdf.CellFormat(usable, 10, pdfText(r.locale, "empty"), "", 1, "C", false, 0, "")
 	}
 	for i, row := range r.rows {
-		pdf.SetFillColor(249, 250, 251)
+		pdf.SetFillColor(246, 246, 246)
 		for j, cell := range row {
 			pdf.CellFormat(widths[j], 7, fitText(pdf, cell, widths[j]-2), "", 0, r.columns[j].align, i%2 == 1, 0, "")
 		}
@@ -209,7 +210,7 @@ func renderPDF(w io.Writer, r pdfReport) error {
 
 	if len(r.summary) > 0 {
 		pdf.Ln(3)
-		pdf.SetDrawColor(229, 231, 235)
+		pdf.SetDrawColor(200, 200, 200)
 		pdf.Line(left, pdf.GetY(), left+usable, pdf.GetY())
 		pdf.Ln(2)
 		pdf.SetFont(pdfFont, "B", 10)
