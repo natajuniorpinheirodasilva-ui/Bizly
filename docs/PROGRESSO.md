@@ -5,6 +5,58 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Agenda: atendimentos curtos e navegação de dias no celular
+
+Ainda sem commit.
+
+**O que** (usuário: um atendimento de 15 min ficava escondido embaixo do seguinte; trocar de dia no celular exigia
+subir até o topo): a grade passou para 96 px por hora e o cartão tem a altura exata do horário (antes tinha altura
+mínima e cobria o próximo); cartões curtos viram uma linha só. No celular, pílula "‹ Hoje ›" fixa embaixo, ao lado
+do "+", para passar de dia com o polegar (tocar no meio volta para hoje). A pílula só aparece quando a faixa de dias do topo sai da tela (`IntersectionObserver`,
+ sem ouvir a rolagem) e fica `inert` enquanto escondida.
+
+**Verificação:** `tsc`, `eslint`, `next build`; prints com atendimentos de 15 min (10:15, 11:00, 13:15)
+visíveis e separados, e a pílula no celular.
+---
+
+## 02/12/2026 — Detalhes do agendamento mais claros
+
+Ainda sem commit.
+
+**O que** (usuário achou a tela confusa): `AppointmentDetails` reorganizado: horário grande e o dia no topo com o
+status; bloco do cliente com telefone (liga no celular) e e-mail clicáveis; serviço, duração e profissional com o
+preço à direita; observações em destaque. Uma ação principal grande conforme o status (agendado → Confirmar,
+confirmado → Concluir) e as outras pequenas; concluído/cancelado/falta mostram só "Reabrir" (antes "Marcar como
+agendado"). Editar virou botão secundário.
+
+**Verificação:** `tsc`, `eslint`, `next build`; prints no escuro (computador) e no celular.
+---
+
+## 02/12/2026 — Agenda refeita (computador e celular)
+
+Ainda sem commit.
+
+**O que** (pedido do usuário: a agenda ficava ilegível com muitos atendimentos, e horrível no celular):
+- **Cada um começa na própria agenda**: quem está logado e é profissional vê só os seus atendimentos; "Todos" e
+  outros profissionais ficam no seletor. A escolha não é salva (decisão para revisar).
+- **Computador**: grade genérica (`CalendarView`) com colunas que podem ser dias (semana de um profissional) ou
+  profissionais (dia da equipe, com coluna "Sem profissional" se houver). Cabeçalho e coluna de horas fixos, rolagem
+  própria, abre perto do horário atual, cartões maiores com horário + cliente + serviço, o que passou fica apagado.
+  Clicar num espaço já preenche o profissional da coluna.
+- **Semana com "Todos"**: `WeekSummary`, um cartão por dia com atendimentos, valor previsto (só dono/admin) e
+  ocupação (minutos marcados ÷ horário de funcionamento × profissionais); clicar abre o dia da equipe.
+- **Celular**: `MobileAgenda`, sem grade: faixa da semana, chips de profissional, lista do dia com os buracos
+  "Livre 13:00–14:00" (só com um profissional escolhido) que agendam com um toque, e botão "+" fixo. Os detalhes
+  viram gaveta de baixo com botões grandes.
+- Corrigido "0 agendamento" (no português o 0 cai na regra do singular).
+
+**Verificação:** `tsc`, `eslint`, `next build`. Na barbearia de demonstração, logado como Carlos
+(profissional): semana dele, resumo da equipe, dia da equipe com 32 atendimentos em 3 colunas, celular de 390 px
+(sem rolagem horizontal), gaveta de detalhes.
+
+**Para revisar:** a escolha de profissional não fica salva entre visitas; o "Livre" só aparece com um profissional.
+---
+
 ## 02/12/2026 — Logo
 
 Ainda sem commit.

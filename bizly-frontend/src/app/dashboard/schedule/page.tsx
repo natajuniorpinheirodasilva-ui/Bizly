@@ -13,7 +13,9 @@ import { STATUS_ORDER, isInactive } from "./_components/types"
 import {
     addDays, addMonths, daysBetween, endOfMonth, formatDay, fromMinutes, startOfMonth, startOfWeek, toKey, useMounted,
 } from "./_components/dates"
-import CalendarView from "./_components/CalendarView"
+import CalendarView, { type Column, inColumn } from "./_components/CalendarView"
+import WeekSummary from "./_components/WeekSummary"
+import MobileAgenda from "./_components/MobileAgenda"
 import ListView from "./_components/ListView"
 import AppointmentDetails from "./_components/AppointmentDetails"
 import AppointmentForm, { type FormInitial } from "./_components/AppointmentForm"
@@ -78,7 +80,10 @@ export default function SchedulePage() {
 
     const [search, setSearch] = useState("")
     const [statusFilter, setStatusFilter] = useState<AppointmentStatus | "ALL">("ALL")
-    const [staffFilter, setStaffFilter] = useState<string>("ALL")
+    // null = not chosen yet: defaults to the logged-in professional (see "staff" below)
+    const [staffFilter, setStaffFilter] = useState<string | null>(null)
+    // professional of the slot clicked to create an appointment
+    const [formStaff, setFormStaff] = useState<string | null>(null)
 
     const [form, setForm] = useState<FormInitial | null>(null)
     const [selected, setSelected] = useState<Appointment | null>(null)
@@ -151,10 +156,14 @@ export default function SchedulePage() {
 
     const appointments = useMemo(() => (isLoading ? [] : loaded?.items ?? []), [isLoading, loaded])
 
+    // everyone starts on their own schedule; "Todos" (or another professional) is one click away
+    const myId = me?.id ?? currentUserId
+    const staff = staffFilter ?? (myId && members.length > 1 && members.some(m => m.id === myId) ? myId : "ALL")
+
     // the professional filter applies to both views; search and status only to the list
     const visible = useMemo(
-        () => (staffFilter === "ALL" ? appointments : appointments.filter(a => a.staffId === staffFilter)),
-        [appointments, staffFilter],
+        () => (staff === "ALL" ? appointments : appointments.filter(a => a.staffId === staff)),
+        [appointments, staff],
     )
 
     const filtered = useMemo(() => {
@@ -258,6 +267,19 @@ export default function SchedulePage() {
 
     const today = mounted ? toKey(new Date()) : ""
     const days = daysBetween(start, end)
+    // desktop grid columns: a day of the team (one per professional) or a week of one professional
+    const columns: Column[] = range === "day"
+        ? (staff === "ALL"
+            ? [
+                ...members.map(m => ({ key: m.id, date: start, staffId: m.id, title: m.name, highlight: m.id === myId })),
+                ...(appointments.some(a => a.date === start && !a.staffId) ? [{ key: "none", date: start, staffId: null, title: t("noStaff") }] : []),
+            ]
+            : [{ key: start, date: start, staffId: staff, title: formatDay(start, { weekday: "long", day: "numeric", month: "long" }, locale), highlight: start === today }])
+        : days.map(d => ({ key: d, date: d, staffId: staff, title: formatDay(d, { weekday: "short", day: "numeric" }, locale), highlight: d === today }))
+    for (const c of columns) {
+        const n = appointments.filter(a => inColumn(a, c) && !isInactive(a.status)).length
+        c.subtitle = n ? t("dayCount", { count: n }) : ""
+    }
     const bold = (chunks: React.ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
 
     return (
@@ -273,8 +295,8 @@ export default function SchedulePage() {
                         <Download className="h-4 w-4" />
                         {t("exportPdf")}
                     </button>
-                    <button onClick={() => setForm({ kind: "create", date: anchor < today ? today : anchor, time: nextSlot() })}
-                        className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:scale-95 cursor-pointer">
+                    <button onClick={() => { setFormStaff(null); setForm({ kind: "create", date: anchor < today ? today : anchor, time: nextSlot() }) }}
+                        className="hidden md:flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:scale-95 cursor-pointer">
                         <Plus className="h-4 w-4" />
                         {t("newAppointment")}
                     </button>
@@ -282,7 +304,7 @@ export default function SchedulePage() {
             </header>
 
             {/* toolbar */}
-            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-2 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+            <div className="hidden flex-col gap-3 rounded-xl border border-border bg-surface p-2 shadow-sm md:flex lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
                     <div role="radiogroup" aria-label={t("viewLabel")} className="flex rounded-lg bg-background p-1">
                         {([["calendar", CalendarDays], ["list", List]] as const).map(([v, Icon]) => (
@@ -320,7 +342,7 @@ export default function SchedulePage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                     {members.length > 1 && (
-                        <select value={staffFilter} onChange={e => setStaffFilter(e.target.value)}
+                        <select value={staff} onChange={e => setStaffFilter(e.target.value)}
                             aria-label={t("staffFilterLabel")}
                             className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
                             <option value="ALL">{t("allStaff")}</option>
@@ -348,7 +370,7 @@ export default function SchedulePage() {
 
             {/* period summary */}
             {!isLoading && (
-                <p className="px-1 text-sm text-foreground-muted">
+                <p className="hidden px-1 text-sm text-foreground-muted md:block">
                     {/* revenue totals are for owner/admins; staff see only the count */}
                     {isManager
                         ? t.rich("summary", {
@@ -363,23 +385,61 @@ export default function SchedulePage() {
 
             {!mounted || isLoading ? (
                 <div className="h-120 animate-pulse rounded-xl border border-border bg-surface" />
-            ) : view === "calendar" ? (
-                <CalendarView
-                    days={days}
-                    appointments={visible}
-                    hours={hours}
-                    onSlotClick={(date, time) => setForm({ kind: "create", date, time })}
-                    onAppointmentClick={setSelected}
-                />
             ) : (
-                <ListView
+                <div className="md:hidden">
+                    <MobileAgenda
+                        anchor={anchor}
+                        today={today}
+                        appointments={appointments}
+                        members={members}
+                        staff={staff}
+                        hours={hours}
+                        onDay={setAnchor}
+                        onStaff={setStaffFilter}
+                        onOpen={setSelected}
+                        onCreate={(date, time) => {
+                            setFormStaff(staff !== "ALL" ? staff : null)
+                            setForm({ kind: "create", date, time: time ?? (date === today ? nextSlot() : "09:00") })
+                        }}
+                    />
+                </div>
+            )}
+
+            {!mounted || isLoading ? null : view === "calendar" ? (
+                <div className="hidden md:block">
+                    {range === "week" && staff === "ALL" ? (
+                        <WeekSummary
+                            days={days}
+                            appointments={appointments}
+                            hours={hours}
+                            staffCount={members.length}
+                            today={today}
+                            showMoney={isManager}
+                            money={money}
+                            onOpenDay={d => { setAnchor(d); setRange("day") }}
+                        />
+                    ) : (
+                        <CalendarView
+                            columns={columns}
+                            appointments={visible}
+                            hours={hours}
+                            onSlotClick={(col, time) => {
+                                setFormStaff(col.staffId && col.staffId !== "ALL" ? col.staffId : null)
+                                setForm({ kind: "create", date: col.date, time })
+                            }}
+                            onAppointmentClick={setSelected}
+                        />
+                    )}
+                </div>
+            ) : (
+                <div className="hidden md:block"><ListView
                     appointments={filtered}
                     money={money}
                     onOpen={setSelected}
                     onEdit={requestEdit}
                     onStatus={requestStatus}
                     onDelete={setToDelete}
-                />
+                /></div>
             )}
 
             {selected && (
@@ -401,7 +461,7 @@ export default function SchedulePage() {
                     clients={clients}
                     services={services}
                     members={members}
-                    currentUserId={staffFilter !== "ALL" ? staffFilter : currentUserId}
+                    currentUserId={formStaff ?? (staff !== "ALL" ? staff : currentUserId)}
                     hours={hours}
                     defaultDuration={company.defaultDuration}
                     currency={company.currency}
@@ -453,7 +513,7 @@ export default function SchedulePage() {
                     // starts with the period on screen; the professional filter goes along
                     initialRange={{ start, end }}
                     path="/api/v1/appointments/export/pdf"
-                    extraParams={staffFilter !== "ALL" ? { staff_id: staffFilter } : undefined}
+                    extraParams={staff !== "ALL" ? { staff_id: staff } : undefined}
                     fallbackName={`appointments-${start}-${end}.pdf`}
                     onClose={() => setExportOpen(false)}
                 />

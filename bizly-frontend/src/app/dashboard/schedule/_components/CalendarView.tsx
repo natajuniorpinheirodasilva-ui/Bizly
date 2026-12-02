@@ -1,18 +1,29 @@
 'use client'
 
-import { useEffect, useMemo, useState } from "react"
-import { useLocale, useTranslations } from "next-intl"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import type { Appointment, BusinessHour } from "./types"
 import { STATUS, isInactive } from "./types"
-import { formatDay, fromMinutes, toKey, toMinutes, weekday } from "./dates"
+import { fromMinutes, toKey, toMinutes, weekday } from "./dates"
 
-const HOUR_PX = 56
+// 96px per hour: a 15-minute appointment is 24px, enough for one readable line
+const HOUR_PX = 96
 const SLOT_MIN = 30
+
+/** A column of the grid: one day (week of one professional) or one professional (a day of the team). */
+export type Column = {
+    key: string
+    date: string
+    staffId: string | null | "ALL" // null = appointments without a professional
+    title: string
+    subtitle?: string
+    highlight?: boolean
+}
 
 type Placed = { apt: Appointment; start: number; end: number; lane: number; lanes: number }
 
 /** Side-by-side lanes for overlapping appointments (cancelled ones can overlap active ones). */
-function layoutDay(items: Appointment[]): Placed[] {
+function layoutColumn(items: Appointment[]): Placed[] {
     const sorted = [...items].sort((a, b) => toMinutes(a.time) - toMinutes(b.time))
     const placed: Placed[] = []
     let cluster: Placed[] = []
@@ -30,7 +41,6 @@ function layoutDay(items: Appointment[]): Placed[] {
         const start = toMinutes(apt.time)
         const end = start + apt.duration
         if (cluster.length && start >= clusterEnd) flush()
-
         let lane = laneEnds.findIndex(e => e <= start)
         if (lane === -1) {
             lane = laneEnds.length
@@ -45,17 +55,20 @@ function layoutDay(items: Appointment[]): Placed[] {
     return placed
 }
 
+export const inColumn = (a: Appointment, col: Column) =>
+    a.date === col.date && (col.staffId === "ALL" || a.staffId === col.staffId)
+
 const hatch = "repeating-linear-gradient(135deg, var(--surface-muted) 0 1px, transparent 1px 7px)"
 
-export default function CalendarView({ days, appointments, hours, onSlotClick, onAppointmentClick }: {
-    days: string[]
+export default function CalendarView({ columns, appointments, hours, onSlotClick, onAppointmentClick }: {
+    columns: Column[]
     appointments: Appointment[]
     hours: BusinessHour[]
-    onSlotClick: (date: string, time: string) => void
+    onSlotClick: (col: Column, time: string) => void
     onAppointmentClick: (apt: Appointment) => void
 }) {
     const t = useTranslations("schedule")
-    const locale = useLocale()
+    const scroller = useRef<HTMLDivElement>(null)
     const [now, setNow] = useState(() => new Date())
     useEffect(() => {
         const id = setInterval(() => setNow(new Date()), 60_000)
@@ -78,141 +91,117 @@ export default function CalendarView({ days, appointments, hours, onSlotClick, o
         return { startHour: Math.max(0, s), endHour: Math.min(24, e) }
     }, [hours, appointments])
 
-    const byDay = useMemo(() => {
-        const map = new Map<string, Placed[]>()
-        for (const day of days) map.set(day, layoutDay(appointments.filter(a => a.date === day)))
-        return map
-    }, [days, appointments])
+    const placed = useMemo(
+        () => new Map(columns.map(c => [c.key, layoutColumn(appointments.filter(a => inColumn(a, c)))])),
+        [columns, appointments],
+    )
 
-    const totalHeight = (endHour - startHour) * HOUR_PX
     const y = (minutes: number) => ((minutes - startHour * 60) / 60) * HOUR_PX
+    const totalHeight = (endHour - startHour) * HOUR_PX
     const hourList = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
-    const isWeek = days.length > 1
+    const showsToday = columns.some(c => c.date === today)
 
-    function handleColumnClick(day: string, e: React.MouseEvent<HTMLDivElement>) {
+    // open scrolled to "now" (today) or to the first appointment
+    useEffect(() => {
+        const el = scroller.current
+        if (!el) return
+        const first = appointments.length ? Math.min(...appointments.map(a => toMinutes(a.time))) : startHour * 60
+        const target = showsToday ? nowMinutes - 60 : first - 30
+        el.scrollTop = Math.max(0, y(target))
+        // only when the visible period changes
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [columns.map(c => c.key).join(), showsToday])
+
+    function handleColumnClick(col: Column, e: React.MouseEvent<HTMLDivElement>) {
         const rect = e.currentTarget.getBoundingClientRect()
-        const offset = e.clientY - rect.top
-        const minutes = startHour * 60 + Math.floor((offset / HOUR_PX) * (60 / SLOT_MIN)) * SLOT_MIN
-        onSlotClick(day, fromMinutes(Math.min(minutes, 23 * 60 + 30)))
+        const minutes = startHour * 60 + Math.floor(((e.clientY - rect.top) / HOUR_PX) * (60 / SLOT_MIN)) * SLOT_MIN
+        onSlotClick(col, fromMinutes(Math.min(minutes, 23 * 60 + 30)))
     }
 
-    function closedRanges(day: string): [number, number][] {
+    function closedRanges(date: string): [number, number][] {
         if (hours.length === 0) return []
-        const row = hours.find(h => h.dayOfWeek === weekday(day))
+        const row = hours.find(h => h.dayOfWeek === weekday(date))
         const from = startHour * 60, to = endHour * 60
         if (!row) return [[from, to]]
         return [[from, toMinutes(row.startTime)], [toMinutes(row.endTime), to]].filter(([a, b]) => b > a) as [number, number][]
     }
 
-    const gridCols = `56px repeat(${days.length}, minmax(${isWeek ? 110 : 0}px, 1fr))`
+    const gridCols = `56px repeat(${columns.length}, minmax(150px, 1fr))`
 
     return (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm">
-            <div className={isWeek ? "min-w-[820px]" : ""}>
-                {/* day headers */}
-                <div className="sticky top-0 z-20 grid border-b border-border bg-surface" style={{ gridTemplateColumns: gridCols }}>
-                    <div />
-                    {days.map(day => {
-                        const isToday = day === today
-                        const count = appointments.filter(a => a.date === day && !isInactive(a.status)).length
-                        return (
-                            <div key={day} className="border-l border-border px-2 py-2 text-center">
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">
-                                    {formatDay(day, { weekday: "short" }, locale)}
-                                </p>
-                                <p className={`mx-auto mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${isToday ? "bg-primary text-white" : "text-foreground"}`}>
-                                    {formatDay(day, { day: "numeric" }, locale)}
-                                </p>
-                                <p className="mt-0.5 h-4 truncate text-[10px] text-foreground-muted">
-                                    {count > 0 ? t("dayCount", { count }) : ""}
-                                </p>
-                            </div>
-                        )
-                    })}
+        <div ref={scroller} className="max-h-[calc(100vh-15rem)] min-h-112 overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+            <div style={{ minWidth: 56 + columns.length * 150 }}>
+                {/* column headers stay visible while scrolling */}
+                <div className="sticky top-0 z-30 grid border-b border-border bg-surface" style={{ gridTemplateColumns: gridCols }}>
+                    <div className="sticky left-0 z-10 bg-surface" />
+                    {columns.map(col => (
+                        <div key={col.key} className="border-l border-border px-3 py-2.5">
+                            <p className={`truncate text-sm font-semibold ${col.highlight ? "text-primary" : "text-foreground"}`}>{col.title}</p>
+                            <p className="h-4 truncate text-xs text-foreground-muted">{col.subtitle}</p>
+                        </div>
+                    ))}
                 </div>
 
-                {/* time grid */}
                 <div className="relative grid" style={{ gridTemplateColumns: gridCols }}>
-                    {/* hour gutter */}
-                    <div className="relative" style={{ height: totalHeight }}>
+                    {/* hour gutter, fixed on horizontal scroll */}
+                    <div className="sticky left-0 z-20 bg-surface" style={{ height: totalHeight }}>
                         {hourList.map(h => (
-                            <span
-                                key={h}
-                                className="absolute right-2 -translate-y-1/2 text-[11px] tabular-nums text-foreground-muted"
-                                style={{ top: (h - startHour) * HOUR_PX }}
-                            >
+                            <span key={h} className="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-foreground-muted" style={{ top: (h - startHour) * HOUR_PX }}>
                                 {h === startHour ? "" : `${String(h).padStart(2, "0")}:00`}
                             </span>
                         ))}
                     </div>
 
-                    {days.map(day => (
-                        <div
-                            key={day}
-                            onClick={e => handleColumnClick(day, e)}
-                            className="relative cursor-pointer border-l border-border"
-                            style={{ height: totalHeight }}
-                            title={t("calendar.clickToBook")}
-                        >
-                            {/* hour lines */}
+                    {columns.map(col => (
+                        <div key={col.key} onClick={e => handleColumnClick(col, e)} title={t("calendar.clickToBook")}
+                            className="group/col relative cursor-pointer border-l border-border hover:bg-primary/2" style={{ height: totalHeight }}>
                             {hourList.map(h => (
                                 <div key={h} className="pointer-events-none absolute inset-x-0 border-t border-border/60" style={{ top: (h - startHour) * HOUR_PX }} />
                             ))}
                             {hourList.map(h => (
-                                <div key={`half-${h}`} className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border/30" style={{ top: (h - startHour) * HOUR_PX + HOUR_PX / 2 }} />
+                                <div key={`h${h}`} className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border/30" style={{ top: (h - startHour) * HOUR_PX + HOUR_PX / 2 }} />
                             ))}
-
-                            {/* closed hours */}
-                            {closedRanges(day).map(([a, b]) => (
-                                <div
-                                    key={`${a}-${b}`}
-                                    className="pointer-events-none absolute inset-x-0 bg-background/60"
-                                    style={{ top: y(a), height: y(b) - y(a), backgroundImage: hatch }}
-                                />
+                            {closedRanges(col.date).map(([a, b]) => (
+                                <div key={`${a}-${b}`} className="pointer-events-none absolute inset-x-0 bg-background/60" style={{ top: y(a), height: y(b) - y(a), backgroundImage: hatch }} />
                             ))}
-
-                            {/* now indicator */}
-                            {day === today && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60 && (
-                                <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: y(nowMinutes) }}>
+                            {col.date === today && nowMinutes >= startHour * 60 && nowMinutes <= endHour * 60 && (
+                                <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: y(nowMinutes) }}>
                                     <span className="-ml-1 h-2 w-2 rounded-full bg-red-500" />
                                     <span className="h-px flex-1 bg-red-500" />
                                 </div>
                             )}
 
-                            {/* appointments */}
-                            {(byDay.get(day) ?? []).map(({ apt, start, end, lane, lanes }) => {
+                            {(placed.get(col.key) ?? []).map(({ apt, start, end, lane, lanes }) => {
                                 const meta = STATUS[apt.status]
-                                const height = Math.max(y(end) - y(start), 22)
-                                const compact = height < 44
+                                // exact height: a card never covers the next appointment
+                                const height = y(end) - y(start)
+                                const tiny = height < 34
+                                const compact = height < 56
                                 const inactive = isInactive(apt.status)
+                                const past = apt.date < today || (apt.date === today && end < nowMinutes)
                                 return (
                                     <button
                                         key={apt.id}
                                         onClick={e => { e.stopPropagation(); onAppointmentClick(apt) }}
                                         title={[apt.clientName, `${apt.time}–${apt.endTime}`, apt.serviceName, apt.staffName, t(`status.${apt.status}`)].filter(Boolean).join(" · ")}
-                                        className={`absolute z-10 overflow-hidden rounded-md px-2 py-1 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-md focus:z-20 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer ${inactive ? "opacity-60" : ""}`}
+                                        className={`absolute z-10 overflow-hidden rounded-lg px-2.5 text-left ${tiny ? "flex items-center py-0" : "py-1.5"} shadow-sm transition hover:z-20 hover:shadow-md hover:brightness-[0.97] focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-primary cursor-pointer ${inactive ? "opacity-55" : past ? "opacity-75" : ""}`}
                                         style={{
                                             top: y(start) + 1,
                                             height: height - 2,
-                                            left: `calc(${(lane / lanes) * 100}% + 2px)`,
-                                            width: `calc(${100 / lanes}% - 4px)`,
-                                            background: `color-mix(in oklab, ${meta.color} 14%, var(--surface))`,
-                                            borderLeft: `3px solid ${meta.color}`,
+                                            left: `calc(${(lane / lanes) * 100}% + 3px)`,
+                                            width: `calc(${100 / lanes}% - 6px)`,
+                                            background: `color-mix(in oklab, ${meta.color} 13%, var(--surface))`,
+                                            borderLeft: `4px solid ${meta.color}`,
                                         }}
                                     >
-                                        <p className={`truncate text-xs font-semibold text-foreground ${inactive ? "line-through" : ""}`}>
-                                            {compact && <span className="mr-1 font-normal tabular-nums text-foreground-muted">{apt.time}</span>}
+                                        <p className={`truncate font-semibold text-foreground ${tiny ? "text-xs" : "text-[13px]"} ${inactive ? "line-through" : ""}`}>
+                                            <span className="mr-1.5 font-medium tabular-nums text-foreground-muted">{apt.time}</span>
                                             {apt.clientName}
                                         </p>
                                         {!compact && (
-                                            <>
-                                                <p className="truncate text-[11px] tabular-nums text-foreground-muted">
-                                                    {apt.time}–{apt.endTime}
-                                                </p>
-                                                <p className="truncate text-[11px] text-foreground-muted">
-                                                    {apt.serviceName}{inactive ? ` · ${t(`status.${apt.status}`)}` : apt.staffName ? ` · ${apt.staffName}` : ""}
-                                                </p>
-                                            </>
+                                            <p className="truncate text-xs text-foreground-muted">
+                                                {apt.serviceName}{inactive ? ` · ${t(`status.${apt.status}`)}` : col.staffId === "ALL" && apt.staffName ? ` · ${apt.staffName}` : ""}
+                                            </p>
                                         )}
                                     </button>
                                 )

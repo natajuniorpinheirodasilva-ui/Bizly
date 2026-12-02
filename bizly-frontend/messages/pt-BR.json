@@ -536,7 +536,7 @@
     "allStatuses": "Todos os status",
     "staffFilterLabel": "Filtrar por profissional",
     "allStaff": "Todos os profissionais",
-    "summary": "<b>{count}</b> {count, plural, one {agendamento} other {agendamentos}} · <b>{completed}</b> concluídos · <b>{expected}</b> previstos",
+    "summary": "<b>{count}</b> {count, plural, =0 {agendamentos} one {agendamento} other {agendamentos}} · <b>{completed}</b> concluídos · <b>{expected}</b> previstos",
     "loadFailed": "Não foi possível carregar a agenda.",
     "referenceFailed": "Não foi possível carregar clientes e serviços.",
     "statusChanged": "{name}: {status}.",
@@ -557,7 +557,7 @@
       "NO_SHOW": "Faltou"
     },
     "statusAction": {
-      "SCHEDULED": "Marcar como agendado",
+      "SCHEDULED": "Reabrir",
       "CONFIRMED": "Confirmar",
       "COMPLETED": "Concluir",
       "CANCELLED": "Cancelar",
@@ -630,7 +630,7 @@
       "saveChanges": "Salvar alterações",
       "book": "Agendar"
     },
-    "summaryCount": "<b>{count}</b> {count, plural, one {agendamento} other {agendamentos}}",
+    "summaryCount": "<b>{count}</b> {count, plural, =0 {agendamentos} one {agendamento} other {agendamentos}}",
     "othersDialog": {
       "title": "Este atendimento é de {staff}",
       "status": "{client}, {date} às {time}, está agendado com {staff}. Tem certeza que quer marcar como {status}?",
@@ -638,6 +638,17 @@
       "deleteNote": "Este atendimento é de {staff}.",
       "keep": "Voltar",
       "confirm": "Sim, continuar"
+    },
+    "noStaff": "Sem profissional",
+    "week": {
+      "closed": "Fechado",
+      "count": "{count, plural, =0 {Nenhum atendimento} one {# atendimento} other {# atendimentos}}",
+      "occupancy": "{percent}% da agenda ocupada",
+      "open": "Ver o dia"
+    },
+    "mobile": {
+      "empty": "Nenhum atendimento neste dia.",
+      "free": "Livre {start}–{end}"
     }
   },
   "team": {
