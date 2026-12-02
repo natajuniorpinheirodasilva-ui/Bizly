@@ -5,6 +5,22 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Deploy grátis: URL do banco colada com sobra
+
+Commit `c61ca3d`.
+
+**O que:** no primeiro deploy no Render, a API caiu com `invalid OWNER_DATABASE_URL`. A causa provável é que a URL foi
+colada do Neon com `psql '...'`, aspas ou espaços em volta.
+
+**Como** (`config.go`): `cleanURL` tira espaços, quebras de linha e aspas em volta. O erro agora diz o que está errado
+(não começa com `postgresql://`, URL malformada ou sem host) e nunca mostra a URL, que contém a senha. O README do
+`deploy/free` avisa para escolher o formato "Connection string" no Neon.
+
+**Verificação:** `go vet`, `go test ./...`. Teste novo: a URL limpa, a recusa do comando `psql` e de URL sem host, e o
+erro sem a URL.
+
+---
+
 ## 02/12/2026 — Área de administrador (com 2FA)
 
 Ainda sem commit.
@@ -174,6 +190,7 @@ Cookies listados: `bizly_session`, `NEXT_LOCALE`, `bizly_theme`.
 **Para revisar:** não é texto de advogado. Compromissos assumidos no texto: aviso de 30 dias para mudar preço,
 exclusão em até 30 dias, resposta a pedidos LGPD em até 15 dias, notificar a ANPD em incidente, exigir padrões
 compatíveis com a LGPD dos provedores fora do Brasil. Configurar `SUPPORT_CONTACT` na Vercel.
+
 ---
 
 ## 01/12/2026 — Kit de deploy grátis: Neon + Render + Vercel
