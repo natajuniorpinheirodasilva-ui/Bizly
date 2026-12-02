@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { useLocale, useTranslations } from "next-intl"
 import { Plus, Edit, Trash, X, Clock, RotateCcw } from "lucide-react"
 import { apiFetch } from "@/lib/api"
+import { SheetHandle, useSheetDrag } from "@/components/ui/useSheetDrag"
 import { useApiError } from "@/lib/apiError"
 import { Field, inputClass, primaryButtonClass, secondaryButtonClass } from "../settings/_components/ui"
 
@@ -38,6 +39,7 @@ export default function ServicesPage() {
 
     const [modalOpen, setModalOpen] = useState(false)
     const [editingId, setEditingId] = useState<string | null>(null)
+    const { sheetRef, dragProps } = useSheetDrag(() => setModalOpen(false))
     const [form, setForm] = useState<ServiceForm>(EMPTY_FORM)
     const [isSaving, setIsSaving] = useState(false)
 
@@ -232,14 +234,15 @@ export default function ServicesPage() {
             </section>
 
             {modalOpen && (
-                <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                    <div className="w-full max-w-md rounded-2xl border border-border bg-surface shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-border p-6">
+                <section className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4">
+                    <div ref={sheetRef} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-border bg-surface shadow-2xl sm:rounded-2xl">
+                        <SheetHandle {...dragProps} />
+                        <div {...dragProps} className="flex items-center justify-between border-b border-border px-6 pt-2 pb-5 sm:p-6">
                             <h2 className="text-xl font-semibold text-foreground">
                                 {editingId ? t("editTitle") : t("newTitle")}
                             </h2>
                             <button onClick={() => setModalOpen(false)} aria-label={tCommon("close")}
-                                className="text-foreground-muted transition-colors hover:text-foreground cursor-pointer">
+                                className="hidden text-foreground-muted transition-colors hover:text-foreground cursor-pointer sm:block">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>

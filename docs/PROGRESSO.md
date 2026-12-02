@@ -5,6 +5,40 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 02/12/2026 — Área de administrador (com 2FA)
+
+Ainda sem commit.
+
+**O que** (pedido do usuário, com ênfase em segurança): `/admin` (sem link em lugar nenhum, `noindex`) com
+números das assinaturas (receita mensal dos ativos em BRL, ativos, em teste, testes acabando/vencidos, empresas,
+novas em 30 dias, atrasadas/canceladas), lista de empresas com busca (nome ou e-mail do dono), edição de plano,
+status e datas com **motivo obrigatório**, atalho "Liberar Solo por 30 dias" e histórico de ações.
+
+**Camadas de segurança** (`internal/httpapi/admin.go`), todas obrigatórias:
+1. Login normal válido (sessão não revogada).
+2. E-mail atual da conta (lido do banco, não do token) em `ADMIN_EMAILS`, variável só do servidor.
+3. Código de 6 dígitos (TOTP RFC 6238, `internal/auth/totp.go`, só biblioteca padrão, testado com os vetores da
+   RFC) abre um cookie `bizly_admin` de 30 min, assinado (HMAC-SHA256) e preso à sessão e ao e-mail:
+   HttpOnly, SameSite=Strict, Path=/api/v1/admin. Código vale uma vez; 5 tentativas por admin e 20 por IP a cada
+   15 min.
+4. Pedidos de outro site recusados (`Sec-Fetch-Site`); alterações exigem o cabeçalho `X-Bizly-Admin`.
+5. Tudo em `admin_audit` (migration 00011; a API só insere e lê, sem UPDATE/DELETE): 2FA certo e errado, e
+   cada alteração com antes/depois/motivo/IP, na mesma transação da mudança.
+Quem não passa de 1–2 (ou sem as variáveis configuradas) recebe **404**. O admin lê só empresas, donos e
+assinaturas: clientes e agendamentos das empresas continuam atrás do RLS. `go run ./cmd/admin-totp` gera o segredo.
+
+**Verificação:** `go vet`, `go test ./...` (inclui TOTP). Teste de ataque de ponta a ponta numa instância
+isolada (28 checagens): visitante e funcionário recebem 404 (até com código válido), admin sem 2FA recebe 401,
+código errado, código reutilizado, cookie roubado por outro usuário, cookie com validade adulterada, cookie em
+outra sessão, pedido de outro site, PATCH sem cabeçalho/sem motivo/plano inválido/empresa inexistente, alteração
+válida aplicada e auditada com antes/depois, 429 depois de 5 códigos, logout encerra o admin. Tela: `tsc`,
+`eslint`, chaves iguais; não vista.
+
+**Para revisar / configurar:** `ADMIN_EMAILS` e `ADMIN_TOTP_SECRET` no Render. O registro do último código
+usado fica em memória (reiniciar a API libera reusar o código daquele mesmo minuto). A receita mensal soma só o
+preço em BRL dos planos ativos.
+---
+
 ## 02/12/2026 — Arrastar para fechar no celular
 
 Ainda sem commit.

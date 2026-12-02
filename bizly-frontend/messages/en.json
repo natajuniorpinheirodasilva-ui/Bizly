@@ -519,7 +519,15 @@
       "too_many_requests": "Too many attempts. Wait a few minutes and try again.",
       "unavailable": "Online booking isn't available right now. Please contact the business.",
       "overage_trial": "Pay as you go needs a paid plan. Subscribe to keep taking online bookings."
-    }
+    },
+    "admin": {
+      "bad_request": "Invalid request.",
+      "step_up_required": "Enter the 6-digit code.",
+      "bad_code": "Invalid or already used code.",
+      "invalid": "Invalid plan, status or date.",
+      "reason_required": "Write a reason (3 to 500 characters)."
+    },
+    "not_found": "Not found."
   },
   "schedule": {
     "title": "Schedule",
@@ -1479,5 +1487,62 @@
     "next": "Next",
     "jump": "Go to page",
     "pageOf": "Page {page} of {total}"
+  },
+  "admin": {
+    "notFound": "Page not found.",
+    "codeTitle": "Access code",
+    "codeHint": "Enter the 6 digits from your authenticator app.",
+    "codeSubmit": "Enter",
+    "codeFailed": "Invalid code.",
+    "badge": "Admin",
+    "close": "Close admin",
+    "kpi": {
+      "mrr": "Monthly revenue (active)",
+      "active": "Active subscriptions",
+      "trialing": "On trial",
+      "trialsEnding": "Trials ending in 7 days",
+      "trialsExpired": "Expired trials",
+      "companies": "Businesses",
+      "new30": "New in 30 days",
+      "pastDue": "Past due or canceled"
+    },
+    "activeByPlan": "Active by plan",
+    "search": "Search by business or owner email",
+    "cols": {
+      "company": "Business",
+      "owner": "Owner",
+      "plan": "Plan",
+      "until": "Valid until",
+      "staff": "Team"
+    },
+    "edit": "Edit",
+    "total": "{count, plural, one {# business} other {# businesses}}",
+    "auditTitle": "Latest actions",
+    "actions": {
+      "2fa_ok": "Opened admin",
+      "2fa_failed": "Wrong admin code",
+      "subscription_update": "Subscription changed"
+    },
+    "plans": {
+      "SOLO": "Solo",
+      "TEAM": "Team",
+      "BUSINESS": "Business"
+    },
+    "status": {
+      "TRIALING": "Trial",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Past due",
+      "CANCELED": "Canceled"
+    },
+    "statusLabel": "Status",
+    "trialEnds": "Trial ends",
+    "periodEnds": "Paid period ends",
+    "reason": "Reason (kept in the history)",
+    "quickSolo": "Give Solo for 30 days",
+    "quickReason": "Courtesy access for testing",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Subscription changed.",
+    "saveFailed": "Couldn't save."
   }
 }

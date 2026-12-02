@@ -519,7 +519,15 @@
       "too_many_requests": "Muitas tentativas. Espere alguns minutos e tente de novo.",
       "unavailable": "O agendamento online não está disponível agora. Fale com o estabelecimento.",
       "overage_trial": "O pague pelo uso precisa de um plano pago. Assine para continuar aceitando agendamentos online."
-    }
+    },
+    "admin": {
+      "bad_request": "Pedido inválido.",
+      "step_up_required": "Digite o código de 6 dígitos.",
+      "bad_code": "Código inválido ou já usado.",
+      "invalid": "Plano, status ou data inválidos.",
+      "reason_required": "Escreva um motivo (3 a 500 caracteres)."
+    },
+    "not_found": "Não encontrado."
   },
   "schedule": {
     "title": "Agenda",
@@ -1479,5 +1487,62 @@
     "next": "Próxima",
     "jump": "Ir para a página",
     "pageOf": "Página {page} de {total}"
+  },
+  "admin": {
+    "notFound": "Página não encontrada.",
+    "codeTitle": "Código de acesso",
+    "codeHint": "Digite os 6 dígitos do seu app autenticador.",
+    "codeSubmit": "Entrar",
+    "codeFailed": "Código inválido.",
+    "badge": "Admin",
+    "close": "Fechar admin",
+    "kpi": {
+      "mrr": "Receita mensal (ativos)",
+      "active": "Assinaturas ativas",
+      "trialing": "Em teste",
+      "trialsEnding": "Testes acabando em 7 dias",
+      "trialsExpired": "Testes vencidos",
+      "companies": "Empresas",
+      "new30": "Novas em 30 dias",
+      "pastDue": "Atrasadas ou canceladas"
+    },
+    "activeByPlan": "Ativos por plano",
+    "search": "Buscar por empresa ou e-mail do dono",
+    "cols": {
+      "company": "Empresa",
+      "owner": "Dono",
+      "plan": "Plano",
+      "until": "Vale até",
+      "staff": "Equipe"
+    },
+    "edit": "Editar",
+    "total": "{count, plural, one {# empresa} other {# empresas}}",
+    "auditTitle": "Últimas ações",
+    "actions": {
+      "2fa_ok": "Entrou no admin",
+      "2fa_failed": "Código errado no admin",
+      "subscription_update": "Assinatura alterada"
+    },
+    "plans": {
+      "SOLO": "Solo",
+      "TEAM": "Equipe",
+      "BUSINESS": "Negócio"
+    },
+    "status": {
+      "TRIALING": "Em teste",
+      "ACTIVE": "Ativa",
+      "PAST_DUE": "Atrasada",
+      "CANCELED": "Cancelada"
+    },
+    "statusLabel": "Status",
+    "trialEnds": "Fim do teste",
+    "periodEnds": "Fim do período pago",
+    "reason": "Motivo (fica no histórico)",
+    "quickSolo": "Liberar Solo por 30 dias",
+    "quickReason": "Acesso de cortesia para teste",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "saved": "Assinatura alterada.",
+    "saveFailed": "Não foi possível salvar."
   }
 }

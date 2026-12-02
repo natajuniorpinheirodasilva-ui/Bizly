@@ -148,6 +148,44 @@ Abrir <http://localhost:3000>.
 
 ---
 
+## Área de administrador
+
+Em `/admin` (sem link no site): números das assinaturas, lista de empresas, troca de plano/status/datas (com
+motivo obrigatório) e histórico de ações. Para quem não é admin, a página e a API respondem "não encontrado".
+
+Para entrar é preciso **as três coisas**: estar logado no Bizly com uma conta cujo e-mail está em `ADMIN_EMAILS`,
+e o **código de 6 dígitos** de um app autenticador (Google Authenticator, 1Password, Authy...).
+
+**Configurar (uma vez):**
+
+1. Gere o segredo do código, no PC, na pasta `bizly-api`:
+
+   ```bash
+   go run ./cmd/admin-totp seu@email.com
+   ```
+
+   Ele mostra uma linha `ADMIN_TOTP_SECRET=...` e um link `otpauth://...`.
+2. No celular, abra o app autenticador → adicionar conta → **digitar chave** e cole o segredo
+   (ou abra o link `otpauth://` no celular). Vai aparecer "Bizly admin" com um código que muda a cada 30 s.
+3. Coloque as duas variáveis no servidor da API (no Render: serviço → **Environment**; rodando no PC: em
+   `bizly-api/.env`):
+
+   ```
+   ADMIN_EMAILS=seu@email.com
+   ADMIN_TOTP_SECRET=o-segredo-gerado
+   ```
+
+   `ADMIN_EMAILS` aceita vários e-mails separados por vírgula. Reinicie a API: o log mostra `admin area on`.
+4. **Nunca** coloque o segredo no git, em print ou em mensagem. Quem tiver o segredo e a sua senha entra.
+
+**Entrar:** faça login normal no Bizly com esse e-mail, abra `https://seu-site/admin` e digite o código do app.
+O acesso de admin dura 30 minutos (depois pede o código de novo) e acaba se você sair da conta.
+
+**Perdeu o celular?** Gere um segredo novo (passo 1), troque `ADMIN_TOTP_SECRET` no servidor e reinicie:
+o segredo antigo para de funcionar na hora.
+
+---
+
 ## Estrutura do repositório
 
 ```
