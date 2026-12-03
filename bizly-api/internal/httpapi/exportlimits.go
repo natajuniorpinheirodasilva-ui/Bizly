@@ -75,7 +75,7 @@ const (
 )
 
 type dayCount struct {
-	day string // YYYY-MM-DD (UTC)
+	day string // YYYY-MM-DD in the company's time zone
 	n   int
 }
 
@@ -103,8 +103,9 @@ func newExportGate(slots int, wait time.Duration) *exportGate {
 
 // acquire returns a release func, or the reason it refused (exportBusy, exportQuota).
 // A PDF counts against the daily quota once its build starts.
-func (g *exportGate) acquire(ctx context.Context, companyID string, perDay int) (release func(), refused string) {
-	today := g.now().UTC().Format(dateLayout)
+// loc: the company's time zone, so the daily quota turns over at the business's midnight.
+func (g *exportGate) acquire(ctx context.Context, companyID string, perDay int, loc *time.Location) (release func(), refused string) {
+	today := g.now().In(loc).Format(dateLayout)
 
 	g.mu.Lock()
 	if g.busy[companyID] {
@@ -144,13 +145,26 @@ func (g *exportGate) acquire(ctx context.Context, companyID string, perDay int) 
 	return nil, exportBusy
 }
 
-// usedToday is how many PDFs the company started today (UTC day, same as the quota).
-func (g *exportGate) usedToday(companyID string) int {
-	today := g.now().UTC().Format(dateLayout)
+// usedToday is how many PDFs the company started today (its own day, same as the quota).
+func (g *exportGate) usedToday(companyID string, loc *time.Location) int {
+	today := g.now().In(loc).Format(dateLayout)
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if c := g.used[companyID]; c.day == today {
 		return c.n
 	}
 	return 0
+}
+
+// companyLocation is the company's time zone (companies has no RLS); UTC if it can't be read.
+func (s *Server) companyLocation(ctx context.Context, companyID string) *time.Location {
+	var tz string
+	if err := s.db.QueryRow(ctx, "SELECT timezone FROM companies WHERE id = $1", companyID).Scan(&tz); err != nil {
+		return time.UTC
+	}
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
 }

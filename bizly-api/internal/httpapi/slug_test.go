@@ -60,3 +60,19 @@ func TestMakeSlugIsUnique(t *testing.T) {
 		t.Error("same name produced the same slug twice")
 	}
 }
+
+// Addresses the owner picks (PUT /settings/booking/slug): 3–40 chars, lower case, digits, inner hyphens.
+func TestSlugPattern(t *testing.T) {
+	ok := []string{"navalha", "barbearia-navalha", "abc", "studio-2", strings.Repeat("a", 40)}
+	bad := []string{"ab", "-navalha", "navalha-", "Navalha", "nava lha", "navalhá", "a_b", strings.Repeat("a", 41)}
+	for _, s := range ok {
+		if !slugPattern.MatchString(s) {
+			t.Errorf("%q should be accepted", s)
+		}
+	}
+	for _, s := range bad {
+		if slugPattern.MatchString(s) {
+			t.Errorf("%q should be refused", s)
+		}
+	}
+}

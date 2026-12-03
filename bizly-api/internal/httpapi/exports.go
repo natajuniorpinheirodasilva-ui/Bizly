@@ -71,7 +71,7 @@ func (s *Server) exportLimitsOrFail(w http.ResponseWriter, r *http.Request, comp
 
 // takeExportSlot waits for a slot in the export queue. On failure it has written the response (429).
 func (s *Server) takeExportSlot(w http.ResponseWriter, r *http.Request, companyID string, limits exportLimits) (release func(), ok bool) {
-	release, refused := s.exports.acquire(r.Context(), companyID, limits.PerDay)
+	release, refused := s.exports.acquire(r.Context(), companyID, limits.PerDay, s.companyLocation(r.Context(), companyID))
 	switch refused {
 	case exportBusy:
 		w.Header().Set("Retry-After", "5")

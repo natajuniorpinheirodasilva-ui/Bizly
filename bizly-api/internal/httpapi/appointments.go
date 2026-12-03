@@ -17,7 +17,7 @@ import (
 
 const (
 	minAppointmentDuration = 5
-	maxAppointmentDuration = 720
+	maxAppointmentDuration = 480 // same cap as a service
 	maxRangeDays           = 93
 	// a 93-day range of a large team can be big; this bounds the response
 	maxAppointmentsInRange = 2000
@@ -344,6 +344,13 @@ func (s *Server) saveAppointment(w http.ResponseWriter, r *http.Request, id stri
 		if err := checkStaff(ctx, tx, claims.CompanyID, staffID); err != nil {
 			return err
 		}
+		mine := []*string{&staffID}
+		if current != nil {
+			mine = append(mine, current.StaffID)
+		}
+		if err := checkOwnSchedule(ctx, tx, claims.Role, claims.Subject, claims.CompanyID, mine...); err != nil {
+			return err
+		}
 
 		start, err := time.ParseInLocation(dateLayout+" "+timeLayout, in.Date+" "+in.Time, prefs.loc)
 		if err != nil {
@@ -580,6 +587,9 @@ func (s *Server) handleUpdateAppointmentStatus(w http.ResponseWriter, r *http.Re
 		if err != nil {
 			return err
 		}
+		if err := checkOwnSchedule(ctx, tx, claims.Role, claims.Subject, claims.CompanyID, current.StaffID); err != nil {
+			return err
+		}
 		// re-activating a cancelled/no-show appointment must not double-book the slot
 		if isInactiveStatus(current.Status) && !isInactiveStatus(in.Status) && current.StaffID != nil {
 			if err := checkConflict(ctx, tx, *current.StaffID, current.StartsAt, current.EndsAt, id, prefs.loc); err != nil {
@@ -609,6 +619,13 @@ func (s *Server) handleDeleteAppointment(w http.ResponseWriter, r *http.Request)
 
 	ctx := r.Context()
 	err := database.WithTenant(ctx, s.db, claims.CompanyID, func(tx pgx.Tx) error {
+		current, err := loadAppointment(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := checkOwnSchedule(ctx, tx, claims.Role, claims.Subject, claims.CompanyID, current.StaffID); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, "DELETE FROM appointments WHERE id = $1", id)
 		if err != nil {
 			return err

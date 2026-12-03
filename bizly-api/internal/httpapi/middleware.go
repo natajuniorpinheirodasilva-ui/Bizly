@@ -100,6 +100,12 @@ func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 		}
 		claims.Role = *role
 
+		// browser sessions in use slide forward (Bearer clients keep their token as is)
+		if c, err := r.Cookie(sessionCookie); err == nil && c.Value == token &&
+			claims.IssuedAt != nil && time.Since(claims.IssuedAt.Time) > sessionRenewAfter {
+			s.renewSession(r.Context(), w, claims)
+		}
+
 		ctx := context.WithValue(r.Context(), claimsKey, claims)
 
 		next(w, r.WithContext(ctx))

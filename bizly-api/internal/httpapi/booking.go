@@ -343,14 +343,33 @@ func bookableStaff(ctx context.Context, tx pgx.Tx, companyID string) ([]publicSt
 
 // handlePublicBookingPage: GET /public/booking/{slug}.
 func (s *Server) handlePublicBookingPage(w http.ResponseWriter, r *http.Request) {
-	c, ok := s.publicRequest(w, r, s.publicReads)
+	if !s.publicReads.allow(s.clientIP(r)) {
+		w.Header().Set("Retry-After", "60")
+		writeError(w, http.StatusTooManyRequests, errBookingTooManyRequests)
+		return
+	}
+	c, ok, err := s.loadPublicCompany(r.Context(), r.PathValue("slug"))
+	if err != nil {
+		s.logger.Error("public booking: company", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	if !ok && c.id == "" {
+		writeError(w, http.StatusNotFound, errBookingNotFound) // unknown address
+		return
+	}
 	if !ok {
+		// the business exists but isn't taking online bookings (link off, read-only plan): only its name and
+		// contact info, and the page says to contact the business, without telling why
+		off := publicBookingPage{OpenDays: []int{}, Services: []publicService{}, Staff: []publicStaff{}}
+		off.Company.Name, off.Company.Phone, off.Company.Address = c.name, c.phone, c.address
+		writeJSON(w, http.StatusOK, off)
 		return
 	}
 	ctx := r.Context()
 	page := publicBookingPage{Currency: c.currency, TimeZone: c.loc.String(), MaxDaysAhead: c.maxDays, Today: time.Now().In(c.loc).Format(dateLayout)}
 	page.Company.Name, page.Company.Phone, page.Company.Address = c.name, c.phone, c.address
-	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+	err = database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
 		usage, err := s.loadBookingUsage(ctx, tx, c.id)
 		if err != nil {
 			return err
@@ -463,6 +482,10 @@ func loadDayAvailability(ctx context.Context, tx pgx.Tx, c publicCompany, servic
 		a.busy[id] = append(a.busy[id], b)
 		return nil
 	}); err != nil {
+		return a, err
+	}
+	// professionals' own hours, breaks and days off count as busy
+	if err := staffUnavailability(ctx, tx, date, ids, a.busy); err != nil {
 		return a, err
 	}
 	a.slots = computeSlots(date, open, close, a.duration, time.Duration(c.stepMin)*time.Minute, ids, a.busy, now.Add(c.lead))
@@ -668,12 +691,7 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 		}
 		end := start.Add(a.duration)
 
-		var customerID string
-		err = tx.QueryRow(ctx, `
-			SELECT id FROM customers
-			WHERE ($1 <> '' AND email = $1) OR ($2 <> '' AND regexp_replace(COALESCE(phone, ''), '\D', '', 'g') = $2)
-			ORDER BY COALESCE(email = $1, false) DESC, created_at
-			LIMIT 1`, in.Email, nonDigits.ReplaceAllString(in.Phone, "")).Scan(&customerID)
+		customerID, err := findBookingCustomer(ctx, tx, in.Email, in.Phone, in.Name)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = tx.QueryRow(ctx, "INSERT INTO customers (company_id, name, email, phone) VALUES ($1, $2, $3, $4) RETURNING id",
 				c.id, in.Name, nullIfEmpty(in.Email), nullIfEmpty(in.Phone)).Scan(&customerID)
@@ -718,4 +736,98 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, conf)
+}
+
+// findBookingCustomer: who is booking. Same email = that client. Same phone only counts with the same first
+// name (a parent and a child may share a phone): "Rafael Souza" and "rafael" match, "Ana" doesn't.
+// pgx.ErrNoRows = nobody matched, create a new client.
+func findBookingCustomer(ctx context.Context, tx pgx.Tx, email, phone, name string) (string, error) {
+	var id string
+	if email != "" {
+		err := tx.QueryRow(ctx, "SELECT id FROM customers WHERE email = $1", email).Scan(&id)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return id, err
+		}
+	}
+	digits := nonDigits.ReplaceAllString(phone, "")
+	if digits == "" {
+		return "", pgx.ErrNoRows
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT id, name FROM customers
+		WHERE regexp_replace(COALESCE(phone, ''), '\D', '', 'g') = $1
+		ORDER BY created_at`, digits)
+	if err != nil {
+		return "", err
+	}
+	var candID, candName string
+	want := firstNameKey(name)
+	found := ""
+	_, err = pgx.ForEachRow(rows, []any{&candID, &candName}, func() error {
+		if found == "" && want != "" && firstNameKey(candName) == want {
+			found = candID
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if found == "" {
+		return "", pgx.ErrNoRows
+	}
+	return found, nil
+}
+
+// firstNameKey: first word, lower case, without accents ("Júlia Lima" -> "julia").
+func firstNameKey(name string) string {
+	fields := strings.Fields(strings.ToLower(name))
+	if len(fields) == 0 {
+		return ""
+	}
+	return strings.Map(func(r rune) rune {
+		if plain, ok := accentFold[r]; ok {
+			return plain
+		}
+		return r
+	}, fields[0])
+}
+
+var accentFold = map[rune]rune{
+	'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+	'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+	'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c', 'ñ': 'n',
+}
+
+// slugPattern: 3–40 chars, lower-case letters, digits and inner hyphens ("barbearia-navalha").
+var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$`)
+
+// handlePutBookingSlug: PUT /settings/booking/slug {"slug"}: the owner picks the link's address.
+// The old address stops working at once (the screen warns about it).
+func (s *Server) handlePutBookingSlug(w http.ResponseWriter, r *http.Request) {
+	claims := claimsFrom(r)
+	var in struct {
+		Slug string `json:"slug"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, errInvalidBody)
+		return
+	}
+	slug := strings.ToLower(strings.TrimSpace(in.Slug))
+	if !slugPattern.MatchString(slug) || strings.Contains(slug, "--") {
+		writeError(w, http.StatusBadRequest, errBookingSlugInvalid)
+		return
+	}
+	// companies has no RLS: always filter by id
+	_, err := s.db.Exec(r.Context(), "UPDATE companies SET slug = $1 WHERE id = $2", slug, claims.CompanyID)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		writeError(w, http.StatusConflict, errBookingSlugTaken)
+		return
+	}
+	if err != nil {
+		s.logger.Error("booking: save slug", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"slug": slug})
 }

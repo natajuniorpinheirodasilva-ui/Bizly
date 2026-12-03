@@ -28,8 +28,8 @@ func (s *Server) startSession(ctx context.Context, w http.ResponseWriter, r *htt
 	expires := time.Now().Add(tokenTTL)
 	var sessionID string
 	err := s.db.QueryRow(ctx, `
-		INSERT INTO sessions (user_id, expires_at, user_agent, ip) VALUES ($1, $2, $3, $4) RETURNING id`,
-		user.ID, expires, truncate(r.UserAgent(), 200), s.clientIP(r)).Scan(&sessionID)
+		INSERT INTO sessions (user_id, expires_at, user_agent, ip, persistent) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+		user.ID, expires, truncate(r.UserAgent(), 200), s.clientIP(r), persistent).Scan(&sessionID)
 	if err != nil {
 		return "", err
 	}
@@ -42,6 +42,11 @@ func (s *Server) startSession(ctx context.Context, w http.ResponseWriter, r *htt
 	if err != nil {
 		return "", err
 	}
+	s.setSessionCookie(w, token, expires, persistent)
+	return token, nil
+}
+
+func (s *Server) setSessionCookie(w http.ResponseWriter, token string, expires time.Time, persistent bool) {
 	cookie := &http.Cookie{
 		Name:     sessionCookie,
 		Value:    token,
@@ -52,10 +57,33 @@ func (s *Server) startSession(ctx context.Context, w http.ResponseWriter, r *htt
 	}
 	if persistent {
 		cookie.Expires = expires
-		cookie.MaxAge = int(tokenTTL.Seconds())
+		cookie.MaxAge = int(time.Until(expires).Seconds())
 	}
 	http.SetCookie(w, cookie)
-	return token, nil
+}
+
+// sessionRenewAfter: a browser session in use gets 7 more days at most once a day, so whoever uses Bizly
+// keeps logged in, and only 7 days without opening it log the person out.
+const sessionRenewAfter = 24 * time.Hour
+
+// renewSession pushes the session's end to now + tokenTTL and sends a new token for the same session
+// (same id, so logout and "log out other devices" keep working). Best effort: failures only log.
+func (s *Server) renewSession(ctx context.Context, w http.ResponseWriter, claims *auth.Claims) {
+	expires := time.Now().Add(tokenTTL)
+	var persistent bool
+	err := s.db.QueryRow(ctx, `
+		UPDATE sessions SET expires_at = $2 WHERE id = $1 AND revoked_at IS NULL AND expires_at > now()
+		RETURNING persistent`, claims.ID, expires).Scan(&persistent)
+	if err != nil {
+		s.logger.Error("sessions: renew", "err", err)
+		return
+	}
+	token, err := auth.IssueToken(claims.ID, claims.Subject, claims.Email, claims.Role, claims.CompanyID, s.jwtSecret, tokenTTL)
+	if err != nil {
+		s.logger.Error("sessions: renew token", "err", err)
+		return
+	}
+	s.setSessionCookie(w, token, expires, persistent)
 }
 
 func (s *Server) clearSessionCookie(w http.ResponseWriter) {

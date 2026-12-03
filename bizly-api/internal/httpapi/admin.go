@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -43,8 +42,6 @@ type adminGate struct {
 	cookieKey []byte
 	triesUser *rateLimiter
 	triesIP   *rateLimiter
-	mu        sync.Mutex
-	lastStep  map[string]int64 // last TOTP step used per admin: a code works once
 }
 
 // EnableAdmin turns the admin area on (see config.AdminEmails). Without it every admin route is a 404.
@@ -64,7 +61,6 @@ func (s *Server) EnableAdmin(emails []string, totpKey []byte) {
 		cookieKey: mac.Sum(nil),
 		triesUser: newRateLimiter(5, 15*time.Minute),
 		triesIP:   newRateLimiter(20, 15*time.Minute),
-		lastStep:  map[string]int64{},
 	}
 }
 
@@ -166,13 +162,17 @@ func (s *Server) handleAdminVerify(w http.ResponseWriter, r *http.Request, email
 
 	step, ok := auth.VerifyTOTP(s.admin.totpKey, req.Code, time.Now())
 	if ok {
-		s.admin.mu.Lock()
-		if step <= s.admin.lastStep[email] {
-			ok = false // already used: a code works once
-		} else {
-			s.admin.lastStep[email] = step
+		// a code works once, even across restarts: the row only moves forward to a newer step
+		tag, err := s.db.Exec(r.Context(), `
+			INSERT INTO admin_totp_used (admin_email, step) VALUES ($1, $2)
+			ON CONFLICT (admin_email) DO UPDATE SET step = EXCLUDED.step, used_at = now()
+			WHERE admin_totp_used.step < EXCLUDED.step`, email, step)
+		if err != nil {
+			s.logger.Error("admin 2fa replay check", "err", err)
+			writeError(w, http.StatusInternalServerError, errInternal)
+			return
 		}
-		s.admin.mu.Unlock()
+		ok = tag.RowsAffected() == 1
 	}
 	if !ok {
 		s.audit(r.Context(), email, "2fa_failed", nil, nil, ip)

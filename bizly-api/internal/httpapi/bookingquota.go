@@ -98,14 +98,24 @@ func (s *Server) loadBookingUsage(ctx context.Context, tx pgx.Tx, companyID stri
 		loc = time.UTC
 	}
 	planID, status := "", ""
+	var trialEnds *time.Time
 	if sub, err := s.loadSubscription(ctx, companyID); err == nil {
-		planID, status = sub.PlanID, sub.Status
+		planID, status, trialEnds = sub.PlanID, sub.Status, sub.TrialEndsAt
 	} else if err != errNoSubscription {
 		return bookingUsage{}, err
 	}
 	month, used, err := countOnlineBookings(ctx, tx, companyID, time.Now().In(loc))
 	if err != nil {
 		return bookingUsage{}, err
+	}
+	// the trial has one quota for its whole length: it doesn't start over when the month turns
+	if status == "TRIALING" && trialEnds != nil {
+		err = tx.QueryRow(ctx, `
+			SELECT count(*) FROM appointments WHERE company_id = $1 AND source = 'ONLINE' AND created_at >= $2`,
+			companyID, trialEnds.AddDate(0, 0, -trialDays)).Scan(&used)
+		if err != nil {
+			return bookingUsage{}, err
+		}
 	}
 	return newBookingUsage(month, used, bookingQuotaFor(planID, status), status == "TRIALING", overage, currency), nil
 }

@@ -38,6 +38,11 @@ var (
 	errClientNameTooLong     = apiError{"client.name_too_long", "Please, insert a shorter name"}
 	errClientContactRequired = apiError{"client.contact_required", "Please, provide at least one contact method"}
 	errClientInvalidStatus   = apiError{"client.invalid_status", "Invalid status"}
+	errStaffScheduleInvalid  = apiError{"staff.schedule_invalid", "Check the hours: start before end, break inside the working hours"}
+	errStaffTimeOffInvalid   = apiError{"staff.time_off_invalid", "Check the dates: the end can't be before the start (up to one year)"}
+	errBookingSlugInvalid    = apiError{"booking.slug_invalid", "Use 3 to 40 lower-case letters, numbers and hyphens"}
+	errBookingSlugTaken      = apiError{"booking.slug_taken", "This address is already in use"}
+	errAppointmentNotYours   = apiError{"appointment.not_yours", "You can only change your own appointments"}
 	errNotFound              = apiError{"not_found", "Not found"}
 	errAdminHeader           = apiError{"admin.bad_request", "Missing admin request header"}
 	errAdminStepUp           = apiError{"admin.step_up_required", "Enter the 6-digit code to open the admin area"}
@@ -59,7 +64,7 @@ var (
 	errAppointmentClientRequired    = apiError{"appointment.client_required", "Choose a client or type a name"}
 	errAppointmentClientNameTooLong = apiError{"appointment.client_name_too_long", "Client name must have at most 120 characters"}
 	errAppointmentInvalidDateTime   = apiError{"appointment.invalid_datetime", "Invalid date or time. Use YYYY-MM-DD and HH:MM"}
-	errAppointmentInvalidDuration   = apiError{"appointment.invalid_duration", "Duration must be between 5 and 720 minutes"}
+	errAppointmentInvalidDuration   = apiError{"appointment.invalid_duration", "Duration must be between 5 and 480 minutes"}
 	errAppointmentInvalidPrice      = apiError{"appointment.invalid_price", "Price must be between 0 and 1,000,000"}
 	errAppointmentInvalidStatus     = apiError{"appointment.invalid_status", "Invalid status"}
 	errAppointmentNotesTooLong      = apiError{"appointment.notes_too_long", "Notes must have at most 1000 characters"}

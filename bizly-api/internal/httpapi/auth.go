@@ -217,6 +217,21 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// default opening hours (Mon–Fri 9–18, Sat 9–13): one step less before the booking link can go on;
+	// business_hours has RLS, so the insert runs scoped to the new company
+	_, err = tx.Exec(ctx, "SELECT set_config('app.company_id', $1, true)", companyID)
+	if err == nil {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO business_hours (company_id, day_of_week, opens_at, closes_at)
+			SELECT $1, d, '09:00', CASE WHEN d = 6 THEN time '13:00' ELSE time '18:00' END
+			FROM generate_series(1, 6) AS d`, companyID)
+	}
+	if err != nil {
+		s.logger.Error("register: default business hours", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		s.logger.Error("register: commit new account", "err", err)
 		writeError(w, http.StatusInternalServerError, errInternal)

@@ -106,8 +106,12 @@ type dashboardStats struct {
 type dashboardFinance struct {
 	Today moneySummary `json:"today"`
 	Month moneySummary `json:"month"`
-	// scheduled or confirmed for the rest of today, not completed yet
+	// scheduled or confirmed for the rest of today (not over yet)
 	ExpectedToday float64 `json:"expectedToday"`
+	// today's appointments already over but still scheduled/confirmed: someone has to mark them
+	// completed, no-show or cancelled ("awaiting a decision")
+	AwaitingToday      float64 `json:"awaitingToday"`
+	AwaitingTodayCount int     `json:"awaitingTodayCount"`
 }
 
 // handleDashboardStats: counts for everyone, money only for OWNER and ADMIN.
@@ -131,15 +135,18 @@ func (s *Server) handleDashboardStats(w http.ResponseWriter, r *http.Request) {
 		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, company.loc)
 		tomorrow := today.AddDate(0, 0, 1)
 
-		var expectedToday int64
+		var expectedToday, awaitingToday int64
+		var awaitingCount int
 		err = tx.QueryRow(ctx, `
 			SELECT
 				(SELECT count(*) FROM customers),
 				count(*) FILTER (WHERE status NOT IN ('CANCELLED', 'NO_SHOW')),
-				COALESCE(sum(price_cents) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED')), 0)
+				COALESCE(sum(price_cents) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED') AND ends_at > $3), 0),
+				COALESCE(sum(price_cents) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED') AND ends_at <= $3), 0),
+				count(*) FILTER (WHERE status IN ('SCHEDULED', 'CONFIRMED') AND ends_at <= $3)
 			FROM appointments
-			WHERE starts_at >= $1 AND starts_at < $2`, today, tomorrow).
-			Scan(&stats.Clients, &stats.AppointmentsToday, &expectedToday)
+			WHERE starts_at >= $1 AND starts_at < $2`, today, tomorrow, now).
+			Scan(&stats.Clients, &stats.AppointmentsToday, &expectedToday, &awaitingToday, &awaitingCount)
 		if err != nil || !isManager(claims.Role) {
 			return err
 		}
@@ -153,7 +160,8 @@ func (s *Server) handleDashboardStats(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		stats.Finance = &dashboardFinance{Today: day.summary(), Month: month.summary(), ExpectedToday: centsToAmount(expectedToday)}
+		stats.Finance = &dashboardFinance{Today: day.summary(), Month: month.summary(), ExpectedToday: centsToAmount(expectedToday),
+			AwaitingToday: centsToAmount(awaitingToday), AwaitingTodayCount: awaitingCount}
 		return nil
 	})
 	if err != nil {

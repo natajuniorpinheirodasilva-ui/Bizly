@@ -97,21 +97,21 @@ func TestExportGate(t *testing.T) {
 	ctx := context.Background()
 	const perDay = 100
 
-	releaseA, refused := g.acquire(ctx, "company-a", perDay)
+	releaseA, refused := g.acquire(ctx, "company-a", perDay, time.UTC)
 	if refused != "" {
 		t.Fatal("first export should start")
 	}
-	if _, refused := g.acquire(ctx, "company-a", perDay); refused != exportBusy {
+	if _, refused := g.acquire(ctx, "company-a", perDay, time.UTC); refused != exportBusy {
 		t.Errorf("the same company can't run two exports at once, got %q", refused)
 	}
-	releaseB, refused := g.acquire(ctx, "company-b", perDay)
+	releaseB, refused := g.acquire(ctx, "company-b", perDay, time.UTC)
 	if refused != "" {
 		t.Fatal("another company should get the second slot")
 	}
 
 	// both slots taken: a third company waits and gives up after the timeout
 	start := time.Now()
-	if _, refused := g.acquire(ctx, "company-c", perDay); refused != exportBusy {
+	if _, refused := g.acquire(ctx, "company-c", perDay, time.UTC); refused != exportBusy {
 		t.Error("no slot should be free")
 	}
 	if time.Since(start) < 40*time.Millisecond {
@@ -126,13 +126,13 @@ func TestExportGate(t *testing.T) {
 
 	// a slot frees up while waiting
 	go func() { time.Sleep(10 * time.Millisecond); releaseB() }()
-	releaseC, refused := g.acquire(ctx, "company-c", perDay)
+	releaseC, refused := g.acquire(ctx, "company-c", perDay, time.UTC)
 	if refused != "" {
 		t.Fatal("should get the slot released while waiting")
 	}
 
 	releaseA()
-	releaseA2, refused := g.acquire(ctx, "company-a", perDay)
+	releaseA2, refused := g.acquire(ctx, "company-a", perDay, time.UTC)
 	if refused != "" {
 		t.Error("company-a can export again after release")
 	}
@@ -141,12 +141,12 @@ func TestExportGate(t *testing.T) {
 
 	// a cancelled request stops waiting right away
 	full := newExportGate(1, time.Second)
-	hold, _ := full.acquire(ctx, "x", perDay)
+	hold, _ := full.acquire(ctx, "x", perDay, time.UTC)
 	defer hold()
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	start = time.Now()
-	if _, refused := full.acquire(cancelled, "y", perDay); refused != exportBusy || time.Since(start) > 200*time.Millisecond {
+	if _, refused := full.acquire(cancelled, "y", perDay, time.UTC); refused != exportBusy || time.Since(start) > 200*time.Millisecond {
 		t.Error("cancelled request should give up at once")
 	}
 }
@@ -158,29 +158,57 @@ func TestExportGateDailyQuota(t *testing.T) {
 	ctx := context.Background()
 
 	for i := range 3 {
-		release, refused := g.acquire(ctx, "trial", 3)
+		release, refused := g.acquire(ctx, "trial", 3, time.UTC)
 		if refused != "" {
 			t.Fatalf("export %d of 3 should start, got %q", i+1, refused)
 		}
 		release()
 	}
-	if _, refused := g.acquire(ctx, "trial", 3); refused != exportQuota {
+	if _, refused := g.acquire(ctx, "trial", 3, time.UTC); refused != exportQuota {
 		t.Errorf("4th export of the day should hit the quota, got %q", refused)
 	}
 	// other companies have their own count
-	if release, refused := g.acquire(ctx, "other", 3); refused != "" {
+	if release, refused := g.acquire(ctx, "other", 3, time.UTC); refused != "" {
 		t.Error("another company is not affected")
 	} else {
 		release()
 	}
 	// a new day starts a new count
 	now = now.Add(3 * time.Hour)
-	release, refused := g.acquire(ctx, "trial", 3)
+	release, refused := g.acquire(ctx, "trial", 3, time.UTC)
 	if refused != "" {
 		t.Fatalf("next day should be allowed, got %q", refused)
 	}
 	release()
 	if g.used["trial"].n != 1 {
 		t.Errorf("count should restart at 1, got %d", g.used["trial"].n)
+	}
+}
+
+// The daily quota turns over at the company's midnight, not at UTC's (21:00 in Brasília).
+func TestExportQuotaCompanyMidnight(t *testing.T) {
+	sp, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		t.Skip("no tzdata:", err)
+	}
+	g := newExportGate(2, 1)
+	now := time.Date(2026, 12, 3, 0, 30, 0, 0, time.UTC) // 21:30 on Dec 2 in São Paulo
+	g.now = func() time.Time { return now }
+	ctx := context.Background()
+
+	release, refused := g.acquire(ctx, "c", 1, sp)
+	if refused != "" {
+		t.Fatal("first export refused:", refused)
+	}
+	release()
+	now = now.Add(2 * time.Hour) // 23:30 in São Paulo: same business day, past UTC midnight
+	if _, refused := g.acquire(ctx, "c", 1, sp); refused != exportQuota {
+		t.Errorf("same local day must still be over quota, got %q", refused)
+	}
+	now = now.Add(time.Hour) // 00:30 local: new day
+	if release, refused := g.acquire(ctx, "c", 1, sp); refused != "" {
+		t.Errorf("new local day must allow again, got %q", refused)
+	} else {
+		release()
 	}
 }

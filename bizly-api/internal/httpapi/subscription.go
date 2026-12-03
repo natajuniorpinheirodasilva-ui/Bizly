@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	trialPlanID = "BUSINESS" // trial unlocks everything
+	trialPlanID = "TEAM" // the trial shows the Team plan (Business is for large teams)
 	trialDays   = 14
 	// days a PAST_DUE company keeps full access after the period ends
 	pastDueGraceDays = 7
@@ -113,7 +113,7 @@ func (s *Server) handleGetSubscription(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sub.ExportsToday = s.exports.usedToday(claims.CompanyID)
+	sub.ExportsToday = s.exports.usedToday(claims.CompanyID, s.companyLocation(r.Context(), claims.CompanyID))
 	writeJSON(w, http.StatusOK, sub)
 }
 
