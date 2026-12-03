@@ -1,6 +1,6 @@
 # Bizly — instruções para o Claude
 
-Antes de começar, leia [docs/CONTEXTO.md](docs/CONTEXTO.md) (decisões, estado e onde paramos)
+Antes de começar, leia [docs/CONTEXTO.md](docs/CONTEXTO.md) (decisões, padrões, pegadinhas e onde paramos)
 e [bizly-api/TODO.md](bizly-api/TODO.md).
 
 ## Como trabalhar comigo
@@ -9,10 +9,13 @@ e [bizly-api/TODO.md](bizly-api/TODO.md).
   (API, frontend e testes) e verifique antes de dizer que está pronto (`go vet`, testes, teste de ponta a ponta quando fizer sentido).
   Até o commit da tag `before-claude` o código foi escrito à mão, enquanto eu aprendia Go.
 - Siga os padrões de código descritos em [docs/CONTEXTO.md](docs/CONTEXTO.md).
-- **Ao terminar cada mudança**, adicione uma entrada no topo de [docs/PROGRESSO.md](docs/PROGRESSO.md):
-  data, commit, o que mudou, como foi feito (arquivos, decisões) e como foi verificado.
-  Decisões tomadas sem minha confirmação ficam marcadas para eu revisar.
-  Atualize também o "Onde paramos" do CONTEXTO.md e o TODO quando mudarem.
+- **Ao terminar cada mudança**, mantenha a documentação útil para quem chega depois (você numa sessão nova, ou outra pessoa):
+  - [docs/PROGRESSO.md](docs/PROGRESSO.md): entrada curta no topo, com data, o que mudou (2 a 4 linhas) e como foi verificado.
+    Sem hash de commit e sem detalhe de implementação (isso está no `git show`).
+  - [docs/REVISAR.md](docs/REVISAR.md): toda decisão tomada sem minha confirmação. Apague a linha quando eu decidir.
+  - [docs/CONTEXTO.md](docs/CONTEXTO.md): "Onde paramos", regras novas e pegadinhas que custaram tempo. Corte o que ficou velho.
+  - TODO quando mudar.
+  Se alguma dessas regras de documentação estiver atrapalhando mais do que ajuda, pode mudar (e me diga).
 - Cuidado redobrado com isolamento entre empresas (RLS), autenticação e pagamentos.
 - Explicações em português e curtas. Comentários no código em inglês e curtos.
 

@@ -1,48 +1,30 @@
 # Bizly — contexto do projeto
 
-Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do código e onde paramos.
+Atualizado em 03/12/2026. Resume as decisões tomadas até aqui, o estado do código e onde paramos.
 
 - Requisitos completos (funcionais, regras de negócio, não funcionais, restrições):
   [Bizly — Requisitos do Produto](https://claude.ai/artifact/51wSdG644krroFyXh6E7sD)
 - Tarefas: [bizly-api/TODO.md](../bizly-api/TODO.md)
-- Histórico do que foi feito e como: [PROGRESSO.md](PROGRESSO.md)
+- Decisões pendentes do dono: [REVISAR.md](REVISAR.md)
+- Histórico curto do que mudou: [PROGRESSO.md](PROGRESSO.md)
 
 ## Onde paramos
 
 **MVP pronto para demonstração** (resumo para quem chega agora: [README.md](../README.md)).
 
-**Próximo:** pagamento (Asaas/Stripe),
-termos/privacidade (LGPD), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
+**Próximo:** pagamento (Asaas/Stripe), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
 estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
 
 Feito em 02–03/12: no ar grátis para demonstração com `deploy/free/` (Neon + Render + Vercel), área de admin com
 2FA, página 404 própria (o /admin parece uma URL qualquer), link de agendamento só liga com horário, serviço e
 profissional, e página pública de agendamento refeita em passos.
 
-Feito em 01/12: preços em BRL (Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90), landing nova com demonstração,
-telas de conta e tema claro/escuro; segurança (sessões revogáveis, cookie HttpOnly via rewrite `/api/*` do Next,
-limite de tentativas, argon2id da OWASP); kits de deploy. Antes disso: agendamento online, configurações, PDFs,
-comissões, financeiro, equipe, agenda, serviços, clientes, planos e idiomas.
-Financeiro, comissões, PDFs e landing têm decisões para revisar (ver PROGRESSO.md).
+Antes disso (30/11–01/12): agendamento online com cota, configurações, PDFs, comissões, financeiro, equipe, agenda,
+serviços, clientes, planos, idiomas, segurança (sessões, cookie HttpOnly, argon2id), landing e tema claro/escuro.
 
-A partir da tag `before-claude` (30/11/2026), o código passa a ser escrito pelo Claude para colocar o SaaS à venda logo.
-
-**Foco (30/11/2026), depois da conversa com um barbeiro:** ele pagaria **R$ 80/mês** pela lista principal e **até R$ 150**
-com lembrete no WhatsApp e link para o cliente marcar sozinho. Ordem combinada:
-
-1. ~~Serviços~~
-2. ~~Agenda~~ (falta só mostrar o histórico do cliente na tela de clientes; a API já tem `?customer_id=`)
-3. ~~Equipe e permissões~~ (convite por link; STAFF não vê equipe, relatórios nem faturamento)
-4. ~~Financeiro~~ (lançamentos, painel com o dia e o mês, página "Financeiro" com gráficos; só dono/admin)
-5. ~~Comissão por profissional~~ (percentual por profissional, só o dono altera; relatório por mês no Financeiro)
-6. ~~PDFs de clientes e agendamentos~~ (clientes só dono/admin; agenda para todos, valores só dono/admin)
-7. ~~Link de agendamento para o cliente final~~ (`/book/{slug}`, genérico para qualquer negócio)
-8. Lembrete no WhatsApp, pela API oficial da Meta, com cota de mensagens (**adiado**).
-9. ~~Preços e landing page~~ (01/12)
-10. **Pagamento** (Asaas/Stripe), termos/privacidade e deploy.
-
-Preços decididos em 01/12 (estudo de custos feito com o Gemini: VPS de ~R$ 54/mês, break-even com 2 clientes).
-Validar com mais 3 ou 4 donos de negócio. O que falta nos planos (página de escolher plano, pagamento) está no TODO.
+O que o cliente pediu (conversa com um barbeiro em 30/11): pagaria **R$ 80/mês** pela lista principal e **até R$ 150**
+com lembrete no WhatsApp e link para o cliente marcar sozinho. Preços decididos em 01/12 (VPS de ~R$ 54/mês,
+break-even com 2 clientes); validar com mais 3 ou 4 donos de negócio.
 
 Paginação (referência para as próximas listas): offset com `?page=&limit=&q=`, `limit` padrão 20 e máximo 100,
 resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `searchPattern` (escapa `%` e `_`),
@@ -132,23 +114,7 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 **Backend (`bizly-api/`):** Go 1.27, `net/http`, PostgreSQL 17 embutido em desenvolvimento, migrations com goose,
 RLS por empresa, usuário de banco `bizly_app` sem superpoderes.
 
-| Rota | Status |
-| --- | --- |
-| `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | feito (senha com argon2id, limite de tentativas) |
-| `POST /api/v1/auth/logout`, `POST /api/v1/auth/logout-others` | feito (sessões na tabela `sessions`) |
-| `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me` (idioma) | feito |
-| `GET/POST /api/v1/clients`, `PUT/DELETE /api/v1/clients/{id}` | feito, com paginação e busca |
-| `GET /api/v1/plans` (público), `GET /api/v1/subscription` | feito |
-| `GET/POST /api/v1/services`, `PUT/DELETE /api/v1/services/{id}` | feito (`?include_inactive=true` lista os desativados) |
-| `GET/POST /api/v1/appointments`, `PUT/DELETE /{id}`, `PATCH /{id}/status` | feito (profissional, fuso, conflito no banco) |
-| `GET /api/v1/members`, `GET /api/v1/settings/company`, `GET/PUT /api/v1/settings/hours` | feito |
-| `GET /api/v1/team`, convites e membros (`/team/...`), `GET/POST /api/v1/invitations/{token}` (públicas) | feito |
-| `GET/POST /api/v1/transactions`, `PUT/DELETE /{id}` (entradas e despesas; só dono/admin) | feito, paginado (`?type=&from=&to=&q=`) |
-| `GET /api/v1/dashboard/stats` (valores só para dono/admin), `GET /api/v1/analytics?months=3\|6\|12` (só dono/admin) | feito |
-| `PUT /api/v1/team/members/{id}/commission` (só dono), `GET /api/v1/reports/commissions?from=&to=` (dono/admin, plano Equipe+) | feito |
-| `GET /api/v1/clients/export/pdf?q=` (dono/admin), `GET /api/v1/appointments/export/pdf?start=&end=&staff_id=` | feito |
-| `GET/PUT /api/v1/settings/booking` (dono/admin), públicas `/api/v1/public/booking/{slug}`, `.../slots`, `POST .../appointments` | feito |
-| `PUT /api/v1/settings/company` (dono/admin), `GET/PUT /api/v1/settings/account`, `PUT /api/v1/settings/account/password` | feito |
+As rotas estão todas em `internal/httpapi/router.go` (é a fonte de verdade; não mantenha lista aqui).
 
 O backend Python foi removido. Para consultar uma regra antiga:
 `git show python-backend-final:bizly-backend/app/api/appointments.py`
@@ -189,3 +155,16 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Sem compilador C: nada de `-race`.
 - Ligar o **Auto Save** do VS Code: várias vezes a mudança não estava salva.
 - Pendências de segurança e desempenho estão no TODO.
+- `messages/*.json` têm CRLF e indentação de 2: editar via Python `json` (indent=2, `ensure_ascii=False`) e manter o CRLF,
+  senão o arquivo inteiro aparece como alterado.
+- Next 16: `notFound()` dentro de uma página gera HTML de erro sem CSS; rewrite no `proxy.ts` quebra com
+  `next start -H 127.0.0.1`. Para rotas escondidas, use header no `proxy.ts` + rewrite com `has` no `next.config.ts`.
+
+## Teste de ponta a ponta (sem mexer no `go run` do usuário)
+
+- Segunda API: `HTTP_ADDR=127.0.0.1:8091 EMBEDDED_PG_PORT=5444 EMBEDDED_PG_DIR=tmp/<pasta>` (copiar `.data/cache`
+  antes, para não baixar o Postgres de novo). Arquivos de teste em `bizly-api/tmp/`, apagar no fim.
+- Front: `API_URL=http://127.0.0.1:8091 npx next build` (o destino do `/api` é fixado no build) e `next start -p 3001`.
+- Prints: Playwright do Python com `channel="msedge"` (não baixa navegador). No Edge headless puro, larguras abaixo de
+  500 px saem cortadas; no Playwright 390 px funciona.
+- No fim, derrubar 3001/8091/5444 e apagar `tmp/`. Nunca derrubar 8080/5433 sem perguntar.
