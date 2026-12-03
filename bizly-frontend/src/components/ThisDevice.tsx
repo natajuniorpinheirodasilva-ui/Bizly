@@ -6,6 +6,7 @@ import { BellRing, Check, Download, Share } from "lucide-react"
 import { toast } from "sonner"
 import { disablePush, enablePush, isIOS, isStandalone, pushState, type PushState } from "@/lib/push"
 import { promptInstall, useCanInstall } from "@/lib/install"
+import { SheetHandle, useSheetDrag } from "@/components/ui/useSheetDrag"
 
 const PUSH_CHANGED = "bizly-push-changed"
 
@@ -151,6 +152,55 @@ export default function ThisDevice() {
         <div className="space-y-6">
             <Row icon={<BellRing className="h-4 w-4" />} title={t("pushTitle")} text={pushText} action={pushAction} />
             {installText && <Row icon={<Download className="h-4 w-4" />} title={t("installTitle")} text={installText} action={installAction} />}
+        </div>
+    )
+}
+
+const INSTALLED_SNOOZE_KEY = "bizly_installed_push_snooze"
+const INSTALLED_SNOOZE_MS = 24 * 60 * 60 * 1000
+
+// Opened from the Home Screen icon with alerts still off: installing doesn't turn them on (the browser
+// only asks for permission after a tap), so ask right here. "Not now" waits a day.
+export function InstalledPushSheet() {
+    const env = useDeviceEnv()
+    const push = usePush()
+    if (!env?.installed || push.state !== "off") return null
+    return <InstalledPushSheetView push={push} />
+}
+
+function InstalledPushSheetView({ push }: { push: ReturnType<typeof usePush> }) {
+    const t = useTranslations("device.installedSheet")
+    const [open, setOpen] = useState(() => {
+        try { return Number(localStorage.getItem(INSTALLED_SNOOZE_KEY) ?? 0) < Date.now() } catch { return true }
+    })
+    const later = () => {
+        setOpen(false)
+        try { localStorage.setItem(INSTALLED_SNOOZE_KEY, String(Date.now() + INSTALLED_SNOOZE_MS)) } catch { /* storage blocked */ }
+    }
+    const { sheetRef, dragProps } = useSheetDrag(later)
+    if (!open) return null
+    return (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={later}>
+            <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="installed-push-title" onClick={e => e.stopPropagation()}
+                className="w-full max-w-md rounded-t-2xl border border-border bg-surface pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-6">
+                <SheetHandle {...dragProps} />
+                <div {...dragProps} className="px-6 pt-2 text-center sm:pt-6">
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-highlight/25 text-primary dark:text-highlight">
+                        <BellRing className="h-7 w-7" />
+                    </span>
+                    <h2 id="installed-push-title" className="mt-4 text-lg font-semibold text-foreground">{t("title")}</h2>
+                    <p className="mt-1 text-sm text-foreground-muted">{t("text")}</p>
+                </div>
+                <div className="mt-6 flex flex-col gap-2 px-6">
+                    <button type="button" disabled={push.busy} onClick={push.enable}
+                        className="w-full rounded-xl bg-primary px-5 py-3 text-base font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer">
+                        {t("enable")}
+                    </button>
+                    <button type="button" onClick={later} className="w-full rounded-xl px-5 py-2.5 text-sm text-foreground-muted hover:text-foreground cursor-pointer">
+                        {t("later")}
+                    </button>
+                </div>
+            </div>
         </div>
     )
 }

@@ -1785,6 +1785,12 @@
     "share": "Share",
     "iosStep1": "In Safari, tap <icon></icon> (Share).",
     "iosStep2": "Tap \"Add to Home Screen\".",
-    "iosStep3": "Open Bizly from the new icon."
+    "iosStep3": "Open Bizly from the new icon.",
+    "installedSheet": {
+      "title": "One more step: turn on alerts",
+      "text": "Installing doesn't turn alerts on by itself. Turn them on so your phone rings when a client books through your link.",
+      "enable": "Turn on alerts",
+      "later": "Not now"
+    }
   }
 }

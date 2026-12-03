@@ -383,7 +383,8 @@ function AppPrompt() {
     const push = usePush()
     const env = useDeviceEnv()
     const canInstall = useCanInstall()
-    if (!env || push.state === null) return null
+    // opened from the installed icon: InstalledPushSheet (dashboard layout) asks instead
+    if (!env || push.state === null || env.installed) return null
     let kind: PromptKind | null = null
     if (env.mobile && !env.installed && canInstall) kind = "install"
     else if (push.state === "needs-install") kind = "ios"

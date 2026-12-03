@@ -4,6 +4,13 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — App instalado pede para ativar os avisos
+
+Instalar não liga os avisos (o navegador só pede permissão depois de um toque). Abrindo o Bizly pelo ícone com os
+avisos desligados, sobe uma janela "Falta um passo: ative os avisos" com um botão; "Agora não" volta no dia seguinte.
+**Verificado:** tsc, eslint, build; 8 cenários no Edge com push real (aba do navegador sem janela, qualquer tela do
+painel, adiar um dia, um toque ativa e a janela some).
+
 ## 03/12/2026 — Convite para instalar o app no celular
 
 No "Seu dia", a partir da segunda visita, um cartão só: no celular sem o app, "Instale o Bizly e saiba na hora quando

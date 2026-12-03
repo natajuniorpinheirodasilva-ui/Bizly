@@ -9,6 +9,8 @@ Decisões que o Claude tomou sem confirmação do dono do projeto. Quando uma fo
 - Só agendamentos **pelo link** geram notificação (o que a equipe marca no painel, não). Cancelamento não avisa.
 - Sino guarda 90 dias e mostra os 30 últimos; abrir o sino marca tudo como lido.
 - Sair da conta desliga o aviso naquele aparelho; até 10 aparelhos por pessoa.
+- App aberto pelo ícone com avisos desligados: janela pedindo para ativar em qualquer tela do painel; "Agora não"
+  volta depois de 1 dia, sem limite de vezes.
 - Cartão de instalar/ativar avisos no "Seu dia": só a partir da segunda visita (conta uma por sessão do navegador),
   abaixo dos primeiros passos (no celular fica fora da primeira tela enquanto eles existem); "Agora não" adia 7 dias,
   na segunda vez some de vez naquele aparelho.

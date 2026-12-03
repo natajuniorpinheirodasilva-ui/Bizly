@@ -6,6 +6,7 @@ import Header from "@/components/Header"
 import SubscriptionBanner from "@/components/SubscriptionBanner"
 import BookingQuotaBanner from "@/components/BookingQuotaBanner"
 import { SessionProvider } from "@/components/Session"
+import { InstalledPushSheet } from "@/components/ThisDevice"
 
 export default function DashboardLayout({
     children,
@@ -31,6 +32,7 @@ export default function DashboardLayout({
                     </main>
                 </div>
             </div>
+            <InstalledPushSheet />
         </SessionProvider>
     )
 }

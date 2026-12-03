@@ -1785,6 +1785,12 @@
     "share": "Compartilhar",
     "iosStep1": "No Safari, toque em <icon></icon> (Compartilhar).",
     "iosStep2": "Toque em \"Adicionar à Tela de Início\".",
-    "iosStep3": "Abra o Bizly pelo novo ícone."
+    "iosStep3": "Abra o Bizly pelo novo ícone.",
+    "installedSheet": {
+      "title": "Falta um passo: ative os avisos",
+      "text": "Instalar não liga os avisos sozinho. Ative para o celular tocar quando um cliente marcar pelo seu link.",
+      "enable": "Ativar avisos",
+      "later": "Agora não"
+    }
   }
 }
