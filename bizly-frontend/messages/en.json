@@ -1047,7 +1047,8 @@
     "done": "PDF downloaded.",
     "failed": "Couldn't generate the PDF.",
     "perDay": "Up to {count, plural, one {# PDF} other {# PDFs}} per day.",
-    "trialNote": "During the free trial, PDFs cover up to 31 days. Paid plans allow longer periods (up to a year)."
+    "trialNote": "During the free trial, PDFs cover up to 31 days. Paid plans allow longer periods (up to a year).",
+    "responsibility": "This file contains your customers' personal data. Once downloaded, storing, sharing and deleting it carefully is your responsibility."
   },
   "booking": {
     "steps": {
@@ -1475,7 +1476,8 @@
           "h": "Your clients' data",
           "p": [
             "The data you enter about your clients (name, phone, email, notes, appointments) belongs to your business. Under Brazil's LGPD you are the controller of that data and Bizly is the processor, handling it only to provide the service.",
-            "You must have a legitimate reason to keep that data and inform your clients about it. Do not store sensitive data (such as detailed health information) beyond what the service requires."
+            "You must have a legitimate reason to keep that data and inform your clients about it. Do not store sensitive data (such as detailed health information) beyond what the service requires.",
+            "Reports and lists exported as PDF leave Bizly and become your responsibility: store, share and dispose of these files with the care the data requires. Bizly is not liable for leaks or misuse of data from exported files, nor for exports made by people you gave access to."
           ]
         },
         {
@@ -1556,7 +1558,8 @@
           "h": "Security",
           "p": [
             "HTTPS connections, hashed passwords, sessions that can be ended at any time and isolation between businesses in the database: each business can only access its own data.",
-            "If a security incident may cause risk, we will notify those affected and the ANPD as required by law."
+            "If a security incident may cause risk, we will notify those affected and the ANPD as required by law.",
+            "Exported files (PDF) leave Bizly: from then on, keeping and using them is the responsibility of the business that exported them."
           ]
         },
         {

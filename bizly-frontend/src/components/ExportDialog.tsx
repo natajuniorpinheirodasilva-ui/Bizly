@@ -170,6 +170,7 @@ export default function ExportDialog({ kind, initialRange, path, extraParams, fa
                     {t(`hint.${kind}`)}
                     {perDay !== null && <> {t("perDay", { count: perDay })}</>}
                 </p>
+                <p className="rounded-lg border border-border px-3 py-2 text-xs text-foreground-muted">{t("responsibility")}</p>
                 {isTrial && (
                     <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">{t("trialNote")}</p>
                 )}

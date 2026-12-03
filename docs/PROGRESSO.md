@@ -4,6 +4,14 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Aviso de responsabilidade no PDF; link desligado quebrava a página
+
+Termos de uso e privacidade: arquivos exportados ficam sob responsabilidade do negócio, e o Bizly não responde por
+vazamento ou mau uso a partir deles. A janela de exportar PDF avisa o mesmo. Com o link desligado, a página pública
+caía com "invalid currency code" (a API mandava moeda vazia): a API manda a moeda e a página cai em BRL se vier vazia.
+**Verificado:** go vet/test, tsc, eslint, build; numa instância de teste, página com link desligado sem erro no
+console e a janela de PDF com o aviso (Playwright).
+
 ## 03/12/2026 — Respostas da revisão (segunda leva)
 
 Horário próprio e folgas por profissional (Equipe → Horários): o link de agendamento só oferece o que a pessoa

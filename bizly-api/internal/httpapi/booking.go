@@ -361,7 +361,7 @@ func (s *Server) handlePublicBookingPage(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		// the business exists but isn't taking online bookings (link off, read-only plan): only its name and
 		// contact info, and the page says to contact the business, without telling why
-		off := publicBookingPage{OpenDays: []int{}, Services: []publicService{}, Staff: []publicStaff{}}
+		off := publicBookingPage{Currency: c.currency, OpenDays: []int{}, Services: []publicService{}, Staff: []publicStaff{}}
 		off.Company.Name, off.Company.Phone, off.Company.Address = c.name, c.phone, c.address
 		writeJSON(w, http.StatusOK, off)
 		return

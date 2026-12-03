@@ -35,6 +35,9 @@ pagante; aí muda para VPS no Brasil.
   no painel não é bloqueado por esses horários (só o link de agendamento respeita).
 - Trocar o endereço do link faz o antigo parar na hora (sem redirecionamento).
 
+- Aviso de PDF: termos dizem que o Bizly não responde por vazamento ou mau uso de arquivos exportados, nem por
+  exportações de quem o dono deu acesso. Não é texto de advogado (a LGPD ainda pode responsabilizar o operador).
+
 ## Deploy
 
 - Conferir no Neon (tabela `sessions`) se o IP gravado é o do visitante, não o da Vercel/Render.

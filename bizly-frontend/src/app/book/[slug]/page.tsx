@@ -189,7 +189,7 @@ export default function BookingPage() {
     const times = slots?.key === slotsKey ? slots.times : null
 
     const money = useMemo(() => {
-        const f = new Intl.NumberFormat(locale, { style: "currency", currency: page?.currency ?? "BRL" })
+        const f = new Intl.NumberFormat(locale, { style: "currency", currency: page?.currency || "BRL" }) // empty when the link is off
         return (v: number) => f.format(v)
     }, [locale, page?.currency])
     const formatDay = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso + "T12:00:00Z").toLocaleDateString(locale, { ...opts, timeZone: "UTC" })

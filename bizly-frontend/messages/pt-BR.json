@@ -1047,7 +1047,8 @@
     "done": "PDF baixado.",
     "failed": "Não foi possível gerar o PDF.",
     "perDay": "Até {count, plural, one {# PDF} other {# PDFs}} por dia.",
-    "trialNote": "No teste grátis, cada PDF cobre até 31 dias. Os planos pagos permitem períodos maiores (até um ano)."
+    "trialNote": "No teste grátis, cada PDF cobre até 31 dias. Os planos pagos permitem períodos maiores (até um ano).",
+    "responsibility": "O arquivo tem dados pessoais dos seus clientes. Depois de baixado, guardar, compartilhar e apagar com cuidado é responsabilidade sua (LGPD)."
   },
   "booking": {
     "steps": {
@@ -1475,7 +1476,8 @@
           "h": "Dados dos clientes do seu negócio",
           "p": [
             "Os dados que você cadastra sobre os seus clientes (nome, telefone, e-mail, observações, agendamentos) pertencem ao seu negócio. Você é o controlador desses dados pela LGPD e o Bizly atua como operador, tratando-os só para prestar o serviço.",
-            "Cabe a você ter motivo legítimo para guardar esses dados e informar seus clientes sobre isso. Não cadastre dados sensíveis (como informações de saúde detalhadas) além do necessário para o atendimento."
+            "Cabe a você ter motivo legítimo para guardar esses dados e informar seus clientes sobre isso. Não cadastre dados sensíveis (como informações de saúde detalhadas) além do necessário para o atendimento.",
+            "Relatórios e listas exportados em PDF saem do Bizly e passam a ficar sob a sua responsabilidade: guarde, compartilhe e descarte esses arquivos com o mesmo cuidado que os dados exigem. O Bizly não responde por vazamento ou uso indevido de dados a partir de arquivos exportados, nem por exportações feitas por pessoas a quem você deu acesso."
           ]
         },
         {
@@ -1556,7 +1558,8 @@
           "h": "Segurança",
           "p": [
             "Conexões com HTTPS, senhas criptografadas, sessões que podem ser encerradas a qualquer momento e isolamento entre empresas no banco de dados: cada negócio só acessa os próprios dados.",
-            "Se acontecer um incidente de segurança que possa causar risco, avisaremos os afetados e a ANPD como manda a lei."
+            "Se acontecer um incidente de segurança que possa causar risco, avisaremos os afetados e a ANPD como manda a lei.",
+            "Arquivos exportados (PDF) saem do Bizly: a partir daí, a guarda e o uso deles são responsabilidade do negócio que exportou."
           ]
         },
         {
