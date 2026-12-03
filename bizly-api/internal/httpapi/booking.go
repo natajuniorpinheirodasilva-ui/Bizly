@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
@@ -327,6 +328,34 @@ type publicBookingPage struct {
 	Accepting bool            `json:"accepting"`
 	Services  []publicService `json:"services"`
 	Staff     []publicStaff   `json:"staff"`
+	// set only for an old address the owner replaced: the page moves to the new one and warns the client
+	Moved *movedLink `json:"moved,omitempty"`
+}
+
+type movedLink struct {
+	Slug     string `json:"slug"`
+	DaysLeft int    `json:"daysLeft"` // until the old address stops working
+}
+
+// slugRedirectDays: how long an old address keeps leading to the new one.
+const slugRedirectDays = 30
+
+// loadMovedLink finds an old address still within its redirect window.
+func (s *Server) loadMovedLink(ctx context.Context, slug string) (*movedLink, error) {
+	var m movedLink
+	var expires time.Time
+	// slug_redirects and companies have no RLS: read by address
+	err := s.db.QueryRow(ctx, `
+		SELECT c.slug, r.expires_at FROM slug_redirects r JOIN companies c ON c.id = r.company_id
+		WHERE r.old_slug = $1 AND r.expires_at > now()`, strings.ToLower(slug)).Scan(&m.Slug, &expires)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	m.DaysLeft = max(1, int(math.Ceil(time.Until(expires).Hours()/24)))
+	return &m, nil
 }
 
 // bookableStaff: active members that take clients.
@@ -355,6 +384,16 @@ func (s *Server) handlePublicBookingPage(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if !ok && c.id == "" {
+		moved, err := s.loadMovedLink(r.Context(), r.PathValue("slug"))
+		if err != nil {
+			s.logger.Error("public booking: moved link", "err", err)
+			writeError(w, http.StatusInternalServerError, errInternal)
+			return
+		}
+		if moved != nil {
+			writeJSON(w, http.StatusOK, publicBookingPage{Moved: moved, OpenDays: []int{}, Services: []publicService{}, Staff: []publicStaff{}})
+			return
+		}
 		writeError(w, http.StatusNotFound, errBookingNotFound) // unknown address
 		return
 	}
@@ -802,7 +841,7 @@ var accentFold = map[rune]rune{
 var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$`)
 
 // handlePutBookingSlug: PUT /settings/booking/slug {"slug"}: the owner picks the link's address.
-// The old address stops working at once (the screen warns about it).
+// The old address keeps leading to the new one for slugRedirectDays, and nobody else can take it meanwhile.
 func (s *Server) handlePutBookingSlug(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFrom(r)
 	var in struct {
@@ -817,11 +856,44 @@ func (s *Server) handlePutBookingSlug(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errBookingSlugInvalid)
 		return
 	}
-	// companies has no RLS: always filter by id
-	_, err := s.db.Exec(r.Context(), "UPDATE companies SET slug = $1 WHERE id = $2", slug, claims.CompanyID)
+	// companies and slug_redirects have no RLS: always filter by id
+	err := pgx.BeginFunc(r.Context(), s.db, func(tx pgx.Tx) error {
+		ctx := r.Context()
+		var old string
+		if err := tx.QueryRow(ctx, "SELECT slug FROM companies WHERE id = $1 FOR UPDATE", claims.CompanyID).Scan(&old); err != nil {
+			return err
+		}
+		if old == slug {
+			return nil
+		}
+		// another business's old address is reserved while it still redirects; ours can be taken back
+		var reserved bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM slug_redirects
+			WHERE old_slug = $1 AND company_id <> $2 AND expires_at > now())`, slug, claims.CompanyID).Scan(&reserved)
+		if err != nil {
+			return err
+		}
+		if reserved {
+			return newHTTPError(http.StatusConflict, errBookingSlugTaken)
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM slug_redirects WHERE old_slug = $1 OR expires_at <= now()", slug); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "UPDATE companies SET slug = $1 WHERE id = $2", slug, claims.CompanyID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO slug_redirects (old_slug, company_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))
+			ON CONFLICT (old_slug) DO UPDATE SET company_id = EXCLUDED.company_id, expires_at = EXCLUDED.expires_at`,
+			old, claims.CompanyID, slugRedirectDays)
+		return err
+	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		writeError(w, http.StatusConflict, errBookingSlugTaken)
+		return
+	}
+	if writeHTTPError(w, err) {
 		return
 	}
 	if err != nil {

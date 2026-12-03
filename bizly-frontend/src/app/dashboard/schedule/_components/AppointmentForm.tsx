@@ -58,6 +58,8 @@ export default function AppointmentForm({ initial, clients, services, members, c
     const [status, setStatus] = useState<AppointmentStatus>(editing?.status ?? "SCHEDULED")
     const [notes, setNotes] = useState(editing?.notes ?? "")
     const [allowOutside, setAllowOutside] = useState(false)
+    // the API's "professional doesn't work then" warning, valid only for the time it was given for
+    const [staffIssue, setStaffIssue] = useState<{ key: string; text: string } | null>(null)
 
     const [isSaving, setIsSaving] = useState(false)
     const [serverError, setServerError] = useState<string | null>(null)
@@ -81,9 +83,11 @@ export default function AppointmentForm({ initial, clients, services, members, c
     }, [clients, query])
 
     const issue = isInactive(status) ? null : businessHoursIssue(hours, date, time, duration)
+    const issueKey = `${staffId}|${date}|${time}|${duration}|${status}`
     const issueText = issue?.kind === "closed"
         ? t("form.closedDay")
-        : issue?.kind === "outside" ? t("form.outsideHours", { start: issue.start, end: issue.end }) : null
+        : issue?.kind === "outside" ? t("form.outsideHours", { start: issue.start, end: issue.end })
+        : staffIssue?.key === issueKey ? staffIssue.text : null
     const endTime = time ? fromMinutes(toMinutes(time) + duration) : ""
     const durationOptions = DURATIONS.includes(duration) ? DURATIONS : [...DURATIONS, duration].sort((a, b) => a - b)
 
@@ -162,6 +166,11 @@ export default function AppointmentForm({ initial, clients, services, members, c
             })
             const data = await res.json()
             if (!res.ok) {
+                if (data?.code === "appointment.outside_staff_hours") {
+                    setStaffIssue({ key: issueKey, text: apiError(data, tCommon("unexpectedError")) })
+                    setAllowOutside(false)
+                    return
+                }
                 setServerError(apiError(data, tCommon("unexpectedError")))
                 return
             }

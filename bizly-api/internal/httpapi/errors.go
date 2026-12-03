@@ -73,6 +73,7 @@ var (
 	errAppointmentSlotTaken         = apiError{"appointment.slot_taken", "This time was just booked by someone else. Pick another time"}
 	errAppointmentClosedDay         = apiError{"appointment.closed_day", "Your business is closed on this day"}
 	errAppointmentOutsideHours      = apiError{"appointment.outside_hours", "Outside business hours"}
+	errAppointmentOutsideStaffHours = apiError{"appointment.outside_staff_hours", "The professional doesn't work at this time"}
 	errAppointmentInvalidRange      = apiError{"appointment.invalid_range", "Invalid period. Use start and end as YYYY-MM-DD, with end after start"}
 	errAppointmentRangeTooLong      = apiError{"appointment.range_too_long", "The period can't be longer than 93 days"}
 	errStaffNotFound                = apiError{"staff.not_found", "Professional not found in this business"}

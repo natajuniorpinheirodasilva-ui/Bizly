@@ -99,6 +99,8 @@ type dashboardStats struct {
 	Clients           int    `json:"clients"`
 	AppointmentsToday int    `json:"appointmentsToday"`
 	Currency          string `json:"currency"`
+	Today             string `json:"today"` // YYYY-MM-DD in the company's time zone
+	Now               string `json:"now"`   // HH:MM in the company's time zone
 	// nil for STAFF: they don't see the business's money
 	Finance *dashboardFinance `json:"finance"`
 }
@@ -134,6 +136,7 @@ func (s *Server) handleDashboardStats(w http.ResponseWriter, r *http.Request) {
 		now := time.Now().In(company.loc)
 		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, company.loc)
 		tomorrow := today.AddDate(0, 0, 1)
+		stats.Today, stats.Now = now.Format(dateLayout), now.Format(timeLayout)
 
 		var expectedToday, awaitingToday int64
 		var awaitingCount int

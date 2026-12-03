@@ -83,25 +83,51 @@
     }
   },
   "dashboard": {
-    "title": "Bem-vindo de volta",
-    "subtitle": "Veja o que está acontecendo no seu negócio hoje.",
+    "title": "Seu dia",
     "loadFailed": "Erro ao carregar os dados do painel.",
+    "greeting": {
+      "morning": "Bom dia, {name}",
+      "afternoon": "Boa tarde, {name}",
+      "evening": "Boa noite, {name}"
+    },
+    "scope": {
+      "label": "De quem é a agenda",
+      "mine": "Meus",
+      "team": "Equipe"
+    },
+    "next": {
+      "title": "Próximo atendimento",
+      "now": "Atendendo agora",
+      "until": "até {time}",
+      "in": "em {minutes} min",
+      "inHours": "em {hours} h{minutes, plural, =0 {} other { # min}}",
+      "doneForToday": "Acabaram os atendimentos de hoje",
+      "free": "Nenhum atendimento hoje",
+      "tomorrow": "Amanhã: {count, plural, one {# atendimento} other {# atendimentos}}, o primeiro às {time}.",
+      "tomorrowFree": "Amanhã ainda não tem nada marcado.",
+      "book": "Marcar atendimento",
+      "call": "Ligar"
+    },
+    "pending": {
+      "title": "{count, plural, one {# atendimento passou} other {# atendimentos passaram}} sem ser marcado",
+      "hint": "Marque como concluído ou falta para o faturamento e as comissões ficarem certos."
+    },
+    "day": {
+      "title": "Hoje",
+      "open": "Abrir agenda",
+      "summary": "{count, plural, one {# atendimento} other {# atendimentos}} · {done, plural, =0 {nenhum concluído} one {# concluído} other {# concluídos}} · termina às {end}",
+      "empty": "Nada marcado para hoje.",
+      "nowLabel": "Agora",
+      "free": "Livre das {from} às {to}",
+      "tomorrow": "Amanhã: {count, plural, one {# atendimento} other {# atendimentos}}, a partir das {time}."
+    },
     "stats": {
       "clients": "Total de clientes",
-      "appointmentsToday": "Agendamentos hoje",
       "revenueToday": "Faturamento hoje",
       "expectedToday": "Mais {amount} previstos para hoje",
       "profitMonth": "Lucro do mês",
       "profitMonthDetail": "{revenue} de entrada · {expenses} de saída",
       "awaitingToday": "{count, plural, one {# atendimento} other {# atendimentos}} aguardando definição ({amount})"
-    },
-    "recent": {
-      "title": "Atividade recente",
-      "empty": "Os agendamentos recentes vão aparecer aqui.",
-      "client": "Cliente",
-      "date": "Data",
-      "time": "Horário",
-      "status": "Status"
     }
   },
   "settings": {
@@ -260,7 +286,7 @@
       "slug": {
         "change": "Alterar endereço",
         "label": "Endereço do link",
-        "hint": "De 3 a 40 letras minúsculas, números e hífen. O endereço antigo para de funcionar: atualize a bio e os contatos.",
+        "hint": "De 3 a 40 letras minúsculas, números e hífen. O endereço antigo leva para o novo por 30 dias, com um aviso para o cliente; atualize a bio e os contatos.",
         "saved": "Endereço do link alterado."
       }
     },
@@ -473,7 +499,8 @@
       "outside_hours": "Fora do horário de funcionamento ({start}–{end}).",
       "invalid_range": "Período inválido.",
       "range_too_long": "O período pode ter no máximo 93 dias.",
-      "not_yours": "Você só pode mexer nos seus próprios atendimentos."
+      "not_yours": "Você só pode mexer nos seus próprios atendimentos.",
+      "outside_staff_hours": "{name} não trabalha nesse horário (folga, intervalo ou fora do horário dele)."
     },
     "staff": {
       "not_found": "Este profissional não faz parte do seu negócio.",
@@ -1116,7 +1143,8 @@
     },
     "notFoundTitle": "Página de agendamento não encontrada",
     "notFoundBody": "Este link não existe ou o agendamento online está desligado. Fale direto com o estabelecimento.",
-    "poweredBy": "Agendamento online por <brand>Bizly</brand>"
+    "poweredBy": "Agendamento online por <brand>Bizly</brand>",
+    "movedLink": "Este link é antigo e para de funcionar em {days, plural, one {# dia} other {# dias}}. Salve este endereço ou peça ao estabelecimento o link atual."
   },
   "bookingQuota": {
     "warning": "Você já usou {used} dos {quota} agendamentos online incluídos neste mês.",

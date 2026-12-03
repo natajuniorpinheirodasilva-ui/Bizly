@@ -375,6 +375,9 @@ func (s *Server) saveAppointment(w http.ResponseWriter, r *http.Request, id stri
 				if err := checkBusinessHours(ctx, tx, start, end, prefs.loc); err != nil {
 					return err
 				}
+				if err := checkStaffHours(ctx, tx, staffID, start, end, prefs.loc); err != nil {
+					return err
+				}
 			}
 		}
 
@@ -548,6 +551,35 @@ func checkBusinessHours(ctx context.Context, tx pgx.Tx, start, end time.Time, lo
 			err:    errAppointmentOutsideHours,
 			detail: fmt.Sprintf("Outside business hours (%s–%s)", today.open, today.close),
 			params: map[string]string{"start": today.open, "end": today.close},
+		}
+	}
+	return nil
+}
+
+// checkStaffHours: the professional's own hours, break and days off (only set by managers on the Team
+// page). The panel may still book outside them with allowOutsideHours, e.g. to fit someone in.
+func checkStaffHours(ctx context.Context, tx pgx.Tx, staffID string, start, end time.Time, loc *time.Location) error {
+	if staffID == "" {
+		return nil
+	}
+	local := start.In(loc)
+	day := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
+	busy := map[string][]busyInterval{}
+	if err := staffUnavailability(ctx, tx, day, []string{staffID}, busy); err != nil {
+		return err
+	}
+	for _, b := range busy[staffID] {
+		if b.start.Before(end) && start.Before(b.end) {
+			var name string
+			if err := tx.QueryRow(ctx, "SELECT name FROM users WHERE id = $1", staffID).Scan(&name); err != nil {
+				return err
+			}
+			return &httpError{
+				status: http.StatusBadRequest,
+				err:    errAppointmentOutsideStaffHours,
+				detail: fmt.Sprintf("%s doesn't work at this time (day off, break or outside their hours)", name),
+				params: map[string]string{"name": name},
+			}
 		}
 	}
 	return nil

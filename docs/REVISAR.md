@@ -1,49 +1,32 @@
 # Para revisar
 
 Decisões que o Claude tomou sem confirmação do dono do projeto. Quando uma for decidida, apague a linha
-(e, se mudar algo, vai para "Respostas" até ser implementado). Mais recentes no topo de cada grupo.
+(se mudar algo, vira tarefa). Mais recentes no topo de cada grupo.
 
-## Respostas (03/12) — a fazer
+## Painel "Seu dia" (03/12)
 
-O dono já decidiu; falta implementar (API e tela). Apague cada linha quando estiver feita.
-
-Todas implementadas em 03/12.
-
-
-Mantidos como estão (decidido): cancelados contam na cota online, a página avança sozinha, 55 no WhatsApp com
-moeda BRL, a agenda sempre abre na própria, comissão em % por profissional e previsto com o % atual, limites de
-tentativa de login/cadastro, "Lembrar de mim" marcado, carência de 7 dias, prazos dos termos/privacidade, README
-com a conversa e os custos, idioma sem prefixo na URL (fazer quando vender fora), "Livre" do celular só com um profissional escolhido. Uma conta = uma empresa e convite
-por link servem para o MVP, mas **repensar no produto final**. Render (Virginia) + Vercel Hobby até o primeiro
-pagante; aí muda para VPS no Brasil.
-
-## Decisões novas (03/12, sem confirmação)
-
-- Entrada no financeiro vem com "Venda de produtos" selecionado (antes "Serviços", que conta em dobro com a agenda).
-- Link desligado mostra também telefone e endereço do negócio, para o cliente conseguir falar com ele.
-- Contas que já estavam em teste continuam no plano Negócio até o teste acabar; só as novas começam no Equipe.
-- Agendamento online: mesmo telefone só vale como o mesmo cliente com o mesmo primeiro nome (sem acento).
-- A sessão renova no máximo uma vez por dia, só para o navegador (cookie); scripts com Bearer não renovam.
-- Permissões da equipe ficam numa aba nova "Equipe" em Configurações; administradores veem, só o dono altera.
-- Com "mexer na agenda dos colegas" desligado, o profissional também não cria nem move atendimento para outro.
-
-- **Benchmark (03/12):** 100 contas de teste com 14 dias de uso real (5 serviços, 40 clientes, ~110 agendamentos,
-  10 lançamentos) ocupam ~11 MB (~110 KB cada); cadastro abandonado, poucos KB. 1.000 testes ativos ≈ 110 MB.
-  **Não pesa:** sem apagar contas de teste por enquanto e a landing continua com "nada é apagado". Rever se o banco
-  passar da metade do plano.
-- Horário próprio do profissional: dias sem horário são folga; folga é sempre de dias inteiros. Agendamento feito
-  no painel não é bloqueado por esses horários (só o link de agendamento respeita).
-- Trocar o endereço do link faz o antigo parar na hora (sem redirecionamento).
-
-- Aviso de PDF: termos dizem que o Bizly não responde por vazamento ou mau uso de arquivos exportados, nem por
-  exportações de quem o dono deu acesso. Não é texto de advogado (a LGPD ainda pode responsabilizar o operador).
+- Botões rápidos (Confirmar, Concluir, Faltou) só nos próprios atendimentos; o dono e o admin veem em todos.
+- Horário livre só aparece em "Meus" (igual à agenda); "Atividade recente" saiu do painel.
 
 ## Deploy
 
 - Conferir no Neon (tabela `sessions`) se o IP gravado é o do visitante, não o da Vercel/Render.
-- Backups do kit da Oracle ficam na mesma máquina.
-- Configurar `SUPPORT_CONTACT` na Vercel (contato que aparece nos termos).
+- Backups do kit da Oracle ficam na mesma máquina (só importa ao ir para uma VPS).
 
-## Textos e visual
+## Já decidido (não perguntar de novo)
 
-- Logo é proposta inicial.
+- **Mantidos como estão:** cancelados contam na cota online; a página de agendamento avança sozinha; 55 no WhatsApp
+  com moeda BRL; a agenda abre na própria; comissão em % por profissional e previsto com o % atual; limites de
+  tentativa de login/cadastro; "Lembrar de mim" marcado; carência de 7 dias; prazos dos termos/privacidade; README com
+  a conversa e os custos; idioma sem prefixo na URL (mudar ao vender fora); "Livre" do celular só com um profissional
+  escolhido; entrada do financeiro começa em "Venda de produtos"; link desligado mostra contato do negócio; testes
+  antigos ficam no Negócio até acabar; sessão renova 1x por dia; só o dono altera permissões; sem permissão, o
+  profissional não cria nem move atendimento para colegas; cliente do link = telefone + primeiro nome; folga só de
+  dia inteiro; aviso de responsabilidade do PDF até um advogado ler os termos; contato de suporte genérico nos termos;
+  logo só com o nome (estilo Odoo), petróleo com o pingo do i amarelo.
+- **Mudados em 03/12:** endereço antigo do link redireciona por 30 dias com aviso; o painel avisa (sem bloquear) ao
+  marcar fora do horário do profissional.
+- **Para o produto final:** uma conta = uma empresa e convite por link servem para o MVP, mas repensar. Render
+  (Virginia) + Vercel Hobby até o primeiro pagante; aí muda para VPS no Brasil.
+- **Benchmark (03/12):** conta de teste com 14 dias de uso real ocupa ~110 KB; 1.000 testes ≈ 110 MB. Sem apagar
+  contas de teste por enquanto; rever se o banco passar da metade do plano.

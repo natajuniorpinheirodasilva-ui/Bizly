@@ -163,6 +163,7 @@ O backend Python foi removido. Para consultar uma regra antiga:
   Permissões da equipe (`permissions.go`): `requireClientExport` e `checkOwnSchedule`, sempre na API.
 - Ligar o **Auto Save** do VS Code: várias vezes a mudança não estava salva.
 - Pendências de segurança e desempenho estão no TODO.
+- Python no Windows grava CRLF em modo texto: abrir sempre com `newline=''`. Os `.go` são LF (o `gofmt -l` acusa).
 - `messages/*.json` têm CRLF e indentação de 2: editar via Python `json` (indent=2, `ensure_ascii=False`) e manter o CRLF,
   senão o arquivo inteiro aparece como alterado.
 - Next 16: `notFound()` dentro de uma página gera HTML de erro sem CSS; rewrite no `proxy.ts` quebra com

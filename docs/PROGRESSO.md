@@ -4,6 +4,31 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Painel inicial vira "Seu dia"
+
+Saudação com a data; próximo atendimento em destaque (horário, "em X min" ou "atendendo agora", cliente, serviço,
+anotações do cliente, WhatsApp do cliente e ligar, botão Confirmar/Concluir); atendimentos que passaram sem status, com Concluído/Faltou;
+linha do tempo de hoje com a linha do "agora" e os horários livres; prévia de amanhã; os números de antes embaixo.
+"Meus"/"Equipe" quando há atendimentos dos dois; abre nos meus. A API manda `today` e `now` no fuso da empresa.
+**Verificado:** go vet/test, tsc, eslint, build; um dia montado numa instância isolada, visto no computador (dono,
+claro, "Meus" e "Equipe", marcando Concluído) e no celular (escuro), e como profissional.
+
+## 03/12/2026 — Logo nova
+
+Só o nome, em letras minúsculas redondas de traço grosso desenhadas em SVG (o dono pediu "simples e marcante tipo a
+Odoo"), em petróleo com o pingo do i amarelo; no escuro, letras claras. Ícone da aba: o "b" num quadrado petróleo.
+Sai o traço amarelo. Antes foi recusado um símbolo "b de relógio" (genérico, sem cara de marca).
+**Verificado:** tsc, eslint, build; prints da landing, login e 404 nos temas claro e escuro, e o ícone em 16/32/56 px.
+
+## 03/12/2026 — Link antigo redireciona; aviso de horário do profissional no painel
+
+Trocar o endereço do link: o antigo leva ao novo por 30 dias, com aviso no topo ("este link é antigo e para de
+funcionar em X dias"), e ninguém mais pode pegar o antigo nesse tempo (migration 00016). No painel, marcar fora do
+horário, intervalo ou folga do profissional mostra um aviso com "Agendar mesmo assim" (não bloqueia).
+**Verificado:** go vet/test, tsc, eslint, build; 12 cenários de endereço (redireciona, outra empresa não pega,
+cadeia A→B→C, retomar o antigo) e 9 de horário (fora, intervalo, folga, dia sem trabalho, confirmar) numa instância
+isolada; aviso e formulário vistos no Playwright.
+
 ## 03/12/2026 — Aviso de responsabilidade no PDF; link desligado quebrava a página
 
 Termos de uso e privacidade: arquivos exportados ficam sob responsabilidade do negócio, e o Bizly não responde por

@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { ArrowLeft, CalendarPlus, Check, Download, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, Plus } from "lucide-react"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
+import { whatsappNumber } from "@/lib/whatsapp"
 
 type Service = { id: string; name: string; description: string | null; duration: number; price: number }
 type Staff = { id: string; name: string }
@@ -22,12 +23,14 @@ type Page = {
     accepting: boolean // false when the business used its monthly quota
     services: Service[]
     staff: Staff[]
+    moved?: { slug: string; daysLeft: number } // an old address: go to the new one
 }
 type Confirmation = { company: string; service: string; staff: string; date: string; time: string; endTime: string; price: number; currency: string }
 type Step = "service" | "staff" | "time" | "details"
 
 const ANYONE = ""
 const CONTACT_KEY = "bizly_booking_contact" // the client's own details, kept on their device only
+const MOVED_KEY = "bizly_booking_moved" // set before leaving an old address, read by the new one
 
 // YYYY-MM-DD plus n days, as plain calendar dates
 const addDays = (iso: string, n: number) => {
@@ -37,11 +40,6 @@ const addDays = (iso: string, n: number) => {
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase()
 const period = (time: string) => (time < "12:00" ? "morning" : time < "18:00" ? "afternoon" : "evening")
 
-// wa.me needs the country code; a Brazilian number is usually saved without it
-function whatsappNumber(phone: string, currency: string) {
-    const digits = phone.replace(/\D/g, "")
-    return currency === "BRL" && (digits.length === 10 || digits.length === 11) ? "55" + digits : digits
-}
 
 function readContact() {
     try {
@@ -100,7 +98,9 @@ export default function BookingPage() {
     const locale = useLocale()
     const apiError = useApiError()
 
+    const router = useRouter()
     const [page, setPage] = useState<Page | null>(null)
+    const [movedDays, setMovedDays] = useState<number | null>(null) // came from an old address
     const [notFound, setNotFound] = useState(false)
     const [step, setStep] = useState<Step>("service")
     const [serviceId, setServiceId] = useState<string | null>(null)
@@ -129,6 +129,14 @@ export default function BookingPage() {
                 if (!res.ok) return setNotFound(true)
                 const data: Page = await res.json()
                 if (ignore) return
+                if (data.moved) {
+                    try { sessionStorage.setItem(MOVED_KEY, JSON.stringify({ to: data.moved.slug, daysLeft: data.moved.daysLeft })) } catch { /* no banner then */ }
+                    return router.replace(`/book/${data.moved.slug}`)
+                }
+                try {
+                    const moved = JSON.parse(sessionStorage.getItem(MOVED_KEY) ?? "null")
+                    if (moved?.to === slug.toLowerCase()) setMovedDays(moved.daysLeft)
+                } catch { /* ignore */ }
                 setPage(data)
                 // one professional: nothing to choose
                 if (data.staff.length === 1) setStaffId(data.staff[0].id)
@@ -137,6 +145,8 @@ export default function BookingPage() {
             })
             .catch(() => { if (!ignore) setNotFound(true) })
         return () => { ignore = true }
+        // base follows slug; router is stable
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [base])
 
     // days with at least one free time, for this service and professional
@@ -302,7 +312,14 @@ export default function BookingPage() {
                 </div>
             </header>
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:pb-12">
-                <div className="min-w-0">{children}</div>
+                <div className="min-w-0">
+                    {movedDays !== null && (
+                        <p role="status" className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                            {t("movedLink", { days: movedDays })}
+                        </p>
+                    )}
+                    {children}
+                </div>
                 {aside && <aside className="hidden lg:block">{aside}</aside>}
             </main>
             <footer className="pb-8 text-center text-xs text-foreground-subtle">

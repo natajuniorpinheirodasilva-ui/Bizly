@@ -83,25 +83,51 @@
     }
   },
   "dashboard": {
-    "title": "Welcome back",
-    "subtitle": "Here is what's happening with your business today.",
-    "loadFailed": "Error loading dashboard data.",
+    "title": "Your day",
+    "loadFailed": "Couldn't load the dashboard.",
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "scope": {
+      "label": "Whose schedule",
+      "mine": "Mine",
+      "team": "Team"
+    },
+    "next": {
+      "title": "Next appointment",
+      "now": "In progress",
+      "until": "until {time}",
+      "in": "in {minutes} min",
+      "inHours": "in {hours} h{minutes, plural, =0 {} other { # min}}",
+      "doneForToday": "That's all for today",
+      "free": "No appointments today",
+      "tomorrow": "Tomorrow: {count, plural, one {# appointment} other {# appointments}}, the first at {time}.",
+      "tomorrowFree": "Nothing booked for tomorrow yet.",
+      "book": "Book an appointment",
+      "call": "Call"
+    },
+    "pending": {
+      "title": "{count, plural, one {# appointment} other {# appointments}} ended without a status",
+      "hint": "Mark them as completed or no-show so revenue and commissions stay right."
+    },
+    "day": {
+      "title": "Today",
+      "open": "Open schedule",
+      "summary": "{count, plural, one {# appointment} other {# appointments}} · {done} completed · ends at {end}",
+      "empty": "Nothing booked for today.",
+      "nowLabel": "Now",
+      "free": "Free from {from} to {to}",
+      "tomorrow": "Tomorrow: {count, plural, one {# appointment} other {# appointments}}, from {time}."
+    },
     "stats": {
       "clients": "Total clients",
-      "appointmentsToday": "Appointments today",
       "revenueToday": "Revenue today",
       "expectedToday": "{amount} still expected today",
       "profitMonth": "Profit this month",
       "profitMonthDetail": "{revenue} in · {expenses} out",
       "awaitingToday": "{count, plural, one {# appointment} other {# appointments}} awaiting a decision ({amount})"
-    },
-    "recent": {
-      "title": "Recent activity",
-      "empty": "Recent appointments will appear here.",
-      "client": "Client",
-      "date": "Date",
-      "time": "Time",
-      "status": "Status"
     }
   },
   "settings": {
@@ -260,7 +286,7 @@
       "slug": {
         "change": "Change address",
         "label": "Link address",
-        "hint": "3 to 40 lower-case letters, numbers and hyphens. The old address stops working: update your bio and contacts.",
+        "hint": "3 to 40 lower-case letters, numbers and hyphens. The old address leads to the new one for 30 days, with a notice for clients; update your bio and contacts.",
         "saved": "Link address changed."
       }
     },
@@ -473,7 +499,8 @@
       "outside_hours": "Outside business hours ({start}–{end}).",
       "invalid_range": "Invalid period.",
       "range_too_long": "The period can't be longer than 93 days.",
-      "not_yours": "You can only change your own appointments."
+      "not_yours": "You can only change your own appointments.",
+      "outside_staff_hours": "{name} doesn't work at this time (day off, break or outside their hours)."
     },
     "staff": {
       "not_found": "This professional is not part of your business.",
@@ -1116,7 +1143,8 @@
     },
     "notFoundTitle": "Booking page not found",
     "notFoundBody": "This link doesn't exist or online booking is turned off. Contact the business directly.",
-    "poweredBy": "Online booking by <brand>Bizly</brand>"
+    "poweredBy": "Online booking by <brand>Bizly</brand>",
+    "movedLink": "This link is old and stops working in {days, plural, one {# day} other {# days}}. Save this address or ask the business for its current link."
   },
   "bookingQuota": {
     "warning": "You've used {used} of the {quota} online bookings included this month.",
