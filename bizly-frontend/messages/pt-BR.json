@@ -207,7 +207,7 @@
       "description": "Compartilhe um link para os seus clientes agendarem sozinhos, a qualquer hora, sem precisar ligar.",
       "enable": "Aceitar agendamentos online",
       "enableHint": "Desligado, o link mostra que o agendamento online não está disponível.",
-      "noHours": "Defina antes o horário de funcionamento: os clientes só conseguem agendar dentro dele.",
+      "enableBlocked": "Antes, resolva o que falta na lista acima.",
       "link": "Seu link de agendamento",
       "copy": "Copiar",
       "copied": "Link copiado.",
@@ -243,7 +243,18 @@
       "overageOn": "Pague pelo uso ativado.",
       "overageOff": "Pague pelo uso desativado.",
       "extraSoFar": "{extra, plural, one {# agendamento extra} other {# agendamentos extras}} neste mês: {cost}.",
-      "overageTrial": "Disponível nos planos pagos. O teste grátis inclui {quota} agendamentos online: assine um plano para continuar depois deles."
+      "overageTrial": "Disponível nos planos pagos. O teste grátis inclui {quota} agendamentos online: assine um plano para continuar depois deles.",
+      "ready": {
+        "ok": "Tudo certo: o seu link já recebe agendamentos.",
+        "missing": "Seu link ainda não recebe agendamentos. Falta:",
+        "off": "Ligar a opção \"Aceitar agendamentos online\" abaixo e salvar.",
+        "hours": "Definir o horário de funcionamento.",
+        "hoursAction": "Definir horários",
+        "services": "Cadastrar pelo menos um serviço ativo.",
+        "servicesAction": "Ir para serviços",
+        "staff": "Marcar abaixo pelo menos um profissional que atende clientes.",
+        "quota": "O limite de agendamentos online do mês acabou. Veja o uso abaixo."
+      }
     },
     "plan": {
       "planTitle": "Seu plano",
@@ -518,7 +529,13 @@
       "invalid_phone": "Telefone inválido.",
       "too_many_requests": "Muitas tentativas. Espere alguns minutos e tente de novo.",
       "unavailable": "O agendamento online não está disponível agora. Fale com o estabelecimento.",
-      "overage_trial": "O pague pelo uso precisa de um plano pago. Assine para continuar aceitando agendamentos online."
+      "overage_trial": "O pague pelo uso precisa de um plano pago. Assine para continuar aceitando agendamentos online.",
+      "needs_hours": "Defina o horário de funcionamento antes de ligar o agendamento online.",
+      "needs_service": "Cadastre pelo menos um serviço ativo antes de ligar o agendamento online.",
+      "needs_staff": "Marque pelo menos um profissional que atende clientes.",
+      "keep_hours": "O agendamento online está ligado: deixe pelo menos um dia aberto, ou desligue o agendamento online antes.",
+      "keep_service": "O agendamento online está ligado: mantenha pelo menos um serviço ativo, ou desligue o agendamento online antes.",
+      "keep_staff": "O agendamento online está ligado e essa é a última pessoa que atende clientes: marque outra pessoa ou desligue o agendamento online antes."
     },
     "admin": {
       "bad_request": "Pedido inválido.",
@@ -978,40 +995,67 @@
     "trialNote": "No teste grátis, cada PDF cobre até 31 dias. Os planos pagos permitem períodos maiores (até um ano)."
   },
   "booking": {
-    "title": "Agende seu horário",
-    "subtitle": "Escolha o serviço e o horário e pronto. {company} espera por você.",
     "steps": {
-      "service": "Serviço",
-      "staff": "Profissional",
-      "when": "Dia e horário",
+      "service": "Qual serviço você quer?",
+      "staff": "Com quem?",
+      "time": "Escolha o dia e o horário",
       "details": "Seus dados"
     },
+    "progress": "Passo {step} de {total}",
+    "back": "Voltar",
+    "choose": "Escolher",
     "minutes": "{minutes} min",
     "anyone": "Sem preferência",
-    "anyoneHint": "O primeiro profissional disponível",
-    "noTimes": "Não há horários livres neste dia. Tente outro.",
-    "unavailable": "O agendamento online não está disponível agora. Entre em contato com o estabelecimento.",
+    "anyoneHint": "Quem estiver livre",
+    "today": "Hoje",
+    "prevWeek": "Semana anterior",
+    "nextWeek": "Próxima semana",
+    "periods": {
+      "morning": "Manhã",
+      "afternoon": "Tarde",
+      "evening": "Noite"
+    },
+    "noTimes": "Não há horários livres neste dia. Escolha outro.",
+    "noDays": "Não há horários livres nos próximos {days} dias.",
+    "noDaysContact": "Fale direto com o estabelecimento: {phone}.",
+    "noDaysOther": "Tente outro profissional ou fale direto com o estabelecimento.",
+    "unavailableTitle": "Agendamento indisponível",
+    "unavailable": "O agendamento online não está disponível agora. Fale direto com o estabelecimento.",
     "fields": {
       "name": "Seu nome",
-      "phone": "Telefone (WhatsApp)",
-      "email": "Email",
-      "notes": "Algo que devemos saber? (opcional)"
+      "phone": "WhatsApp",
+      "phonePlaceholder": "(11) 91234-5678",
+      "email": "E-mail",
+      "optional": "(opcional)",
+      "notes": "Observação"
     },
-    "contactHint": "Telefone ou email: usamos para confirmar ou remarcar.",
+    "addNote": "Adicionar uma observação",
+    "remember": "Lembrar meus dados neste aparelho",
+    "contactHint": "Informe o WhatsApp ou o e-mail: o estabelecimento usa para confirmar ou remarcar.",
     "nameRequired": "Informe o seu nome.",
-    "contactRequired": "Informe um telefone ou um email.",
-    "confirm": "Confirmar agendamento · {price}",
+    "contactRequired": "Informe o WhatsApp ou o e-mail.",
+    "confirmWithPrice": "Confirmar agendamento · {price}",
     "booking": "Agendando...",
     "bookFailed": "Não foi possível agendar este horário.",
     "slotsFailed": "Não foi possível carregar os horários.",
-    "doneTitle": "Agendado!",
-    "doneBody": "Seu horário em {company} está confirmado.",
-    "doneContact": "Precisa mudar? Fale com {phone}.",
     "summary": {
+      "title": "Seu agendamento",
       "service": "Serviço",
       "staff": "Profissional",
       "when": "Quando",
-      "price": "Valor"
+      "price": "Valor",
+      "where": "Onde",
+      "change": "Alterar"
+    },
+    "done": {
+      "title": "Horário marcado",
+      "body": "{company} já recebeu o seu agendamento.",
+      "until": "até {time}",
+      "addGoogle": "Adicionar ao Google Agenda",
+      "whatsapp": "Falar com o estabelecimento no WhatsApp",
+      "whatsappMessage": "Olá! Acabei de marcar {service} para {day}, às {time}.",
+      "again": "Marcar outro horário",
+      "calendarDetails": "Com {staff}. Agendado pelo link de agendamento online."
     },
     "notFoundTitle": "Página de agendamento não encontrada",
     "notFoundBody": "Este link não existe ou o agendamento online está desligado. Fale direto com o estabelecimento.",

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { CalendarCheck, Check, Clock, MapPin, Phone, User } from "lucide-react"
+import { ArrowLeft, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, Plus } from "lucide-react"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
@@ -15,6 +15,7 @@ type Staff = { id: string; name: string }
 type Page = {
     company: { name: string; phone: string | null; address: string | null }
     currency: string
+    timeZone: string
     today: string
     maxDaysAhead: number
     openDays: number[]
@@ -23,25 +24,38 @@ type Page = {
     staff: Staff[]
 }
 type Confirmation = { company: string; service: string; staff: string; date: string; time: string; endTime: string; price: number; currency: string }
+type Step = "service" | "staff" | "time" | "details"
 
 const ANYONE = ""
+const CONTACT_KEY = "bizly_booking_contact" // the client's own details, kept on their device only
 
 // YYYY-MM-DD plus n days, as plain calendar dates
 const addDays = (iso: string, n: number) => {
     const [y, m, d] = iso.split("-").map(Number)
-    const date = new Date(Date.UTC(y, m - 1, d + n))
-    return date.toISOString().slice(0, 10)
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
-const weekday = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay()
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase()
+const period = (time: string) => (time < "12:00" ? "morning" : time < "18:00" ? "afternoon" : "evening")
 
-const card = "rounded-2xl border border-border bg-surface p-5 shadow-sm"
-const choice = (active: boolean) =>
-    `w-full rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${active
-        ? "border-primary bg-primary/10 ring-1 ring-primary"
-        : "border-border bg-background hover:border-primary/50"}`
-const input = "w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-foreground-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+// wa.me needs the country code; a Brazilian number is usually saved without it
+function whatsappNumber(phone: string, currency: string) {
+    const digits = phone.replace(/\D/g, "")
+    return currency === "BRL" && (digits.length === 10 || digits.length === 11) ? "55" + digits : digits
+}
 
-// Public page where clients book a time. Works for any business that takes appointments.
+function readContact() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(CONTACT_KEY) ?? "null")
+        if (saved && typeof saved === "object") return { name: String(saved.name ?? ""), phone: String(saved.phone ?? ""), email: String(saved.email ?? "") }
+    } catch { /* private mode or blocked storage: start empty */ }
+    return null
+}
+
+const field = "w-full rounded-xl border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-foreground-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+const primaryButton = "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-base font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+
+// Public page where clients book a time: one step per screen (service, professional, day and time, details),
+// with what was picked always in view. Built for a phone opened from a WhatsApp link.
 export default function BookingPage() {
     const { slug } = useParams<{ slug: string }>()
     const t = useTranslations("booking")
@@ -51,17 +65,24 @@ export default function BookingPage() {
 
     const [page, setPage] = useState<Page | null>(null)
     const [notFound, setNotFound] = useState(false)
+    const [step, setStep] = useState<Step>("service")
     const [serviceId, setServiceId] = useState<string | null>(null)
     const [staffId, setStaffId] = useState<string | null>(null)
+    const [days, setDays] = useState<{ key: string; list: string[] } | null>(null)
     const [date, setDate] = useState<string | null>(null)
+    const [weekStart, setWeekStart] = useState<number | null>(null) // first day shown in the strip; null = follow the picked day
     const [slots, setSlots] = useState<{ key: string; times: string[] } | null>(null)
     const [time, setTime] = useState<string | null>(null)
-    const [refresh, setRefresh] = useState(0) // bumped to reload the times
+    const [refresh, setRefresh] = useState(0) // bumped to reload days and times after a conflict
     const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "", website: "" })
+    const [showNotes, setShowNotes] = useState(false)
+    const [remember, setRemember] = useState(true)
     const [isBooking, setIsBooking] = useState(false)
     const [done, setDone] = useState<Confirmation | null>(null)
 
     const base = `/api/v1/public/booking/${encodeURIComponent(slug)}`
+    const singleStaff = page?.staff.length === 1
+    const steps: Step[] = singleStaff ? ["service", "time", "details"] : ["service", "staff", "time", "details"]
 
     useEffect(() => {
         let ignore = false
@@ -74,16 +95,45 @@ export default function BookingPage() {
                 setPage(data)
                 // one professional: nothing to choose
                 if (data.staff.length === 1) setStaffId(data.staff[0].id)
+                const saved = readContact()
+                if (saved) setForm(f => ({ ...f, ...saved }))
             })
             .catch(() => { if (!ignore) setNotFound(true) })
         return () => { ignore = true }
     }, [base])
 
-    const slotsKey = serviceId && staffId !== null && date ? `${serviceId}|${staffId}|${date}` : null
+    // days with at least one free time, for this service and professional
+    const daysKey = serviceId && staffId !== null ? `${serviceId}|${staffId}|${refresh}` : null
     useEffect(() => {
-        if (!slotsKey || !serviceId || !date || staffId === null) return
+        if (!daysKey || !serviceId || staffId === null) return
         let ignore = false
-        const params = new URLSearchParams({ service_id: serviceId, date })
+        const params = new URLSearchParams({ service_id: serviceId })
+        if (staffId) params.set("staff_id", staffId)
+        apiFetch(`${base}/days?${params}`)
+            .then(async res => {
+                const data = await res.json().catch(() => null)
+                if (ignore) return
+                if (!res.ok) {
+                    toast.error(apiError(data, t("slotsFailed")))
+                    return setDays({ key: daysKey, list: [] })
+                }
+                setDays({ key: daysKey, list: data.days })
+            })
+            .catch(() => { if (!ignore) setDays({ key: daysKey, list: [] }) })
+        return () => { ignore = true }
+        // apiError/t only change with the language, which reloads the page
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [daysKey, base])
+    const freeDays = days?.key === daysKey ? days.list : null
+
+    // the picked day, or the first one with free times
+    const day = date && freeDays?.includes(date) ? date : freeDays?.[0] ?? null
+
+    const slotsKey = serviceId && staffId !== null && day ? `${serviceId}|${staffId}|${day}|${refresh}` : null
+    useEffect(() => {
+        if (!slotsKey || !serviceId || !day || staffId === null) return
+        let ignore = false
+        const params = new URLSearchParams({ service_id: serviceId, date: day })
         if (staffId) params.set("staff_id", staffId)
         apiFetch(`${base}/slots?${params}`)
             .then(async res => {
@@ -91,44 +141,49 @@ export default function BookingPage() {
                 if (ignore) return
                 if (!res.ok) {
                     toast.error(apiError(data, t("slotsFailed")))
-                    setSlots({ key: slotsKey, times: [] })
-                    return
+                    return setSlots({ key: slotsKey, times: [] })
                 }
                 setSlots({ key: slotsKey, times: data.slots })
             })
             .catch(() => { if (!ignore) setSlots({ key: slotsKey, times: [] }) })
         return () => { ignore = true }
-        // apiError/t only change with the language, which reloads the page
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [slotsKey, base, refresh])
+    }, [slotsKey, base])
+    const times = slots?.key === slotsKey ? slots.times : null
 
     const money = useMemo(() => {
         const f = new Intl.NumberFormat(locale, { style: "currency", currency: page?.currency ?? "BRL" })
         return (v: number) => f.format(v)
     }, [locale, page?.currency])
-
-    const days = useMemo(() => {
-        if (!page) return []
-        const open = new Set(page.openDays)
-        return Array.from({ length: page.maxDaysAhead + 1 }, (_, i) => addDays(page.today, i)).filter(d => open.has(weekday(d)))
-    }, [page])
+    const formatDay = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso + "T12:00:00Z").toLocaleDateString(locale, { ...opts, timeZone: "UTC" })
 
     const service = page?.services.find(s => s.id === serviceId)
     const staffName = staffId ? page?.staff.find(s => s.id === staffId)?.name : t("anyone")
-    const times = slots?.key === slotsKey ? slots.times : null
-    const formatDay = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso + "T12:00:00Z").toLocaleDateString(locale, { ...opts, timeZone: "UTC" })
 
+    function go(next: Step) {
+        setStep(next)
+        window.scrollTo({ top: 0, behavior: "smooth" })
+    }
+    function back() {
+        const i = steps.indexOf(step)
+        if (i > 0) go(steps[i - 1])
+    }
     function pickService(id: string) {
         setServiceId(id)
         setTime(null)
+        setWeekStart(null)
+        go(singleStaff ? "time" : "staff")
     }
     function pickStaff(id: string) {
         setStaffId(id)
         setTime(null)
+        setWeekStart(null)
+        go("time")
     }
-    function pickDate(d: string) {
-        setDate(d)
-        setTime(null)
+    function pickTime(tm: string) {
+        setDate(day)
+        setTime(tm)
+        go("details")
     }
 
     async function handleBook(e: React.FormEvent) {
@@ -145,15 +200,20 @@ export default function BookingPage() {
             const data = await res.json().catch(() => null)
             if (!res.ok) {
                 toast.error(apiError(data, t("bookFailed")))
-                // the time may have just been taken: refresh the list
+                // the time was just taken: back to the times, freshly loaded
                 if (res.status === 409) {
                     setTime(null)
-                    setSlots(null)
                     setRefresh(n => n + 1)
+                    go("time")
                 }
                 return
             }
+            try {
+                if (remember) localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: form.name, phone: form.phone, email: form.email }))
+                else localStorage.removeItem(CONTACT_KEY)
+            } catch { /* storage blocked: nothing to remember */ }
             setDone(data)
+            window.scrollTo({ top: 0 })
         } catch {
             toast.error(tCommon("unexpectedError"))
         } finally {
@@ -161,14 +221,54 @@ export default function BookingPage() {
         }
     }
 
-    const shell = (children: React.ReactNode) => (
+    function bookAgain() {
+        setDone(null)
+        setServiceId(null)
+        setTime(null)
+        setDate(null)
+        setForm(f => ({ ...f, notes: "" }))
+        setRefresh(n => n + 1)
+        go("service")
+    }
+
+    // ---------- frame ----------
+
+    const company = page?.company
+    const shell = (children: React.ReactNode, aside?: React.ReactNode) => (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <nav className="flex w-full items-center justify-between border-b border-border bg-navbar px-4 py-3 text-navbar-foreground sm:px-8">
-                <span className="truncate text-lg font-semibold tracking-tight">{page?.company.name ?? ""}</span>
-                <LocaleSwitcher />
-            </nav>
-            <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 p-4 sm:p-6">{children}</main>
-            <footer className="py-6 text-center text-xs text-foreground-muted">
+            <header className="border-b border-border bg-surface">
+                <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4 sm:px-6">
+                    {company ? (
+                        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-base font-bold text-background">
+                            {initials(company.name)}
+                        </span>
+                    ) : <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-surface-muted" />}
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate font-display text-lg font-bold leading-tight text-ink">{company?.name ?? ""}</p>
+                        {company && (company.address || company.phone) && (
+                            <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-foreground-muted">
+                                {company.address && (
+                                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(company.address)}`} target="_blank" rel="noreferrer"
+                                        className="flex min-w-0 items-center gap-1 hover:text-foreground">
+                                        <MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{company.address}</span>
+                                    </a>
+                                )}
+                                {company.phone && (
+                                    <a href={`tel:${company.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-foreground">
+                                        <Phone className="h-3.5 w-3.5" />{company.phone}
+                                    </a>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                    <LocaleSwitcher />
+                </div>
+            </header>
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:pb-12">
+                <div className="min-w-0">{children}</div>
+                {aside && <aside className="hidden lg:block">{aside}</aside>}
+            </main>
+            <footer className="pb-8 text-center text-xs text-foreground-subtle">
                 {t.rich("poweredBy", { brand: chunks => <Link href="/" className="font-medium text-primary">{chunks}</Link> })}
             </footer>
         </div>
@@ -176,157 +276,326 @@ export default function BookingPage() {
 
     if (notFound) {
         return shell(
-            <div className={`${card} text-center`}>
-                <h1 className="text-lg font-semibold">{t("notFoundTitle")}</h1>
-                <p className="mt-2 text-sm text-foreground-muted">{t("notFoundBody")}</p>
+            <div className="mx-auto max-w-md py-10 text-center">
+                <h1 className="font-display text-2xl font-bold text-ink">{t("notFoundTitle")}</h1>
+                <p className="mt-2 text-foreground-muted">{t("notFoundBody")}</p>
             </div>,
         )
     }
     if (!page) {
-        return shell(<div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-border" />)}</div>)
+        return shell(<div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-surface-muted" />)}</div>)
     }
 
+    // ---------- done ----------
+
     if (done) {
+        const [h, m] = done.time.split(":").map(Number)
+        const [eh, em] = done.endTime.split(":").map(Number)
+        const stamp = (hh: number, mm: number) => `${done.date.replaceAll("-", "")}T${String(hh).padStart(2, "0")}${String(mm).padStart(2, "0")}00`
+        const calendar = `https://calendar.google.com/calendar/render?${new URLSearchParams({
+            action: "TEMPLATE",
+            text: `${done.service} · ${done.company}`,
+            dates: `${stamp(h, m)}/${stamp(eh, em)}`,
+            ctz: page.timeZone,
+            details: t("done.calendarDetails", { staff: done.staff }),
+            ...(page.company.address ? { location: page.company.address } : {}),
+        })}`
+        const whatsapp = page.company.phone && `https://wa.me/${whatsappNumber(page.company.phone, page.currency)}?text=${encodeURIComponent(
+            t("done.whatsappMessage", { service: done.service, day: formatDay(done.date, { weekday: "long", day: "numeric", month: "long" }), time: done.time }))}`
+
         return shell(
-            <div className={`${card} space-y-4 text-center`}>
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                    <CalendarCheck className="h-7 w-7 text-primary" />
+            <div className="mx-auto max-w-md">
+                <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><Check className="h-5 w-5" strokeWidth={3} /></span>
+                    <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t("done.title")}</h1>
                 </div>
-                <h1 className="text-xl font-semibold">{t("doneTitle")}</h1>
-                <p className="text-sm text-foreground-muted">{t("doneBody", { company: done.company })}</p>
-                <dl className="mx-auto max-w-sm space-y-2 rounded-xl bg-background p-4 text-left text-sm">
-                    <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.service")}</dt><dd className="font-medium">{done.service}</dd></div>
-                    <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.staff")}</dt><dd className="font-medium">{done.staff}</dd></div>
-                    <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.when")}</dt>
-                        <dd className="font-medium first-letter:uppercase">{formatDay(done.date, { weekday: "long", day: "numeric", month: "long" })}, {done.time}–{done.endTime}</dd></div>
-                    <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.price")}</dt><dd className="font-medium">{money(done.price)}</dd></div>
-                </dl>
-                {page.company.phone && <p className="text-xs text-foreground-muted">{t("doneContact", { phone: page.company.phone })}</p>}
+                <p className="mt-2 text-foreground-muted">{t("done.body", { company: done.company })}</p>
+
+                {/* the appointment, like the card on the business's schedule */}
+                <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+                    <div className="border-b border-dashed border-border-strong px-5 py-5">
+                        <p className="text-sm font-medium text-foreground-muted first-letter:uppercase">{formatDay(done.date, { weekday: "long", day: "numeric", month: "long" })}</p>
+                        <p className="mt-1 flex items-baseline gap-2">
+                            <span className="rounded-lg bg-highlight px-2 py-0.5 font-display text-4xl font-bold tabular-nums text-highlight-foreground">{done.time}</span>
+                            <span className="text-sm text-foreground-muted">{t("done.until", { time: done.endTime })}</span>
+                        </p>
+                    </div>
+                    <dl className="space-y-2 px-5 py-4 text-sm">
+                        <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.service")}</dt><dd className="text-right font-medium">{done.service}</dd></div>
+                        <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.staff")}</dt><dd className="text-right font-medium">{done.staff}</dd></div>
+                        <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.price")}</dt><dd className="text-right font-medium">{money(done.price)}</dd></div>
+                        {page.company.address && <div className="flex justify-between gap-4"><dt className="text-foreground-muted">{t("summary.where")}</dt><dd className="text-right font-medium">{page.company.address}</dd></div>}
+                    </dl>
+                </div>
+
+                <div className="mt-6 space-y-2">
+                    <a href={calendar} target="_blank" rel="noreferrer" className={primaryButton}><CalendarPlus className="h-5 w-5" />{t("done.addGoogle")}</a>
+                    {whatsapp && (
+                        <a href={whatsapp} target="_blank" rel="noreferrer"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 text-base font-semibold text-foreground transition-colors hover:bg-surface-muted">
+                            <MessageCircle className="h-5 w-5" />{t("done.whatsapp")}
+                        </a>
+                    )}
+                    <button type="button" onClick={bookAgain} className="w-full py-3 text-sm font-semibold text-primary hover:underline cursor-pointer">{t("done.again")}</button>
+                </div>
             </div>,
         )
     }
 
-    const step = (n: number, title: string, children: React.ReactNode) => (
-        <section className={card}>
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-white">{n}</span>
-                {title}
-            </h2>
-            {children}
-        </section>
+    if (!page.accepting || page.services.length === 0 || page.staff.length === 0 || page.openDays.length === 0) {
+        return shell(
+            <div className="mx-auto max-w-md py-10 text-center">
+                <h1 className="font-display text-2xl font-bold text-ink">{t("unavailableTitle")}</h1>
+                <p className="mt-2 text-foreground-muted">{t("unavailable")}</p>
+            </div>,
+        )
+    }
+
+    // ---------- steps ----------
+
+    // the details step needs a picked time (it may have been taken meanwhile): otherwise show the times
+    if (step === "details" && !(service && date && time)) return shell(null)
+    const stepIndex = steps.indexOf(step)
+    const heading = (title: string) => (
+        <div className="mb-5">
+            <div className="flex items-center gap-3">
+                {stepIndex > 0 && (
+                    <button type="button" onClick={back} aria-label={t("back")}
+                        className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-surface-muted cursor-pointer">
+                        <ArrowLeft className="h-5 w-5" />
+                    </button>
+                )}
+                <p className="text-sm text-foreground-muted">{t("progress", { step: stepIndex + 1, total: steps.length })}</p>
+            </div>
+            <div className="mt-2 flex gap-1.5" aria-hidden="true">
+                {steps.map((s, i) => <span key={s} className={`h-1 flex-1 rounded-full ${i <= stepIndex ? "bg-primary" : "bg-border"}`} />)}
+            </div>
+            <h1 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
+        </div>
     )
 
-    return shell(
-        <>
-            <header className="space-y-1 px-1">
-                <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-                <p className="text-sm text-foreground-muted">{t("subtitle", { company: page.company.name })}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-foreground-muted">
-                    {page.company.address && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{page.company.address}</span>}
-                    {page.company.phone && <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" />{page.company.phone}</span>}
-                </div>
-            </header>
+    // what was picked so far; each row goes back to its step
+    const picked = [
+        service && { step: "service" as Step, label: t("summary.service"), value: service.name, extra: `${t("minutes", { minutes: service.duration })} · ${money(service.price)}` },
+        service && !singleStaff && staffId !== null && { step: "staff" as Step, label: t("summary.staff"), value: staffName ?? "" },
+        time && date && step === "details" && { step: "time" as Step, label: t("summary.when"), value: `${formatDay(date, { weekday: "short", day: "numeric", month: "short" })}, ${time}` },
+    ].filter(Boolean) as { step: Step; label: string; value: string; extra?: string }[]
 
-            {!page.accepting || page.services.length === 0 || page.staff.length === 0 || page.openDays.length === 0 ? (
-                <div className={`${card} text-center text-sm text-foreground-muted`}>{t("unavailable")}</div>
-            ) : (
-                <>
-                    {step(1, t("steps.service"), (
-                        <ul className="space-y-2">
-                            {page.services.map(s => (
-                                <li key={s.id}>
-                                    <button type="button" onClick={() => pickService(s.id)} className={choice(s.id === serviceId)}>
-                                        <span className="flex items-baseline justify-between gap-3">
-                                            <span className="font-medium">{s.name}</span>
-                                            <span className="shrink-0 text-sm font-semibold">{money(s.price)}</span>
-                                        </span>
-                                        <span className="mt-0.5 flex items-center gap-1 text-xs text-foreground-muted">
-                                            <Clock className="h-3 w-3" /> {t("minutes", { minutes: s.duration })}
-                                            {s.description && <> · {s.description}</>}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    ))}
-
-                    {serviceId && page.staff.length > 1 && step(2, t("steps.staff"), (
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <button type="button" onClick={() => pickStaff(ANYONE)} className={choice(staffId === ANYONE)}>
-                                <span className="font-medium">{t("anyone")}</span>
-                                <span className="block text-xs text-foreground-muted">{t("anyoneHint")}</span>
-                            </button>
-                            {page.staff.map(s => (
-                                <button key={s.id} type="button" onClick={() => pickStaff(s.id)} className={choice(staffId === s.id)}>
-                                    <span className="flex items-center gap-2 font-medium"><User className="h-4 w-4 text-foreground-muted" />{s.name}</span>
-                                </button>
-                            ))}
+    const summaryCard = picked.length > 0 && (
+        <div className="sticky top-6 rounded-2xl border border-border bg-surface p-5">
+            <p className="font-display text-base font-bold text-ink">{t("summary.title")}</p>
+            <dl className="mt-3 space-y-3 text-sm">
+                {picked.map(p => (
+                    <div key={p.step} className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <dt className="text-xs text-foreground-muted">{p.label}</dt>
+                            <dd className="font-medium first-letter:uppercase">{p.value}</dd>
+                            {p.extra && <dd className="text-xs text-foreground-muted">{p.extra}</dd>}
                         </div>
-                    ))}
+                        {p.step !== step && (
+                            <button type="button" onClick={() => go(p.step)} className="shrink-0 text-xs font-semibold text-primary hover:underline cursor-pointer">{t("summary.change")}</button>
+                        )}
+                    </div>
+                ))}
+            </dl>
+        </div>
+    )
 
-                    {serviceId && staffId !== null && step(page.staff.length > 1 ? 3 : 2, t("steps.when"), (
-                        <div className="space-y-4">
-                            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                                {days.map(d => (
-                                    <button key={d} type="button" onClick={() => pickDate(d)}
-                                        className={`flex w-16 shrink-0 flex-col items-center rounded-xl border py-2 text-xs transition-colors cursor-pointer ${d === date
-                                            ? "border-primary bg-primary text-white"
-                                            : "border-border bg-background hover:border-primary/50"}`}>
-                                        <span className="capitalize">{formatDay(d, { weekday: "short" })}</span>
-                                        <span className="text-lg font-semibold">{formatDay(d, { day: "numeric" })}</span>
-                                        <span className="capitalize">{formatDay(d, { month: "short" })}</span>
-                                    </button>
-                                ))}
+    // phone: the summary card is hidden, so the choice so far sits under the title, with a way back to it
+    const mobilePicked = service && (step === "staff" || step === "time") && (
+        <div className="-mt-2 mb-5 flex items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-2.5 text-sm lg:hidden">
+            <p className="min-w-0 truncate">
+                <span className="font-medium">{service.name}</span>
+                <span className="text-foreground-muted"> · {t("minutes", { minutes: service.duration })} · {money(service.price)}{step === "time" && !singleStaff && staffName ? ` · ${staffName}` : ""}</span>
+            </p>
+            <button type="button" onClick={() => go("service")} className="shrink-0 font-semibold text-primary hover:underline cursor-pointer">{t("summary.change")}</button>
+        </div>
+    )
+
+    let content: React.ReactNode
+    if (step === "service") {
+        content = (
+            <>
+                {heading(t("steps.service"))}
+                <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+                    {page.services.map(s => (
+                        <li key={s.id}>
+                            <button type="button" onClick={() => pickService(s.id)}
+                                className={`flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-muted cursor-pointer ${s.id === serviceId ? "bg-primary-light" : ""}`}>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block font-semibold text-foreground">{s.name}</span>
+                                    {s.description && <span className="mt-0.5 block text-sm text-foreground-muted">{s.description}</span>}
+                                    <span className="mt-1 flex items-center gap-1 text-sm text-foreground-muted"><Clock className="h-3.5 w-3.5" />{t("minutes", { minutes: s.duration })}</span>
+                                </span>
+                                <span className="shrink-0 text-right">
+                                    <span className="block font-semibold tabular-nums text-foreground">{money(s.price)}</span>
+                                    <span className="mt-1 inline-flex items-center text-sm font-semibold text-primary">{t("choose")}<ChevronRight className="h-4 w-4" /></span>
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </>
+        )
+    } else if (step === "staff") {
+        const people = [{ id: ANYONE, name: t("anyone"), hint: t("anyoneHint") }, ...page.staff.map(s => ({ ...s, hint: "" }))]
+        content = (
+            <>
+                {heading(t("steps.staff"))}
+                {mobilePicked}
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {people.map(p => (
+                        <li key={p.id || "anyone"}>
+                            <button type="button" onClick={() => pickStaff(p.id)}
+                                className={`flex h-full w-full flex-col items-center rounded-2xl border bg-surface px-3 py-5 text-center transition-colors hover:border-primary cursor-pointer ${staffId === p.id ? "border-primary ring-2 ring-primary/20" : "border-border"}`}>
+                                <span aria-hidden="true" className={`flex h-14 w-14 items-center justify-center rounded-full font-display text-lg font-bold ${p.id ? "bg-primary-light text-primary-dark" : "border-2 border-dashed border-border-strong text-foreground-muted"}`}>
+                                    {p.id ? initials(p.name) : "?"}
+                                </span>
+                                <span className="mt-3 font-semibold text-foreground">{p.name}</span>
+                                {p.hint && <span className="mt-0.5 text-xs text-foreground-muted">{p.hint}</span>}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </>
+        )
+    } else if (step === "time") {
+        // the strip shows a week at a time, from today to the end of the booking window
+        const windowDays = Array.from({ length: page.maxDaysAhead + 1 }, (_, i) => addDays(page.today, i))
+        const dayIndex = day ? windowDays.indexOf(day) : 0
+        const start = Math.min(Math.max(weekStart ?? dayIndex, 0), Math.max(windowDays.length - 7, 0))
+        const shown = windowDays.slice(start, start + 7)
+        const groups = (["morning", "afternoon", "evening"] as const)
+            .map(p => ({ p, list: (times ?? []).filter(tm => period(tm) === p) }))
+            .filter(g => g.list.length > 0)
+
+        content = (
+            <>
+                {heading(t("steps.time"))}
+                {mobilePicked}
+                {freeDays === null ? (
+                    <div className="space-y-3"><div className="h-20 animate-pulse rounded-2xl bg-surface-muted" /><div className="h-40 animate-pulse rounded-2xl bg-surface-muted" /></div>
+                ) : freeDays.length === 0 ? (
+                    <div className="rounded-2xl border border-border bg-surface p-6 text-center">
+                        <p className="font-semibold">{t("noDays", { days: page.maxDaysAhead })}</p>
+                        <p className="mt-1 text-sm text-foreground-muted">{page.company.phone ? t("noDaysContact", { phone: page.company.phone }) : t("noDaysOther")}</p>
+                    </div>
+                ) : (
+                    <>
+                        <div className="flex items-center justify-between">
+                            <p className="font-semibold first-letter:uppercase">{formatDay(shown[0], { month: "long", year: "numeric" })}</p>
+                            <div className="flex gap-1">
+                                <button type="button" onClick={() => setWeekStart(Math.max(0, start - 7))} disabled={start === 0} aria-label={t("prevWeek")}
+                                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-default">
+                                    <ChevronLeft className="h-4 w-4" />
+                                </button>
+                                <button type="button" onClick={() => setWeekStart(start + 7)} disabled={start + 7 >= windowDays.length} aria-label={t("nextWeek")}
+                                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-default">
+                                    <ChevronRight className="h-4 w-4" />
+                                </button>
                             </div>
-                            {date && (times === null ? (
-                                <div className="h-10 animate-pulse rounded-lg bg-border" />
+                        </div>
+                        <div className="mt-3 grid grid-cols-7 gap-1.5">
+                            {shown.map(d => {
+                                const free = freeDays.includes(d)
+                                const active = d === day
+                                return (
+                                    <button key={d} type="button" disabled={!free} onClick={() => { setDate(d); setTime(null) }}
+                                        aria-pressed={active} aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })}
+                                        className={`flex flex-col items-center rounded-xl py-2.5 transition-colors ${active
+                                            ? "bg-ink text-background"
+                                            : free ? "bg-surface text-foreground hover:bg-surface-muted cursor-pointer border border-border" : "text-foreground-subtle line-through decoration-1"}`}>
+                                        <span className="text-[11px] font-medium capitalize">{d === page.today ? t("today") : formatDay(d, { weekday: "short" }).replace(".", "")}</span>
+                                        <span className="mt-0.5 text-lg font-bold tabular-nums">{formatDay(d, { day: "numeric" })}</span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+
+                        <div className="mt-6">
+                            {day && <p className="mb-3 text-sm font-medium text-foreground-muted first-letter:uppercase">{formatDay(day, { weekday: "long", day: "numeric", month: "long" })}</p>}
+                            {times === null ? (
+                                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-muted" />)}</div>
                             ) : times.length === 0 ? (
                                 <p className="text-sm text-foreground-muted">{t("noTimes")}</p>
                             ) : (
-                                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                                    {times.map(tm => (
-                                        <button key={tm} type="button" onClick={() => setTime(tm)}
-                                            className={`rounded-lg border py-2 text-sm font-medium tabular-nums transition-colors cursor-pointer ${tm === time
-                                                ? "border-primary bg-primary text-white"
-                                                : "border-border bg-background hover:border-primary/50"}`}>
-                                            {tm}
-                                        </button>
+                                <div className="space-y-5">
+                                    {groups.map(g => (
+                                        <div key={g.p}>
+                                            <p className="mb-2 text-sm font-semibold text-foreground">{t(`periods.${g.p}`)}</p>
+                                            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                                {g.list.map(tm => (
+                                                    <button key={tm} type="button" onClick={() => pickTime(tm)}
+                                                        className={`rounded-xl border py-3 text-base font-semibold tabular-nums transition-colors cursor-pointer ${tm === time && day === date
+                                                            ? "border-highlight bg-highlight text-highlight-foreground"
+                                                            : "border-border bg-surface text-foreground hover:border-primary hover:text-primary"}`}>
+                                                        {tm}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
                                     ))}
                                 </div>
-                            ))}
+                            )}
                         </div>
-                    ))}
-
-                    {time && service && date && step(page.staff.length > 1 ? 4 : 3, t("steps.details"), (
-                        <form onSubmit={handleBook} className="space-y-3">
-                            <p className="rounded-lg bg-background px-3 py-2 text-sm">
-                                <Check className="mr-1 inline h-4 w-4 text-primary" />
-                                <span className="first-letter:uppercase">
-                                    {service.name} · {staffName} · {formatDay(date, { weekday: "long", day: "numeric", month: "long" })}, {time}
-                                </span>
-                            </p>
-                            <input className={input} placeholder={t("fields.name")} autoComplete="name" required maxLength={120}
-                                value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <input className={input} placeholder={t("fields.phone")} type="tel" autoComplete="tel" maxLength={30}
-                                    value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-                                <input className={input} placeholder={t("fields.email")} type="email" autoComplete="email"
-                                    value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-                            </div>
-                            <textarea className={input} placeholder={t("fields.notes")} rows={2} maxLength={500}
+                    </>
+                )}
+            </>
+        )
+    } else if (service && date && time) { // details
+        content = (
+            <>
+                {heading(t("steps.details"))}
+                {/* on a phone the summary card is hidden: show the picked time here */}
+                <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 lg:hidden">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium first-letter:uppercase">{formatDay(date, { weekday: "long", day: "numeric", month: "long" })}</p>
+                        <p className="text-sm text-foreground-muted"><span className="rounded bg-highlight px-1 font-semibold text-highlight-foreground">{time}</span> · {service.name} · {staffName}</p>
+                    </div>
+                    <button type="button" onClick={() => go("time")} className="shrink-0 text-sm font-semibold text-primary hover:underline cursor-pointer">{t("summary.change")}</button>
+                </div>
+                <form onSubmit={handleBook} className="space-y-4">
+                    <label className="block">
+                        <span className="mb-1.5 block text-sm font-medium">{t("fields.name")}</span>
+                        <input className={field} autoComplete="name" required maxLength={120}
+                            value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+                    </label>
+                    <label className="block">
+                        <span className="mb-1.5 block text-sm font-medium">{t("fields.phone")}</span>
+                        <input className={field} type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder={t("fields.phonePlaceholder")}
+                            value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+                    </label>
+                    <label className="block">
+                        <span className="mb-1.5 block text-sm font-medium">{t("fields.email")} <span className="font-normal text-foreground-muted">{t("fields.optional")}</span></span>
+                        <input className={field} type="email" autoComplete="email"
+                            value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+                    </label>
+                    <p className="text-xs text-foreground-muted">{t("contactHint")}</p>
+                    {showNotes ? (
+                        <label className="block">
+                            <span className="mb-1.5 block text-sm font-medium">{t("fields.notes")} <span className="font-normal text-foreground-muted">{t("fields.optional")}</span></span>
+                            <textarea className={field} rows={3} maxLength={500} autoFocus
                                 value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
-                            {/* honeypot: hidden from people, bots fill it */}
-                            <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website"
-                                value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} />
-                            <p className="text-xs text-foreground-muted">{t("contactHint")}</p>
-                            <button type="submit" disabled={isBooking}
-                                className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer">
-                                {isBooking ? t("booking") : t("confirm", { price: money(service.price) })}
-                            </button>
-                        </form>
-                    ))}
-                </>
-            )}
-        </>,
-    )
+                        </label>
+                    ) : (
+                        <button type="button" onClick={() => setShowNotes(true)} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline cursor-pointer">
+                            <Plus className="h-4 w-4" />{t("addNote")}
+                        </button>
+                    )}
+                    {/* honeypot: hidden from people, bots fill it */}
+                    <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website"
+                        value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} />
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground-muted">
+                        <input type="checkbox" className="h-4 w-4 accent-primary" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                        {t("remember")}
+                    </label>
+                    <button type="submit" disabled={isBooking} className={primaryButton}>
+                        {isBooking ? t("booking") : t("confirmWithPrice", { price: money(service.price) })}
+                    </button>
+                </form>
+            </>
+        )
+    }
+
+    return shell(content, summaryCard)
 }

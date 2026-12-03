@@ -199,9 +199,15 @@ func (s *Server) handleUpdateService(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		updated, err = pgx.CollectOneRow(res, pgx.RowToStructByName[serviceRow])
-		return err
+		if updated, err = pgx.CollectOneRow(res, pgx.RowToStructByName[serviceRow]); err != nil {
+			return err
+		}
+		// deactivating the last active service while online booking is on
+		return ensureBookingReady(ctx, tx, claims.CompanyID, false)
 	})
+	if writeHTTPError(w, err) {
+		return
+	}
 	if isNotFound(err) {
 		writeError(w, http.StatusNotFound, errServiceNotFound)
 		return
@@ -243,7 +249,7 @@ func (s *Server) handleDeleteService(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			deactivated = &row
-			return nil
+			return ensureBookingReady(ctx, tx, claims.CompanyID, false)
 		}
 
 		tag, err := tx.Exec(ctx, "DELETE FROM services WHERE id = $1", id)
@@ -253,8 +259,11 @@ func (s *Server) handleDeleteService(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}
-		return nil
+		return ensureBookingReady(ctx, tx, claims.CompanyID, false)
 	})
+	if writeHTTPError(w, err) {
+		return
+	}
 	if isNotFound(err) {
 		writeError(w, http.StatusNotFound, errServiceNotFound)
 		return

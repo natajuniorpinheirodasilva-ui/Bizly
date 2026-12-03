@@ -137,8 +137,11 @@ func (s *Server) handlePutHours(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		return nil
+		return ensureBookingReady(ctx, tx, claims.CompanyID, false)
 	})
+	if writeHTTPError(w, err) {
+		return
+	}
 	if err != nil {
 		s.logger.Error("put hours", "err", err)
 		writeError(w, http.StatusInternalServerError, errInternal)

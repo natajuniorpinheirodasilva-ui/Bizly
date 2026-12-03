@@ -207,7 +207,7 @@
       "description": "Share a link so your clients book on their own, at any time, without calling you.",
       "enable": "Accept online bookings",
       "enableHint": "When off, the link shows that online booking is unavailable.",
-      "noHours": "Set your business hours first: clients can only book within them.",
+      "enableBlocked": "First, sort out what's missing in the list above.",
       "link": "Your booking link",
       "copy": "Copy",
       "copied": "Link copied.",
@@ -243,7 +243,18 @@
       "overageOn": "Pay as you go turned on.",
       "overageOff": "Pay as you go turned off.",
       "extraSoFar": "{extra, plural, one {# extra booking} other {# extra bookings}} this month: {cost}.",
-      "overageTrial": "Available on paid plans. The free trial includes {quota} online bookings: subscribe to a plan to keep going past them."
+      "overageTrial": "Available on paid plans. The free trial includes {quota} online bookings: subscribe to a plan to keep going past them.",
+      "ready": {
+        "ok": "All set: your link is taking bookings.",
+        "missing": "Your link isn't taking bookings yet. Still to do:",
+        "off": "Turn on \"Accept online bookings\" below and save.",
+        "hours": "Set your business hours.",
+        "hoursAction": "Set hours",
+        "services": "Add at least one active service.",
+        "servicesAction": "Go to services",
+        "staff": "Tick at least one professional below who takes clients.",
+        "quota": "This month's online booking limit is used up. See the usage below."
+      }
     },
     "plan": {
       "planTitle": "Your plan",
@@ -518,7 +529,13 @@
       "invalid_phone": "Invalid phone number.",
       "too_many_requests": "Too many attempts. Wait a few minutes and try again.",
       "unavailable": "Online booking isn't available right now. Please contact the business.",
-      "overage_trial": "Pay as you go needs a paid plan. Subscribe to keep taking online bookings."
+      "overage_trial": "Pay as you go needs a paid plan. Subscribe to keep taking online bookings.",
+      "needs_hours": "Set your business hours before turning on online booking.",
+      "needs_service": "Add at least one active service before turning on online booking.",
+      "needs_staff": "Pick at least one professional who takes clients.",
+      "keep_hours": "Online booking is on: keep at least one open day, or turn online booking off first.",
+      "keep_service": "Online booking is on: keep at least one active service, or turn online booking off first.",
+      "keep_staff": "Online booking is on and this is the last person who takes clients: pick someone else or turn online booking off first."
     },
     "admin": {
       "bad_request": "Invalid request.",
@@ -978,40 +995,67 @@
     "trialNote": "During the free trial, PDFs cover up to 31 days. Paid plans allow longer periods (up to a year)."
   },
   "booking": {
-    "title": "Book an appointment",
-    "subtitle": "Choose a service, a time and you're done. {company} will be waiting for you.",
     "steps": {
-      "service": "Service",
-      "staff": "Professional",
-      "when": "Day and time",
+      "service": "Which service would you like?",
+      "staff": "With whom?",
+      "time": "Pick a day and time",
       "details": "Your details"
     },
+    "progress": "Step {step} of {total}",
+    "back": "Back",
+    "choose": "Choose",
     "minutes": "{minutes} min",
     "anyone": "No preference",
-    "anyoneHint": "First available professional",
-    "noTimes": "No free times on this day. Try another one.",
-    "unavailable": "Online booking isn't available right now. Please contact the business.",
+    "anyoneHint": "Whoever is free",
+    "today": "Today",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "periods": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "noTimes": "No free times on this day. Pick another one.",
+    "noDays": "No free times in the next {days} days.",
+    "noDaysContact": "Contact the business directly: {phone}.",
+    "noDaysOther": "Try another professional or contact the business directly.",
+    "unavailableTitle": "Booking unavailable",
+    "unavailable": "Online booking isn't available right now. Contact the business directly.",
     "fields": {
       "name": "Your name",
       "phone": "Phone (WhatsApp)",
+      "phonePlaceholder": "+1 555 123 4567",
       "email": "Email",
-      "notes": "Anything we should know? (optional)"
+      "optional": "(optional)",
+      "notes": "Note"
     },
-    "contactHint": "Phone or email: we use it to confirm or reschedule.",
+    "addNote": "Add a note",
+    "remember": "Remember my details on this device",
+    "contactHint": "Give a phone number or an email: the business uses it to confirm or reschedule.",
     "nameRequired": "Enter your name.",
     "contactRequired": "Enter a phone number or an email.",
-    "confirm": "Confirm booking · {price}",
+    "confirmWithPrice": "Confirm booking · {price}",
     "booking": "Booking...",
     "bookFailed": "Couldn't book this time.",
     "slotsFailed": "Couldn't load the times.",
-    "doneTitle": "You're booked!",
-    "doneBody": "Your appointment at {company} is confirmed.",
-    "doneContact": "Need to change it? Contact {phone}.",
     "summary": {
+      "title": "Your booking",
       "service": "Service",
       "staff": "Professional",
       "when": "When",
-      "price": "Price"
+      "price": "Price",
+      "where": "Where",
+      "change": "Change"
+    },
+    "done": {
+      "title": "You're booked",
+      "body": "{company} has your booking.",
+      "until": "until {time}",
+      "addGoogle": "Add to Google Calendar",
+      "whatsapp": "Message the business on WhatsApp",
+      "whatsappMessage": "Hi! I just booked {service} for {day} at {time}.",
+      "again": "Book another time",
+      "calendarDetails": "With {staff}. Booked through the online booking link."
     },
     "notFoundTitle": "Booking page not found",
     "notFoundBody": "This link doesn't exist or online booking is turned off. Contact the business directly.",

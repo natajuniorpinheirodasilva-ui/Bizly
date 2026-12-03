@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"bizly-api/internal/auth"
+	"bizly-api/internal/database"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -303,9 +304,15 @@ func (s *Server) handleRemoveMember(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	err := s.checkMemberTarget(ctx, claims.CompanyID, claims.Subject, target)
 	if err == nil {
-		_, err = s.db.Exec(ctx,
-			"UPDATE memberships SET removed_at = now() WHERE company_id = $1 AND user_id = $2 AND role <> 'OWNER' AND removed_at IS NULL",
-			claims.CompanyID, target)
+		err = database.WithTenant(ctx, s.db, claims.CompanyID, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx,
+				"UPDATE memberships SET removed_at = now() WHERE company_id = $1 AND user_id = $2 AND role <> 'OWNER' AND removed_at IS NULL",
+				claims.CompanyID, target); err != nil {
+				return err
+			}
+			// removing the last professional who takes clients while online booking is on
+			return ensureBookingReady(ctx, tx, claims.CompanyID, false)
+		})
 	}
 	if writeHTTPError(w, err) {
 		return

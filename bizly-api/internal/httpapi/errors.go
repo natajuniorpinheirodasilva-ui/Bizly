@@ -133,6 +133,14 @@ var (
 	errBookingUnavailable     = apiError{"booking.unavailable", "Online booking isn't available right now. Contact the business"}
 	errBookingOverageTrial    = apiError{"booking.overage_trial", "Pay as you go needs a paid plan. Subscribe to keep taking online bookings"}
 	errBookingTooManyRequests = apiError{"booking.too_many_requests", "Too many attempts. Wait a few minutes and try again"}
+	// turning online booking on without what the public page needs (bookingready.go)
+	errBookingNeedsHours   = apiError{"booking.needs_hours", "Set your business hours before turning on online booking"}
+	errBookingNeedsService = apiError{"booking.needs_service", "Add at least one active service before turning on online booking"}
+	errBookingNeedsStaff   = apiError{"booking.needs_staff", "Pick at least one professional who takes clients"}
+	// a change that would leave online booking on but unable to take bookings
+	errBookingKeepHours   = apiError{"booking.keep_hours", "Online booking is on: keep at least one open day, or turn online booking off first"}
+	errBookingKeepService = apiError{"booking.keep_service", "Online booking is on: keep at least one active service, or turn online booking off first"}
+	errBookingKeepStaff   = apiError{"booking.keep_staff", "Online booking is on and this is the last professional who takes clients: pick someone else or turn online booking off first"}
 
 	errAccountNameRequired  = apiError{"account.name_required", "Name is required"}
 	errAccountNameTooLong   = apiError{"account.name_too_long", "Name must have at most 120 characters"}

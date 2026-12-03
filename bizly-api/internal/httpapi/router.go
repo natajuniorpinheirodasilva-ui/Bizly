@@ -116,6 +116,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/v1/settings/booking/overage", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handlePutBookingOverage))))
 	mux.HandleFunc("GET /api/v1/public/booking/{slug}", s.handlePublicBookingPage)
 	mux.HandleFunc("GET /api/v1/public/booking/{slug}/slots", s.handlePublicSlots)
+	mux.HandleFunc("GET /api/v1/public/booking/{slug}/days", s.handlePublicDays)
 	mux.HandleFunc("POST /api/v1/public/booking/{slug}/appointments", s.handlePublicBook)
 
 	mux.HandleFunc("GET /api/v1/settings/company", s.requireAuth(s.handleGetCompany))

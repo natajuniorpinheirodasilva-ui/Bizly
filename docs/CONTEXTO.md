@@ -11,9 +11,13 @@ Atualizado em 01/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 **MVP pronto para demonstração** (resumo para quem chega agora: [README.md](../README.md)).
 
-**Próximo:** colocar no ar grátis com `deploy/free/` (Neon + Render + Vercel; a Oracle pede CNPJ), pagamento (Asaas/Stripe),
+**Próximo:** pagamento (Asaas/Stripe),
 termos/privacidade (LGPD), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
 estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
+
+Feito em 02–03/12: no ar grátis para demonstração com `deploy/free/` (Neon + Render + Vercel), área de admin com
+2FA, página 404 própria (o /admin parece uma URL qualquer), link de agendamento só liga com horário, serviço e
+profissional, e página pública de agendamento refeita em passos.
 
 Feito em 01/12: preços em BRL (Solo R$ 59,90, Equipe R$ 119,90, Negócio R$ 199,90), landing nova com demonstração,
 telas de conta e tema claro/escuro; segurança (sessões revogáveis, cookie HttpOnly via rewrite `/api/*` do Next,

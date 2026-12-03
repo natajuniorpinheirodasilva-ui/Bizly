@@ -125,7 +125,8 @@ type bookingSettings struct {
 	LeadMinutes  int            `json:"leadMinutes"`
 	MaxDaysAhead int            `json:"maxDaysAhead"`
 	StepMinutes  int            `json:"stepMinutes"`
-	HasHours     bool           `json:"hasHours"` // business hours are set (needed to offer times)
+	HasHours     bool           `json:"hasHours"`    // business hours are set (needed to offer times)
+	HasServices  bool           `json:"hasServices"` // at least one active service (needed to book)
 	Staff        []bookingStaff `json:"staff"`
 	Usage        bookingUsage   `json:"usage"` // this month's quota (bookingquota.go)
 }
@@ -135,9 +136,9 @@ func (s *Server) loadBookingSettings(ctx context.Context, companyID string) (boo
 	err := database.WithTenant(ctx, s.db, companyID, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
 			SELECT booking_enabled, slug, booking_lead_min, booking_max_days, booking_step_min,
-			       EXISTS (SELECT 1 FROM business_hours)
+			       EXISTS (SELECT 1 FROM business_hours), EXISTS (SELECT 1 FROM services WHERE is_active)
 			FROM companies WHERE id = $1`, companyID).
-			Scan(&b.Enabled, &b.Slug, &b.LeadMinutes, &b.MaxDaysAhead, &b.StepMinutes, &b.HasHours)
+			Scan(&b.Enabled, &b.Slug, &b.LeadMinutes, &b.MaxDaysAhead, &b.StepMinutes, &b.HasHours, &b.HasServices)
 		if err != nil {
 			return err
 		}
@@ -214,8 +215,11 @@ func (s *Server) handlePutBookingSettings(w http.ResponseWriter, r *http.Request
 				return err
 			}
 		}
-		return nil
+		return ensureBookingReady(ctx, tx, claims.CompanyID, true)
 	})
+	if writeHTTPError(w, err) {
+		return
+	}
 	if err != nil {
 		s.logger.Error("put booking settings", "err", err)
 		writeError(w, http.StatusInternalServerError, errInternal)
@@ -315,7 +319,8 @@ type publicBookingPage struct {
 		Address *string `json:"address"`
 	} `json:"company"`
 	Currency     string `json:"currency"`
-	Today        string `json:"today"` // in the company's time zone
+	TimeZone     string `json:"timeZone"` // IANA name, for "add to calendar"
+	Today        string `json:"today"`    // in the company's time zone
 	MaxDaysAhead int    `json:"maxDaysAhead"`
 	OpenDays     []int  `json:"openDays"` // 0 = Sunday
 	// false when the monthly quota is used up (and no pay as you go): the page says to contact the business
@@ -343,7 +348,7 @@ func (s *Server) handlePublicBookingPage(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	ctx := r.Context()
-	page := publicBookingPage{Currency: c.currency, MaxDaysAhead: c.maxDays, Today: time.Now().In(c.loc).Format(dateLayout)}
+	page := publicBookingPage{Currency: c.currency, TimeZone: c.loc.String(), MaxDaysAhead: c.maxDays, Today: time.Now().In(c.loc).Format(dateLayout)}
 	page.Company.Name, page.Company.Phone, page.Company.Address = c.name, c.phone, c.address
 	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
 		usage, err := s.loadBookingUsage(ctx, tx, c.id)
@@ -498,6 +503,66 @@ func (s *Server) handlePublicSlots(w http.ResponseWriter, r *http.Request) {
 		times[i] = sl.Time
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"date": a.date.Format(dateLayout), "slots": times})
+}
+
+// handlePublicDays: GET /public/booking/{slug}/days?service_id=&staff_id= → {"days": ["2026-12-03", ...]},
+// the days in the booking window that still have at least one free time, so the page only offers those
+// and opens on the first one.
+func (s *Server) handlePublicDays(w http.ResponseWriter, r *http.Request) {
+	c, ok := s.publicRequest(w, r, s.publicReads)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	serviceID, staffID := q.Get("service_id"), strings.TrimSpace(q.Get("staff_id"))
+	ctx := r.Context()
+	days := []string{}
+	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
+		if err := s.checkBookingQuota(ctx, tx, c.id); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, "SELECT day_of_week FROM business_hours")
+		if err != nil {
+			return err
+		}
+		openDays, err := pgx.CollectRows(rows, pgx.RowTo[int])
+		if err != nil {
+			return err
+		}
+		open := map[int]bool{}
+		for _, d := range openDays {
+			open[d] = true
+		}
+		now := time.Now().In(c.loc)
+		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, c.loc)
+		for i := 0; i <= c.maxDays; i++ {
+			day := today.AddDate(0, 0, i)
+			if !open[int(day.Weekday())] {
+				continue // closed: skip the queries
+			}
+			a, err := loadDayAvailability(ctx, tx, c, serviceID, staffID, day.Format(dateLayout))
+			if err != nil {
+				return err
+			}
+			if len(a.slots) > 0 {
+				days = append(days, day.Format(dateLayout))
+			}
+		}
+		return nil
+	})
+	if writeHTTPError(w, err) {
+		return
+	}
+	if isNotFound(err) { // malformed service or staff id
+		writeError(w, http.StatusNotFound, errBookingServiceNotFound)
+		return
+	}
+	if err != nil {
+		s.logger.Error("public days", "err", err)
+		writeError(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": days})
 }
 
 type publicBookingInput struct {

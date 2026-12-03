@@ -67,7 +67,8 @@ export default function Settings() {
                 ))}
             </nav>
 
-            <ActiveComponent />
+            {/* the booking tab links to the hours tab when they are missing */}
+            {activeTab === "booking" ? <BookingTab goTo={setActiveTab} /> : <ActiveComponent />}
         </main>
     )
 }

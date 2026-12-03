@@ -1,9 +1,10 @@
 'use client'
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
-import { Copy, ExternalLink, MessageCircle } from "lucide-react"
+import { CircleCheck, Copy, ExternalLink, MessageCircle } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import OverageToggle, { type BookingUsage } from "./OverageToggle"
@@ -16,6 +17,7 @@ type Settings = {
     maxDaysAhead: number
     stepMinutes: number
     hasHours: boolean
+    hasServices: boolean
     staff: { id: string; name: string; bookable: boolean }[]
     usage: BookingUsage
 }
@@ -25,12 +27,15 @@ const MAX_DAYS = [7, 14, 30, 60, 90]
 const STEPS = [10, 15, 20, 30, 60]
 
 // Online booking settings: on/off, the public link, notice and window, who takes clients.
-export default function BookingTab() {
+// goTo opens another settings tab (the business hours, when they are missing).
+export default function BookingTab({ goTo }: { goTo?: (tab: "hours") => void }) {
     const t = useTranslations("settings.booking")
     const tCommon = useTranslations("common")
     const apiError = useApiError()
     const [s, setS] = useState<Settings | null>(null)
     const [isSaving, setIsSaving] = useState(false)
+    // "all set" shows when the tab opens; after a save it goes away (the list comes back only if something is missing)
+    const [showOk, setShowOk] = useState(true)
 
     useEffect(() => {
         let ignore = false
@@ -66,6 +71,7 @@ export default function BookingTab() {
                 return
             }
             setS(data)
+            setShowOk(false)
             toast.success(t("saved"))
         } catch {
             toast.error(tCommon("unexpectedError"))
@@ -83,6 +89,9 @@ export default function BookingTab() {
         }
     }
 
+    // the switch can't be turned on while the public page would have nothing to offer (the API refuses it too)
+    const blocked = !s.enabled && setupGaps(s).length > 0
+
     const leadLabel = (m: number) => (m === 0 ? t("leadNone") : m < 60 ? t("leadMinutes", { count: m }) : m < 1440 ? t("leadHours", { count: m / 60 }) : t("leadDays", { count: m / 1440 }))
 
     return (
@@ -95,16 +104,14 @@ export default function BookingTab() {
                 </button>}
             >
                 <div className="space-y-5">
-                    {!s.hasHours && (
-                        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">{t("noHours")}</p>
-                    )}
+                    <Readiness s={s} goTo={goTo} showOk={showOk} />
 
-                    <label className="flex cursor-pointer items-start gap-3">
-                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={s.enabled}
-                            onChange={e => setS({ ...s, enabled: e.target.checked })} />
+                    <label className={`flex items-start gap-3 ${blocked ? "cursor-not-allowed" : "cursor-pointer"}`}>
+                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary disabled:cursor-not-allowed disabled:opacity-50" checked={s.enabled}
+                            disabled={blocked} onChange={e => setS({ ...s, enabled: e.target.checked })} />
                         <span>
-                            <span className="block text-sm font-medium text-foreground">{t("enable")}</span>
-                            <span className="block text-xs text-foreground-muted">{t("enableHint")}</span>
+                            <span className={`block text-sm font-medium ${blocked ? "text-foreground-muted" : "text-foreground"}`}>{t("enable")}</span>
+                            <span className="block text-xs text-foreground-muted">{blocked ? t("enableBlocked") : t("enableHint")}</span>
                         </span>
                     </label>
 
@@ -163,6 +170,48 @@ export default function BookingTab() {
             <Card title={t("usageTitle")} description={s.usage.unlimited ? t("usageUnlimited") : t("usageDescription")}>
                 <OverageToggle usage={s.usage} onChange={usage => setS({ ...s, usage })} />
             </Card>
+        </div>
+    )
+}
+
+// What is missing for the public page to have something to offer (mirrors bookingready.go in the API).
+function setupGaps(s: Settings) {
+    return [
+        !s.hasHours && "hours",
+        !s.hasServices && "services",
+        !s.staff.some(m => m.bookable) && "staff",
+    ].filter(Boolean) as ("hours" | "services" | "staff")[]
+}
+
+// What the public page needs to take bookings. Without any of it the client only sees "contact the business"
+// (the public page doesn't say why), so the owner sees here what is missing.
+function Readiness({ s, goTo, showOk }: { s: Settings; goTo?: (tab: "hours") => void; showOk: boolean }) {
+    const t = useTranslations("settings.booking.ready")
+    const action = "font-semibold underline underline-offset-2 hover:no-underline cursor-pointer"
+    const gaps = setupGaps(s)
+    const missing = [
+        gaps.includes("hours") && <span key="hours">{t("hours")} <button type="button" onClick={() => goTo?.("hours")} className={action}>{t("hoursAction")}</button></span>,
+        gaps.includes("services") && <span key="services">{t("services")} <Link href="/dashboard/services" className={action}>{t("servicesAction")}</Link></span>,
+        gaps.includes("staff") && <span key="staff">{t("staff")}</span>,
+        // switching on only makes sense once the rest is set up
+        gaps.length === 0 && !s.enabled && <span key="off">{t("off")}</span>,
+        !s.usage.accepting && <span key="quota">{t("quota")}</span>,
+    ].filter(Boolean)
+
+    if (missing.length === 0) {
+        if (!showOk) return null
+        return (
+            <p className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+                <CircleCheck className="h-4 w-4 shrink-0" />{t("ok")}
+            </p>
+        )
+    }
+    return (
+        <div className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+            <p className="font-medium">{t("missing")}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {missing.map((item, i) => <li key={i}>{item}</li>)}
+            </ul>
         </div>
     )
 }

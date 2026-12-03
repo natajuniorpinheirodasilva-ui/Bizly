@@ -5,6 +5,96 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ---
 
+## 03/12/2026 — Página pública de agendamento refeita (passo a passo)
+
+Commit `(pendente)`.
+
+**O que** (o usuário achou a página de agendar ruim de usar e pediu algo no padrão de quem já é consolidado:
+Booksy, Fresha, Calendly):
+- **Passos:** serviço → profissional (pulado quando só uma pessoa atende) → dia e horário → seus dados. Cabeçalho
+  com voltar, "Passo X de Y" e barra de progresso. Escolher serviço, profissional ou horário já avança.
+- **Profissional:** cartões com iniciais e a opção "Sem preferência".
+- **Dia e horário:** faixa da semana com setas; dias sem horário livre ficam riscados e desabilitados; "Hoje"
+  marcado; abre no primeiro dia com vaga. Horários agrupados em Manhã, Tarde e Noite.
+- **Seus dados:** nome, WhatsApp, e-mail (opcional), observação escondida atrás de um link, "Lembrar meus dados
+  neste aparelho" (`localStorage`). Um botão só: "Confirmar agendamento · R$ 35,00".
+- **Resumo:** no computador, cartão fixo à direita com "Alterar" em cada linha; no celular, um resumo curto sob o
+  título. Uma barra fixa no rodapé foi tirada: no celular ela cobria o resumo (apontado pelo usuário).
+- **Confirmação:** cartão com dia e horário em destaque, "Adicionar ao Google Agenda", "Falar com o estabelecimento
+  no WhatsApp" e "Marcar outro horário". Se o horário foi tomado nesse meio-tempo (409), volta para a escolha de
+  horário com a lista atualizada.
+- Cabeçalho com endereço (abre no Google Maps) e telefone (`tel:`).
+- **Configurações → Link:** o "Tudo certo" aparece ao abrir a aba e some depois de salvar; a lista do que falta
+  aparece sempre que faltar algo (pedido do usuário).
+
+**Como:**
+- **API** (`booking.go`, `router.go`): `GET /api/v1/public/booking/{slug}/days?service_id=&staff_id=` devolve os dias
+  da janela de agendamento que têm algum horário livre (reusa `loadDayAvailability`, pula dias fechados). A página
+  pública passou a devolver `timeZone`, usado no link do Google Agenda.
+- **Front:** `src/app/book/[slug]/page.tsx` reescrito; textos do namespace `booking` reescritos nos dois idiomas.
+
+**Verificação:** `go vet`, `go test ./...`, `tsc`, `eslint`, `next build`; chaves iguais nos dois idiomas. Na API de
+teste (8091), o Playwright fez o fluxo inteiro (serviço, profissional, horário, dados, confirmar) no celular (390 px,
+tema claro) e no computador (1280 px, tema escuro), com print de cada passo; o agendamento foi criado.
+
+**Para revisar:**
+- Só Google Agenda (sem arquivo `.ics` para Apple/Outlook).
+- No link do WhatsApp, números de 10–11 dígitos ganham o 55 na frente quando a moeda é BRL.
+- Avançar sozinho ao escolher serviço, profissional e horário.
+
+---
+
+## 03/12/2026 — Link de agendamento: não deixa ligar (nem manter ligado) sem o mínimo
+
+Commit `(pendente)`.
+
+**O que** (o usuário ativou o link no deploy, e o cliente só via "Fale com o estabelecimento", sem nenhum aviso
+para o dono; além disso dava para manter o link ligado sem ninguém que atendesse): a página pública precisa de
+horário de funcionamento, de um serviço ativo e de um profissional que atende. Uma conta nova não tem horário nem
+serviço.
+
+**Como:**
+- **API** (`bookingready.go`): `loadBookingGaps` mostra o que falta, e `ensureBookingReady` roda no fim da
+  transação de cada mudança. Se o link está ligado e algo falta, a transação desfaz tudo.
+  - **Ligar ou salvar o link** (`PUT /settings/booking`): erro 400 `booking.needs_hours`, `needs_service` ou
+    `needs_staff`. Isso inclui desmarcar todos que atendem.
+  - **Com o link ligado:** erro 409 `booking.keep_hours` (salvar horários sem nenhum dia), `keep_service`
+    (desativar ou excluir o último serviço ativo) ou `keep_staff` (remover da equipe a última pessoa que atende).
+    A mensagem diz para desligar o link antes.
+  - `GET /settings/booking` devolve `hasServices`.
+- **Tela** (`BookingTab.tsx`):
+  - Lista "Seu link ainda não recebe agendamentos. Falta:", com atalhos para a aba de horários e para a tela de
+    serviços. Com tudo certo, aparece "Tudo certo".
+  - A caixa "Aceitar agendamentos online" fica bloqueada enquanto faltar algo, com a dica "Antes, resolva o que
+    falta na lista acima".
+  - As telas de serviços, horários e equipe já mostravam o erro da API traduzido.
+- A página pública continua sem dizer o motivo ao cliente (de propósito).
+
+**Verificação:** `go vet`, `go test ./...`, `tsc`, `eslint`, `next build`; chaves iguais nos dois idiomas, e todo
+código de erro da API tem tradução. Testei de ponta a ponta numa API de teste (8091):
+
+| Situação | Resposta |
+|---|---|
+| Ligar sem nada | `needs_hours` |
+| Ligar só com horário | `needs_service` |
+| Ligar sem profissional | `needs_staff` |
+| Ligar com tudo | 200 |
+| Ligado: desmarcar o último profissional | `needs_staff` |
+| Ligado: salvar horários vazios | 409 `keep_hours` |
+| Ligado: desativar o último serviço | 409 `keep_service` |
+| Ligado: excluir o último serviço | 409 `keep_service` |
+| Ligado, só o funcionário atende: remover o funcionário | 409 `keep_staff` |
+| Ligado, o dono também atende: remover o funcionário | 204 |
+| Desligado: as mesmas mudanças | permitidas |
+
+Nas recusas, o estado ficou como estava. A tela não foi vista em print, porque precisaria de login no navegador
+headless.
+
+**Para revisar:** a conta nova poderia já vir com um horário padrão (seg–sex 9h–18h e sáb 9h–13h). Tiraria um
+passo, mas é decisão de produto.
+
+---
+
 ## 02/12/2026 — Página 404 do Bizly e /admin indistinguível de uma URL qualquer
 
 Commit `26daa55`.
