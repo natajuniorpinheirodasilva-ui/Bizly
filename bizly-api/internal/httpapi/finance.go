@@ -103,6 +103,15 @@ type dashboardStats struct {
 	Now               string `json:"now"`   // HH:MM in the company's time zone
 	// nil for STAFF: they don't see the business's money
 	Finance *dashboardFinance `json:"finance"`
+	// first steps of a new account; nil for STAFF
+	Setup *dashboardSetup `json:"setup,omitempty"`
+}
+
+type dashboardSetup struct {
+	Services    bool `json:"services"`    // a service of their own (not the automatic "general appointment")
+	Team        bool `json:"team"`        // someone else joined or was invited
+	Booking     bool `json:"booking"`     // the online booking link is on
+	Appointment bool `json:"appointment"` // at least one appointment
 }
 
 type dashboardFinance struct {
@@ -153,6 +162,21 @@ func (s *Server) handleDashboardStats(w http.ResponseWriter, r *http.Request) {
 		if err != nil || !isManager(claims.Role) {
 			return err
 		}
+
+		// memberships, invitations and companies have no RLS: filtered by the company id
+		var setup dashboardSetup
+		err = tx.QueryRow(ctx, `
+			SELECT
+				EXISTS (SELECT 1 FROM services WHERE is_active AND name NOT IN ('Atendimento geral', 'General appointment')),
+				EXISTS (SELECT 1 FROM memberships WHERE company_id = $1 AND user_id <> $2)
+					OR EXISTS (SELECT 1 FROM invitations WHERE company_id = $1),
+				(SELECT booking_enabled FROM companies WHERE id = $1),
+				EXISTS (SELECT 1 FROM appointments)`, claims.CompanyID, claims.Subject).
+			Scan(&setup.Services, &setup.Team, &setup.Booking, &setup.Appointment)
+		if err != nil {
+			return err
+		}
+		stats.Setup = &setup
 
 		day, err := sumMoney(ctx, tx, today, tomorrow)
 		if err != nil {

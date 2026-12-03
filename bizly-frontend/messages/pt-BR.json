@@ -73,7 +73,7 @@
       "submitting": "Criando conta...",
       "haveAccount": "Já tem uma conta?",
       "login": "Entrar",
-      "subtitle": "14 dias grátis no plano Equipe. Sem cartão.",
+      "subtitle": "60 dias grátis no plano Equipe. Sem cartão.",
       "passwordHint": "Pelo menos 8 caracteres."
     },
     "reset": {
@@ -128,6 +128,34 @@
       "profitMonth": "Lucro do mês",
       "profitMonthDetail": "{revenue} de entrada · {expenses} de saída",
       "awaitingToday": "{count, plural, one {# atendimento} other {# atendimentos}} aguardando definição ({amount})"
+    },
+    "setup": {
+      "title": "Primeiros passos",
+      "progress": "{done} de {total} feitos",
+      "hide": "Ocultar",
+      "solo": "Trabalho sozinho",
+      "steps": {
+        "services": {
+          "title": "Cadastre seus serviços",
+          "hint": "Nome, duração e preço: é o que o cliente escolhe no link.",
+          "action": "Cadastrar serviços"
+        },
+        "team": {
+          "title": "Chame sua equipe",
+          "hint": "Cada profissional entra com a própria senha e vê a própria agenda.",
+          "action": "Convidar"
+        },
+        "booking": {
+          "title": "Ligue o link de agendamento",
+          "hint": "Coloque na bio do Instagram e no WhatsApp para o cliente marcar sozinho.",
+          "action": "Ligar o link"
+        },
+        "appointment": {
+          "title": "Marque o primeiro atendimento",
+          "hint": "Pela agenda ou pelo seu próprio link, para ver como chega.",
+          "action": "Abrir agenda"
+        }
+      }
     }
   },
   "settings": {
@@ -598,7 +626,12 @@
       "invalid": "Plano, status ou data inválidos.",
       "reason_required": "Escreva um motivo (3 a 500 caracteres)."
     },
-    "not_found": "Não encontrado."
+    "not_found": "Não encontrado.",
+    "feedback": {
+      "empty": "Escreva sua mensagem.",
+      "too_long": "Mensagem longa demais (até 2.000 caracteres).",
+      "too_many": "Muitas mensagens hoje. Tente amanhã."
+    }
   },
   "schedule": {
     "title": "Agenda",
@@ -1167,7 +1200,7 @@
       "start": "Testar grátis"
     },
     "cta": "Começar teste grátis",
-    "ctaNote": "14 dias grátis no plano Equipe. Sem cartão.",
+    "ctaNote": "60 dias grátis no plano Equipe. Sem cartão.",
     "hero": {
       "title": "Seus clientes marcam sozinhos. Você só confere a agenda.",
       "subtitle": "Agenda, clientes, caixa e comissões para barbearias, salões, estúdios e consultórios. Mande um link e o horário cai direto na sua agenda."
@@ -1310,14 +1343,14 @@
         }
       },
       "overage": "Passou dos agendamentos do mês? Você escolhe: ativar {price} por agendamento extra ou pausar o link até o mês virar. Agendamentos feitos por você no painel não contam.",
-      "trialNote": "No teste: plano Equipe completo e até 50 agendamentos pelo link."
+      "trialNote": "No teste: plano Equipe completo e até 300 agendamentos pelo link."
     },
     "faq": {
       "title": "Perguntas",
       "items": {
         "card": {
           "q": "Preciso de cartão para testar?",
-          "a": "Não. Você cria a conta e usa por 14 dias sem informar cartão."
+          "a": "Não. Você cria a conta e usa por 60 dias sem informar cartão."
         },
         "trialEnd": {
           "q": "O que acontece quando o teste acaba?",
@@ -1346,7 +1379,7 @@
       }
     },
     "final": {
-      "title": "Teste no seu negócio por 14 dias."
+      "title": "Teste no seu negócio por 60 dias."
     },
     "preview": {
       "minutes": "{n} min",
@@ -1430,7 +1463,7 @@
       "text": "Lucas marcou pelo seu link"
     },
     "trust": [
-      "14 dias grátis no plano Equipe",
+      "60 dias grátis no plano Equipe",
       "Sem cartão de crédito",
       "Cancele quando quiser",
       "Preço fixo em reais"
@@ -1488,7 +1521,7 @@
         {
           "h": "Teste grátis, planos e pagamento",
           "p": [
-            "Toda conta nova tem 14 dias de teste grátis, sem cartão. Ao fim do teste, a conta fica disponível só para consulta até a escolha de um plano; nada é apagado por causa disso.",
+            "Toda conta nova tem 60 dias de teste grátis, sem cartão. Ao fim do teste, a conta fica disponível só para consulta até a escolha de um plano; nada é apagado por causa disso.",
             "Os planos, preços e limites estão na página inicial do Bizly. A cobrança é mensal, no meio de pagamento informado ao assinar. O pague pelo uso de agendamentos extras só é cobrado se o dono ativar.",
             "Preços podem mudar; avisaremos com pelo menos 30 dias de antecedência, e a mudança vale a partir do ciclo seguinte."
           ]
@@ -1673,7 +1706,9 @@
     "cancel": "Cancelar",
     "save": "Salvar",
     "saved": "Assinatura alterada.",
-    "saveFailed": "Não foi possível salvar."
+    "saveFailed": "Não foi possível salvar.",
+    "feedbackTitle": "Sugestões e problemas ({count})",
+    "feedbackEmpty": "Nenhuma mensagem ainda."
   },
   "notFound": {
     "eyebrow": "Erro 404",
@@ -1688,5 +1723,14 @@
       "beard": "Barba",
       "combo": "Corte e barba"
     }
+  },
+  "feedback": {
+    "button": "Sugestão ou problema",
+    "title": "Mande uma sugestão ou um problema",
+    "hint": "Vai direto para a equipe do Bizly. Se algo deu errado, conte o que você estava fazendo.",
+    "placeholder": "Ex.: queria ver a agenda da semana no celular…",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "Recebemos, obrigado! Isso ajuda muito."
   }
 }

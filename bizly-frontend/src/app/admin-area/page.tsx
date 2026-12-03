@@ -20,6 +20,7 @@ type Company = {
     trialEndsAt: string | null; currentPeriodEnd: string | null
 }
 type AuditEntry = { adminEmail: string; action: string; companyName: string | null; details: Record<string, unknown>; ip: string | null; createdAt: string }
+type FeedbackEntry = { companyName: string; userName: string; userEmail: string; page: string; message: string; createdAt: string }
 type Phase = "loading" | "notfound" | "code" | "ready"
 
 const PLANS = ["SOLO", "TEAM", "BUSINESS"]
@@ -50,6 +51,7 @@ export default function AdminPage() {
     const [overview, setOverview] = useState<Overview | null>(null)
     const [companies, setCompanies] = useState<{ items: Company[]; total: number }>({ items: [], total: 0 })
     const [audit, setAudit] = useState<AuditEntry[]>([])
+    const [feedback, setFeedback] = useState<{ items: FeedbackEntry[]; total: number }>({ items: [], total: 0 })
     const [query, setQuery] = useState("")
     const [page, setPage] = useState(1)
     const [editing, setEditing] = useState<Company | null>(null)
@@ -62,15 +64,17 @@ export default function AdminPage() {
     }, [])
 
     const load = useCallback(async () => {
-        const [o, c, a] = await Promise.all([
+        const [o, c, a, f] = await Promise.all([
             adminFetch("/api/v1/admin/overview"),
             adminFetch(`/api/v1/admin/companies?${new URLSearchParams({ q: query, page: String(page), limit: String(PAGE_SIZE) })}`),
             adminFetch("/api/v1/admin/audit?limit=15"),
+            adminFetch("/api/v1/admin/feedback?limit=50"),
         ])
         if (!handle(o)) return
         setOverview(o.data as Overview)
         if (c.status === 200) setCompanies(c.data as { items: Company[]; total: number })
         if (a.status === 200) setAudit((a.data as { items: AuditEntry[] }).items)
+        if (f.status === 200) setFeedback(f.data as { items: FeedbackEntry[]; total: number })
         setPhase("ready")
     }, [query, page, handle])
 
@@ -186,6 +190,24 @@ export default function AdminPage() {
                     </div>
                     <Pagination page={page} totalPages={Math.max(1, Math.ceil(companies.total / PAGE_SIZE))} onChange={setPage}
                         summary={t("total", { count: companies.total })} />
+                </section>
+
+                <section>
+                    <h2 className="font-display text-lg font-bold text-foreground">{t("feedbackTitle", { count: feedback.total })}</h2>
+                    {feedback.items.length === 0 ? (
+                        <p className="mt-3 rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-foreground-muted">{t("feedbackEmpty")}</p>
+                    ) : (
+                        <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+                            {feedback.items.map((f, i) => (
+                                <li key={i} className="px-4 py-3">
+                                    <p className="whitespace-pre-wrap text-foreground">{f.message}</p>
+                                    <p className="mt-1.5 text-xs text-foreground-muted">
+                                        {f.userName} ({f.userEmail}) · {f.companyName}{f.page ? ` · ${f.page}` : ""} · {format.dateTime(new Date(f.createdAt), { dateStyle: "short", timeStyle: "short" })}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </section>
 
                 <section>

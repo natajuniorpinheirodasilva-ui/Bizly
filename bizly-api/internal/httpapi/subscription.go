@@ -11,7 +11,7 @@ import (
 
 const (
 	trialPlanID = "TEAM" // the trial shows the Team plan (Business is for large teams)
-	trialDays   = 14
+	trialDays   = 60     // beta: 60 days while nobody pays; back to 14 with payments (TODO)
 	// days a PAST_DUE company keeps full access after the period ends
 	pastDueGraceDays = 7
 )

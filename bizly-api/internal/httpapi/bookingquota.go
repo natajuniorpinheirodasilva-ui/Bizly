@@ -27,7 +27,7 @@ var bookingQuotaByPlan = map[string]bookingQuota{
 }
 
 // the trial gets enough to try it for real; it has no card, so no pay as you go
-var trialBookingQuota = bookingQuota{monthly: 50}
+var trialBookingQuota = bookingQuota{monthly: 300} // for the whole trial (60 days in the beta)
 
 // 0.15 of the company's currency (BRL, USD, EUR or GBP) per booking past the quota
 const bookingOverageCents = 15

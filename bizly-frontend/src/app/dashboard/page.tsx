@@ -22,7 +22,9 @@ type Stats = {
     now: string   // HH:MM, business time zone
     // null for STAFF: the API doesn't send them the business's money
     finance: { today: Money; month: Money; expectedToday: number; awaitingToday: number; awaitingTodayCount: number } | null
+    setup?: Setup // first steps; managers only
 }
+type Setup = { services: boolean; team: boolean; booking: boolean; appointment: boolean }
 
 type StatCard = { label: string; value: string; detail?: string; icon: typeof Users; tone?: "negative" }
 type Scope = "mine" | "team"
@@ -182,6 +184,8 @@ export default function Dashboard() {
                     </div>
                 )}
             </div>
+
+            {stats?.setup && me && <FirstSteps setup={stats.setup} companyId={me.company_id} />}
 
             {loading ? (
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -360,5 +364,65 @@ export default function Dashboard() {
                 </div>
             )}
         </div>
+    )
+}
+
+// The first steps of a new account. Done steps come from the data; "I work alone" and "hide" stay on this device.
+function FirstSteps({ setup, companyId }: { setup: Setup; companyId: string }) {
+    const t = useTranslations("dashboard.setup")
+    const key = `bizly_setup_${companyId}`
+    const [local, setLocal] = useState<{ solo?: boolean; hidden?: boolean }>(() => {
+        try { return JSON.parse(localStorage.getItem(key) ?? "{}") } catch { return {} }
+    })
+    const save = (v: typeof local) => {
+        setLocal(v)
+        try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* storage blocked */ }
+    }
+    const steps = [
+        { id: "services", done: setup.services, href: "/dashboard/services" },
+        { id: "team", done: setup.team || !!local.solo, href: "/dashboard/team" },
+        { id: "booking", done: setup.booking, href: "/dashboard/settings?tab=booking" },
+        { id: "appointment", done: setup.appointment, href: "/dashboard/schedule" },
+    ]
+    const doneCount = steps.filter(s => s.done).length
+    if (local.hidden || doneCount === steps.length) return null
+
+    return (
+        <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h2 className="font-semibold text-foreground">{t("title")}</h2>
+                    <p className="mt-0.5 text-sm text-foreground-muted">{t("progress", { done: doneCount, total: steps.length })}</p>
+                </div>
+                <button type="button" onClick={() => save({ ...local, hidden: true })} className="text-sm text-foreground-muted hover:text-foreground cursor-pointer">
+                    {t("hide")}
+                </button>
+            </div>
+            <ol className="mt-4 grid gap-2 sm:grid-cols-2">
+                {steps.map(step => (
+                    <li key={step.id} className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${step.done ? "border-transparent bg-surface/60" : "border-border bg-surface"}`}>
+                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${step.done ? "bg-primary text-white" : "border-2 border-border-strong"}`}>
+                            {step.done && <Check className="h-3.5 w-3.5" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className={`block text-sm font-medium ${step.done ? "text-foreground-muted line-through" : "text-foreground"}`}>{t(`steps.${step.id}.title`)}</span>
+                            {!step.done && (
+                                <>
+                                    <span className="mt-0.5 block text-xs text-foreground-muted">{t(`steps.${step.id}.hint`)}</span>
+                                    <span className="mt-2 flex flex-wrap gap-3 text-sm">
+                                        <Link href={step.href} className="font-medium text-primary hover:underline">{t(`steps.${step.id}.action`)}</Link>
+                                        {step.id === "team" && (
+                                            <button type="button" onClick={() => save({ ...local, solo: true })} className="text-foreground-muted hover:text-foreground cursor-pointer">
+                                                {t("solo")}
+                                            </button>
+                                        )}
+                                    </span>
+                                </>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+        </section>
     )
 }

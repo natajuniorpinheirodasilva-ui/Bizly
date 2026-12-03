@@ -20,8 +20,8 @@ func TestBookingQuotaFor(t *testing.T) {
 			t.Errorf("bookingQuotaFor(%q, %q) = %+v, want %+v", tt.plan, tt.status, got, tt.want)
 		}
 	}
-	if trialBookingQuota.monthly != 50 {
-		t.Errorf("trial quota = %d, want 50", trialBookingQuota.monthly)
+	if trialBookingQuota.monthly != 300 {
+		t.Errorf("trial quota = %d, want 300", trialBookingQuota.monthly)
 	}
 }
 
@@ -44,11 +44,12 @@ func TestNewBookingUsage(t *testing.T) {
 	}
 
 	// the trial can't use pay as you go, even if the flag was left on
-	u = newBookingUsage("2026-12", 50, trialBookingQuota, true, true, "BRL")
+	quota := trialBookingQuota.monthly
+	u = newBookingUsage("2026-12", quota, trialBookingQuota, true, true, "BRL")
 	if u.Accepting || u.OverageEnabled {
-		t.Errorf("trial at 50 must stop, got %+v", u)
+		t.Errorf("trial at its quota must stop, got %+v", u)
 	}
-	if u = newBookingUsage("2026-12", 49, trialBookingQuota, true, false, "BRL"); !u.Accepting {
-		t.Error("trial at 49 still takes bookings")
+	if u = newBookingUsage("2026-12", quota-1, trialBookingQuota, true, false, "BRL"); !u.Accepting {
+		t.Error("trial just under its quota still takes bookings")
 	}
 }

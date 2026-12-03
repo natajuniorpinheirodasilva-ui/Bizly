@@ -10,9 +10,12 @@ Atualizado em 03/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 ## Onde paramos
 
-**MVP pronto para demonstração** (resumo para quem chega agora: [README.md](../README.md)).
+**Beta com barbeiros (desde 03/12):** o dono vai mandar para alguns barbeiros testarem; ninguém paga agora. Teste de
+60 dias (cota de 300 agendamentos pelo link no teste), botão "Sugestão ou problema" (lido no admin) e primeiros passos
+no painel. Resumo para quem chega agora: [README.md](../README.md).
 
-**Próximo:** pagamento (as respostas da revisão de 03/12 já foram implementadas) (Asaas/Stripe), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
+**Próximo:** ouvir o beta. Depois: pagamento (gateway ainda não escolhido; montar trocável, começando pelo Asaas em
+modo de teste, sem conta por enquanto; ao ligar, o teste volta a 14 dias), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
 estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
 
 Feito em 02–03/12: no ar grátis para demonstração com `deploy/free/` (Neon + Render + Vercel), área de admin com
@@ -52,11 +55,11 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Solo** R$ 59,90 (1 profissional) · **Equipe** R$ 119,90 (até 10) · **Negócio** R$ 199,90 (sem limite).
   `plan_prices` aceita base + valor por profissional extra, mas hoje `per_staff_cents = 0`.
 - Financeiro em todos os planos. Relatório e comissão por profissional a partir do Equipe. Várias unidades no Negócio (futuro).
-- **14 dias de teste grátis** no plano **Equipe** (o Negócio é para os grandes), sem cartão.
+- **Teste grátis de 60 dias durante o beta** (14 quando houver pagamento) no plano **Equipe** (o Negócio é para os grandes), sem cartão.
 - Recursos com custo por uso (SMS, WhatsApp) entram como cota ou pacote extra, nunca ilimitados.
 - Só BRL por enquanto: USD/EUR depois de abrir conta para receber em moeda estrangeira. A landing lê os preços da API.
 - **Implementado** (migration `00002_plans.sql`): planos `SOLO`/`TEAM`/`BUSINESS`, preços por moeda em `plan_prices`
-  (BRL preenchido pela `00010`), assinatura `TRIALING` de 14 dias no plano Team (Equipe) criada no register.
+  (BRL preenchido pela `00010`), assinatura `TRIALING` de `trialDays` (60 no beta) no plano Team (Equipe) criada no register.
 - Acesso: `ACTIVE` e teste em andamento = tudo; `PAST_DUE` = tudo por 7 dias após `current_period_end`;
   teste vencido e `CANCELED` = só leitura. Escrita bloqueada responde **402**, via `requireWriteAccess`
   (toda rota de escrita nova deve usar). Regra pura em `accessFor`, com teste.
@@ -95,7 +98,7 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
   percentual não muda o passado, a não ser com `apply_from`. Comissões entram nas despesas (lucro já descontado).
   Só o dono altera percentuais. Relatório exige o recurso `staff_reports` do plano (`hasFeature`); dono/admin veem
   todos (aba "Comissões" do Financeiro), STAFF vê só a própria linha ("Meus ganhos"). Inclui o previsto.
-- **Agendamento online:** todos os planos, com cota mensal de agendamentos online (teste 50, Solo 200, Equipe 1.000,
+- **Agendamento online:** todos os planos, com cota mensal de agendamentos online (teste 300 no total do teste, Solo 200, Equipe 1.000,
   Negócio sem limite/uso justo 5.000; `bookingquota.go`). Passou da cota: para, a não ser que o dono de um plano pago
   ative o pague pelo uso (0,15 na moeda da empresa por extra). Custo medido: ~3 ms e ~3 KB por agendamento.
   Rotas públicas sem token; a empresa vem do slug e tudo roda em `WithTenant`. A página dá

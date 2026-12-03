@@ -74,6 +74,9 @@ var (
 	errAppointmentClosedDay         = apiError{"appointment.closed_day", "Your business is closed on this day"}
 	errAppointmentOutsideHours      = apiError{"appointment.outside_hours", "Outside business hours"}
 	errAppointmentOutsideStaffHours = apiError{"appointment.outside_staff_hours", "The professional doesn't work at this time"}
+	errFeedbackEmpty                = apiError{"feedback.empty", "Write your message"}
+	errFeedbackTooLong              = apiError{"feedback.too_long", "Message too long (max 2000 characters)"}
+	errFeedbackTooMany              = apiError{"feedback.too_many", "Too many messages today; try again tomorrow"}
 	errAppointmentInvalidRange      = apiError{"appointment.invalid_range", "Invalid period. Use start and end as YYYY-MM-DD, with end after start"}
 	errAppointmentRangeTooLong      = apiError{"appointment.range_too_long", "The period can't be longer than 93 days"}
 	errStaffNotFound                = apiError{"staff.not_found", "Professional not found in this business"}

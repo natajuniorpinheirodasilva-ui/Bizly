@@ -55,6 +55,9 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] Página de escolher plano e trocar de plano; link no aviso do painel.
 - [x] Landing nova com os planos reais (lê `GET /api/v1/plans?currency=BRL`).
 - [ ] Integração com o provedor de pagamento (Stripe / Asaas) e webhooks atualizando `subscriptions`.
+- [ ] Ao ligar o pagamento: `trialDays` volta a 14, cota do teste volta a ~50, e os textos de "60 dias" (landing,
+  cadastro, termos, README) voltam a 14.
+- [ ] "Esqueci minha senha" (adiado no beta; precisa de serviço de e-mail, ex.: Resend).
 
 ## Idiomas
 

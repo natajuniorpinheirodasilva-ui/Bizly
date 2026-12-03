@@ -73,7 +73,7 @@
       "submitting": "Creating account...",
       "haveAccount": "Already have an account?",
       "login": "Log in",
-      "subtitle": "14 days free on the Team plan. No card needed.",
+      "subtitle": "60 days free on the Team plan. No card needed.",
       "passwordHint": "At least 8 characters."
     },
     "reset": {
@@ -128,6 +128,34 @@
       "profitMonth": "Profit this month",
       "profitMonthDetail": "{revenue} in · {expenses} out",
       "awaitingToday": "{count, plural, one {# appointment} other {# appointments}} awaiting a decision ({amount})"
+    },
+    "setup": {
+      "title": "First steps",
+      "progress": "{done} of {total} done",
+      "hide": "Hide",
+      "solo": "I work alone",
+      "steps": {
+        "services": {
+          "title": "Add your services",
+          "hint": "Name, length and price: what clients pick on your link.",
+          "action": "Add services"
+        },
+        "team": {
+          "title": "Invite your team",
+          "hint": "Each professional signs in with their own password and sees their own schedule.",
+          "action": "Invite"
+        },
+        "booking": {
+          "title": "Turn on your booking link",
+          "hint": "Put it in your Instagram bio and WhatsApp so clients book on their own.",
+          "action": "Turn on the link"
+        },
+        "appointment": {
+          "title": "Book your first appointment",
+          "hint": "From the schedule or your own link, to see how it arrives.",
+          "action": "Open schedule"
+        }
+      }
     }
   },
   "settings": {
@@ -598,7 +626,12 @@
       "invalid": "Invalid plan, status or date.",
       "reason_required": "Write a reason (3 to 500 characters)."
     },
-    "not_found": "Not found."
+    "not_found": "Not found.",
+    "feedback": {
+      "empty": "Write your message.",
+      "too_long": "Message too long (up to 2,000 characters).",
+      "too_many": "Too many messages today. Try again tomorrow."
+    }
   },
   "schedule": {
     "title": "Schedule",
@@ -1167,7 +1200,7 @@
       "start": "Try it free"
     },
     "cta": "Start free trial",
-    "ctaNote": "14 days free on the Team plan. No card needed.",
+    "ctaNote": "60 days free on the Team plan. No card needed.",
     "hero": {
       "title": "Your clients book themselves. You just check the schedule.",
       "subtitle": "Schedule, clients, cash and commissions for barbershops, salons, studios and clinics. Share a link and bookings land straight in your schedule."
@@ -1310,14 +1343,14 @@
         }
       },
       "overage": "Went past the month's bookings? You choose: turn on {price} per extra booking or pause the link until the next month. Bookings you add yourself in the dashboard don't count.",
-      "trialNote": "During the trial: the full Team plan and up to 50 link bookings."
+      "trialNote": "During the trial: the full Team plan and up to 300 link bookings."
     },
     "faq": {
       "title": "Questions",
       "items": {
         "card": {
           "q": "Do I need a card to try it?",
-          "a": "No. Create your account and use it for 14 days without a card."
+          "a": "No. Create your account and use it for 60 days without a card."
         },
         "trialEnd": {
           "q": "What happens when the trial ends?",
@@ -1346,7 +1379,7 @@
       }
     },
     "final": {
-      "title": "Try it in your business for 14 days."
+      "title": "Try it in your business for 60 days."
     },
     "preview": {
       "minutes": "{n} min",
@@ -1430,7 +1463,7 @@
       "text": "Lucas booked through your link"
     },
     "trust": [
-      "14 days free on the Team plan",
+      "60 days free on the Team plan",
       "No credit card",
       "Cancel anytime",
       "Fixed monthly price"
@@ -1488,7 +1521,7 @@
         {
           "h": "Free trial, plans and payment",
           "p": [
-            "Every new account has a 14-day free trial, no card needed. When the trial ends, the account becomes read-only until a plan is chosen; nothing is deleted because of that.",
+            "Every new account has a 60-day free trial, no card needed. When the trial ends, the account becomes read-only until a plan is chosen; nothing is deleted because of that.",
             "Plans, prices and limits are on the Bizly home page. Billing is monthly, through the payment method given when subscribing. Pay-as-you-go for extra bookings is only charged if the owner turns it on.",
             "Prices may change; we will give at least 30 days' notice, and the change applies from the next billing cycle."
           ]
@@ -1673,7 +1706,9 @@
     "cancel": "Cancel",
     "save": "Save",
     "saved": "Subscription changed.",
-    "saveFailed": "Couldn't save."
+    "saveFailed": "Couldn't save.",
+    "feedbackTitle": "Suggestions and problems ({count})",
+    "feedbackEmpty": "No messages yet."
   },
   "notFound": {
     "eyebrow": "Error 404",
@@ -1688,5 +1723,14 @@
       "beard": "Beard trim",
       "combo": "Haircut and beard"
     }
+  },
+  "feedback": {
+    "button": "Feedback",
+    "title": "Send a suggestion or a problem",
+    "hint": "It goes straight to the Bizly team. If something went wrong, tell us what you were doing.",
+    "placeholder": "E.g. I'd like to see the week's schedule on my phone…",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Got it, thank you! This helps a lot."
   }
 }

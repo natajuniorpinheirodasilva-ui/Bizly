@@ -8,6 +8,12 @@ Decisões que o Claude tomou sem confirmação do dono do projeto. Quando uma fo
 - Botões rápidos (Confirmar, Concluir, Faltou) só nos próprios atendimentos; o dono e o admin veem em todos.
 - Horário livre só aparece em "Meus" (igual à agenda); "Atividade recente" saiu do painel.
 
+## Beta (03/12)
+
+- Cota do link no teste subiu de 50 para 300 (no teste inteiro de 60 dias), para o beta não travar.
+- Sugestões: até 20 por pessoa por dia; também funciona em conta só leitura.
+- Primeiros passos: só dono/admin; "Trabalho sozinho" e "Ocultar" ficam guardados no aparelho.
+
 ## Deploy
 
 - Conferir no Neon (tabela `sessions`) se o IP gravado é o do visitante, não o da Vercel/Render.

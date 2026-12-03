@@ -4,6 +4,17 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Preparação do beta com barbeiros
+
+Teste grátis de 60 dias (testes em andamento também ganharam, migration 00017) e cota de 300 agendamentos pelo link no
+teste; textos atualizados. Botão "Sugestão ou problema" no cabeçalho do painel: a mensagem vai com a tela em que a
+pessoa estava (migration 00018, até 20 por dia) e aparece no admin. "Primeiros passos" no "Seu dia" do dono/admin:
+serviços, equipe (ou "Trabalho sozinho"), ligar o link e o primeiro atendimento; some quando tudo está feito ou ao
+ocultar. Configurações abre direto numa aba com `?tab=`.
+**Verificado:** go vet/test; numa instância isolada com admin e 2FA: teste de 60 dias, primeiros passos, validações da
+sugestão (vazia, longa, sem login, caminho inválido), leitura no admin só com o código; no navegador: primeiros passos,
+"Ligar o link" abrindo a aba certa, envio da sugestão e a lista no admin.
+
 ## 03/12/2026 — Painel inicial vira "Seu dia"
 
 Saudação com a data; próximo atendimento em destaque (horário, "em X min" ou "atendendo agora", cliente, serviço,

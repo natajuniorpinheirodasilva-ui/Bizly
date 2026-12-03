@@ -59,11 +59,15 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/admin/companies", s.requireAdmin(true, s.handleAdminCompanies))
 	mux.HandleFunc("PATCH /api/v1/admin/companies/{id}/subscription", s.requireAdmin(true, s.handleAdminUpdateSubscription))
 	mux.HandleFunc("GET /api/v1/admin/audit", s.requireAdmin(true, s.handleAdminAudit))
+	mux.HandleFunc("GET /api/v1/admin/feedback", s.requireAdmin(true, s.handleAdminFeedback))
 	// own preferences stay editable even with an inactive subscription
 	mux.HandleFunc("PATCH /api/v1/auth/me", s.requireAuth(s.handleUpdateMe))
 	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)
 	mux.HandleFunc("GET /api/v1/subscription", s.requireAuth(s.handleGetSubscription))
 	mux.HandleFunc("GET /api/v1/clients", s.requireAuth(s.handleListClients))
+	// beta feedback: anyone signed in, also on a read-only account
+	mux.HandleFunc("POST /api/v1/feedback", s.requireAuth(s.handlePostFeedback))
+
 	// the whole client base: owner/admin only. The schedule can be printed by everyone (prices for managers only).
 	mux.HandleFunc("GET /api/v1/clients/export/pdf", s.requireAuth(s.requireClientExport(s.handleExportClientsPDF)))
 	mux.HandleFunc("GET /api/v1/appointments/export/pdf", s.requireAuth(s.handleExportAppointmentsPDF))

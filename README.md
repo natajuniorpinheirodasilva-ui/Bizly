@@ -68,7 +68,7 @@ Preço fixo por mês. O que muda entre os planos é o tamanho da equipe e quanto
 | Período de cada PDF | até 1 mês | até 3 meses | até 1 ano |
 | Agenda, clientes, serviços e financeiro | ✓ | ✓ | ✓ |
 
-- **Teste grátis de 14 dias** no plano Equipe, sem cartão (até 50 agendamentos pelo link). Quando o teste acaba,
+- **Teste grátis de 60 dias** no plano Equipe durante o beta, sem cartão (até 300 agendamentos pelo link). Quando o teste acaba,
   nada é apagado: a conta fica só para consulta até escolher um plano.
 - Passou da cota de agendamentos pelo link? O dono escolhe entre pagar **R$ 0,15 por agendamento extra** ou pausar o
   link até o mês virar. Agendamentos feitos no painel nunca contam.

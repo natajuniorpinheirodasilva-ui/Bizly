@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from "react"
+import { use, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Building2, CalendarPlus, Clock, Gauge, UserCircle, Users } from "lucide-react"
 import { useSession } from "@/components/Session"
@@ -23,10 +23,12 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"]
 
-export default function Settings() {
+// ?tab=booking opens that tab (links from the dashboard's first steps)
+export default function Settings({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
     const t = useTranslations("settings")
     const { me, isManager } = useSession()
-    const [chosenTab, setChosenTab] = useState<TabId | null>(null)
+    const { tab } = use(searchParams)
+    const [chosenTab, setChosenTab] = useState<TabId | null>(() => TABS.find(x => x.id === tab)?.id ?? null)
     // until /me loads, show only the account tab
     const tabs = TABS.filter(tab => !tab.managerOnly || (me && isManager))
     const activeTab = tabs.find(tab => tab.id === chosenTab)?.id ?? tabs[0].id
