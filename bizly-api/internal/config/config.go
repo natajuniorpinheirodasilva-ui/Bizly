@@ -47,6 +47,12 @@ type Config struct {
 	// (ADMIN_TOTP_SECRET, base32). Both live only in the server environment; empty = admin area off.
 	AdminEmails     []string
 	AdminTOTPSecret []byte
+
+	// Web push (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY from go run ./cmd/vapid-keys; VAPID_SUBJECT a
+	// mailto: or https: contact for the push services). Empty keys = notifications off.
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 }
 
 func Load() (Config, error) {
@@ -66,6 +72,9 @@ func Load() (Config, error) {
 		AppDatabaseURL:   cleanURL(os.Getenv("APP_DATABASE_URL")),
 		JWTSecret:        os.Getenv("JWT_SECRET"),
 		ProxySecret:      os.Getenv("PROXY_SECRET"),
+		VAPIDPublicKey:   strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY")),
+		VAPIDPrivateKey:  strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY")),
+		VAPIDSubject:     getEnv("VAPID_SUBJECT", "mailto:suporte@bizly.app"),
 	}
 
 	port, err := strconv.ParseUint(getEnv("EMBEDDED_PG_PORT", "5433"), 10, 32)
@@ -113,6 +122,13 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("ADMIN_EMAILS is set, so ADMIN_TOTP_SECRET must be a valid secret (go run ./cmd/admin-totp): %w", err)
 		}
 		cfg.AdminTOTPSecret = key
+	}
+
+	if (cfg.VAPIDPublicKey == "") != (cfg.VAPIDPrivateKey == "") {
+		return Config{}, errors.New("set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (go run ./cmd/vapid-keys), or neither")
+	}
+	if !strings.HasPrefix(cfg.VAPIDSubject, "mailto:") && !strings.HasPrefix(cfg.VAPIDSubject, "https://") {
+		return Config{}, errors.New("VAPID_SUBJECT must start with mailto: or https://")
 	}
 
 	if cfg.ProxySecret != "" && len(cfg.ProxySecret) < 32 {

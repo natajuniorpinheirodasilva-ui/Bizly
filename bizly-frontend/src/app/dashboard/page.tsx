@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Users, TrendingUp, Wallet, Phone, MessageCircle, CalendarPlus, ArrowRight, StickyNote, Check, X } from "lucide-react"
+import { Users, TrendingUp, Wallet, Phone, MessageCircle, CalendarPlus, ArrowRight, StickyNote, Check, X, BellRing, Smartphone } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import { whatsappNumber } from "@/lib/whatsapp"
 import { useSession } from "@/components/Session"
+import { IOSInstallSteps, useDeviceEnv, usePush } from "@/components/ThisDevice"
+import { promptInstall, useCanInstall } from "@/lib/install"
 import StatusBadge from "./schedule/_components/StatusBadge"
 import { isInactive, type Appointment, type AppointmentStatus } from "./schedule/_components/types"
 
@@ -186,6 +188,7 @@ export default function Dashboard() {
             </div>
 
             {stats?.setup && me && <FirstSteps setup={stats.setup} companyId={me.company_id} />}
+            <AppPrompt />
 
             {loading ? (
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -368,6 +371,90 @@ export default function Dashboard() {
 }
 
 // The first steps of a new account. Done steps come from the data; "I work alone" and "hide" stay on this device.
+const PROMPT_KEY = "bizly_app_prompt" // {until, dismissed}: "Not now" hides 7 days, the second time for good
+const VISITS_KEY = "bizly_dash_visits"
+const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
+
+type PromptKind = "install" | "ios" | "push"
+
+// One card that makes the panel more useful on this device: on a phone without the app, install it
+// (on iPhone that's also the only way to get alerts); otherwise turn on alerts. From the second visit on.
+function AppPrompt() {
+    const push = usePush()
+    const env = useDeviceEnv()
+    const canInstall = useCanInstall()
+    if (!env || push.state === null) return null
+    let kind: PromptKind | null = null
+    if (env.mobile && !env.installed && canInstall) kind = "install"
+    else if (push.state === "needs-install") kind = "ios"
+    else if (push.state === "off") kind = "push"
+    if (!kind) return null
+    return <AppPromptCard kind={kind} push={push} />
+}
+
+function readPrompt(): { until?: number; dismissed?: number } {
+    try { return JSON.parse(localStorage.getItem(PROMPT_KEY) ?? "{}") } catch { return {} }
+}
+
+// visits to "Your day", counted once per browser session
+function countVisit() {
+    try {
+        let visits = Number(localStorage.getItem(VISITS_KEY) ?? 0)
+        if (!sessionStorage.getItem(VISITS_KEY)) {
+            sessionStorage.setItem(VISITS_KEY, "1")
+            localStorage.setItem(VISITS_KEY, String(++visits))
+        }
+        return visits
+    } catch { return 0 }
+}
+
+function AppPromptCard({ kind, push }: { kind: PromptKind; push: ReturnType<typeof usePush> }) {
+    const t = useTranslations("dashboard.push")
+    const [visible, setVisible] = useState(() => {
+        const visits = countVisit()
+        const p = readPrompt()
+        return visits >= 2 && (p.dismissed ?? 0) < 2 && (p.until ?? 0) < Date.now()
+    })
+    const [steps, setSteps] = useState(false)
+    if (!visible) return null
+    const later = () => {
+        setVisible(false)
+        const dismissed = (readPrompt().dismissed ?? 0) + 1
+        try { localStorage.setItem(PROMPT_KEY, JSON.stringify({ dismissed, until: Date.now() + SNOOZE_MS })) } catch { /* storage blocked */ }
+    }
+    const primary = "rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+    return (
+        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-highlight/25 text-primary dark:text-highlight">
+                    {kind === "push" ? <BellRing className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <h2 className="font-semibold text-foreground">{kind === "push" ? t("title") : t("installTitle")}</h2>
+                    <p className="mt-0.5 text-sm text-foreground-muted">{t(kind === "push" ? "text" : kind === "ios" ? "iosText" : "installText")}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                    <button type="button" onClick={later} className="text-sm text-foreground-muted hover:text-foreground cursor-pointer">{t("later")}</button>
+                    {kind === "push" && (
+                        <button type="button" disabled={push.busy} onClick={push.enable} className={primary}>{t("enable")}</button>
+                    )}
+                    {kind === "install" && (
+                        <button type="button" onClick={() => promptInstall()} className={primary}>{t("install")}</button>
+                    )}
+                    {kind === "ios" && !steps && (
+                        <button type="button" onClick={() => setSteps(true)} className={primary}>{t("howTo")}</button>
+                    )}
+                </div>
+            </div>
+            {kind === "ios" && steps && (
+                <div className="mt-4 rounded-xl bg-background px-4 py-3 text-sm text-foreground">
+                    <IOSInstallSteps />
+                </div>
+            )}
+        </section>
+    )
+}
+
 function FirstSteps({ setup, companyId }: { setup: Setup; companyId: string }) {
     const t = useTranslations("dashboard.setup")
     const key = `bizly_setup_${companyId}`

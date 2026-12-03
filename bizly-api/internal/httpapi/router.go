@@ -28,6 +28,8 @@ type Server struct {
 	signupByIP   *rateLimiter
 	// platform admin; nil = admin area off (see admin.go)
 	admin *adminGate
+	// web push; nil = notifications off (see push.go)
+	push *pushConfig
 }
 
 func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCookies bool, proxySecret string) *Server {
@@ -67,6 +69,13 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/clients", s.requireAuth(s.handleListClients))
 	// beta feedback: anyone signed in, also on a read-only account
 	mux.HandleFunc("POST /api/v1/feedback", s.requireAuth(s.handlePostFeedback))
+
+	// the bell (notifications.go) and notifications on this device (push.go); also on a read-only account
+	mux.HandleFunc("GET /api/v1/notifications", s.requireAuth(s.handleNotifications))
+	mux.HandleFunc("POST /api/v1/notifications/read", s.requireAuth(s.handleNotificationsRead))
+	mux.HandleFunc("GET /api/v1/push/key", s.requireAuth(s.handlePushKey))
+	mux.HandleFunc("POST /api/v1/push/subscriptions", s.requireAuth(s.handlePushSubscribe))
+	mux.HandleFunc("DELETE /api/v1/push/subscriptions", s.requireAuth(s.handlePushUnsubscribe))
 
 	// the whole client base: owner/admin only. The schedule can be printed by everyone (prices for managers only).
 	mux.HandleFunc("GET /api/v1/clients/export/pdf", s.requireAuth(s.requireClientExport(s.handleExportClientsPDF)))

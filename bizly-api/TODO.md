@@ -25,6 +25,8 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [x] Deploy grátis sem servidor (`deploy/free/`: Neon + Render + Vercel). A Vercel manda `X-Origin-Secret`
   (`PROXY_SECRET`) e só então a API confia no `X-Forwarded-For`.
 - [ ] Conferir no primeiro deploy do `deploy/free` se o IP gravado em `sessions` é o do visitante (passo 5 do README).
+- [ ] Pôr `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` no Render (`go run ./cmd/vapid-keys`) e testar o aviso num celular
+  Android e num iPhone com o app instalado.
 - [ ] Antes do primeiro cliente pagante: tirar o site da Vercel Hobby (proíbe uso comercial) → Netlify ou VPS.
 - [ ] Backup fora da máquina (hoje só local, 14 dias).
 - [ ] **Outros deploys: o proxy na frente do Next (Caddy/nginx/CDN) tem que sobrescrever `X-Forwarded-For`** com o IP real.

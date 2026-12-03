@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import RoleBadge from "@/components/RoleBadge"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
+import ThisDevice from "@/components/ThisDevice"
 import type { Role } from "@/components/Session"
 import { Card, Field, inputClass, primaryButtonClass, secondaryButtonClass } from "./ui"
 
@@ -155,6 +156,10 @@ export default function AccountTab() {
                     </div>
                 </Card>
             </form>
+
+            <Card title={t("deviceTitle")} description={t("deviceDescription")}>
+                <ThisDevice />
+            </Card>
 
             <Card title={t("languageTitle")} description={t("languageDescription")}>
                 <LocaleSwitcher className="text-foreground" />

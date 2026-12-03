@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { use, useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { useLocale, useTranslations } from "next-intl"
 import { CalendarDays, ChevronLeft, ChevronRight, Download, List, Plus, Search } from "lucide-react"
@@ -53,7 +53,12 @@ function nextSlot() {
     return minutes >= 24 * 60 ? "09:00" : fromMinutes(minutes)
 }
 
-export default function SchedulePage() {
+const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/
+
+export default function SchedulePage({ searchParams }: { searchParams: Promise<{ date?: string | string[] }> }) {
+    // ?date=YYYY-MM-DD (from a notification) opens on that day
+    const { date } = use(searchParams)
+    const linkedDate = typeof date === "string" && DATE_PARAM.test(date) ? date : null
     const t = useTranslations("schedule")
     const tCommon = useTranslations("common")
     const locale = useLocale()
@@ -63,7 +68,12 @@ export default function SchedulePage() {
 
     const [view, setView] = useState<View>("calendar")
     const [range, setRange] = useState<Range>("week")
-    const [anchor, setAnchor] = useState(() => toKey(new Date()))
+    const [anchor, setAnchor] = useState(() => linkedDate ?? toKey(new Date()))
+    const [shownDate, setShownDate] = useState(linkedDate)
+    if (linkedDate !== shownDate) { // another notification tapped while the agenda is open
+        setShownDate(linkedDate)
+        if (linkedDate) setAnchor(linkedDate)
+    }
     const [start, end] = computeRange(range, anchor)
     const rangeKey = `${start}_${end}`
 

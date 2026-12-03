@@ -38,6 +38,10 @@ Não precisa criar tabela nem usuário. Quando a API sobe, ela roda as migraçõ
 3. Espere o deploy, que leva alguns minutos na primeira vez. Abra
    `https://bizly-api.onrender.com/health`. Tem que aparecer `{"database":"ok","status":"ok"}`.
 4. Em **Environment**, copie o valor de `PROXY_SECRET`. Ele vai para a Vercel no passo 4.
+5. Avisos no celular (opcional, mas o beta usa): no seu computador, dentro de `bizly-api`, rode
+   `go run ./cmd/vapid-keys` e cole as duas linhas em **Environment** (`VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`).
+   A privada fica só no Render. Sem elas, o sino do painel funciona, mas o celular não recebe aviso. Trocar as
+   chaves depois obriga cada pessoa a ativar os avisos de novo.
 
 Se o Blueprint pedir cartão, crie pelo caminho manual: **New → Web Service**, com Language **Docker**,
 Root Directory `bizly-api`, Instance **Free**, região **Virginia** e Health Check Path `/livez`. As variáveis

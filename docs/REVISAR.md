@@ -3,6 +3,17 @@
 Decisões que o Claude tomou sem confirmação do dono do projeto. Quando uma for decidida, apague a linha
 (se mudar algo, vira tarefa). Mais recentes no topo de cada grupo.
 
+## Notificações (03/12)
+
+- Quem recebe: o profissional marcado + dono e admins (de todos os agendamentos). Profissional não vê os dos colegas.
+- Só agendamentos **pelo link** geram notificação (o que a equipe marca no painel, não). Cancelamento não avisa.
+- Sino guarda 90 dias e mostra os 30 últimos; abrir o sino marca tudo como lido.
+- Sair da conta desliga o aviso naquele aparelho; até 10 aparelhos por pessoa.
+- Cartão de instalar/ativar avisos no "Seu dia": só a partir da segunda visita (conta uma por sessão do navegador),
+  abaixo dos primeiros passos (no celular fica fora da primeira tela enquanto eles existem); "Agora não" adia 7 dias,
+  na segunda vez some de vez naquele aparelho.
+- Contato dos avisos (`VAPID_SUBJECT`) padrão `mailto:suporte@bizly.app`: trocar por um e-mail seu.
+
 ## Painel "Seu dia" (03/12)
 
 - Botões rápidos (Confirmar, Concluir, Faltou) só nos próprios atendimentos; o dono e o admin veem em todos.

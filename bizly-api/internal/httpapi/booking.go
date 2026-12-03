@@ -704,6 +704,7 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	var conf bookingConfirmation
+	var push newBookingPush
 	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
 		// the quota is checked in the same transaction as the insert
 		if err := s.checkBookingQuota(ctx, tx, c.id); err != nil {
@@ -755,7 +756,9 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 			Date: in.Date, Time: in.Time, EndTime: end.In(c.loc).Format(timeLayout),
 			Price: centsToAmount(a.service.priceCents), Currency: c.currency,
 		}
-		return nil
+		push = newBookingPush{companyID: c.id, staffID: staffID, client: in.Name, service: a.service.name,
+			staff: a.staffNames[staffID], start: start}
+		return addBookingNotifications(ctx, tx, push)
 	})
 	if writeHTTPError(w, err) {
 		return
@@ -774,6 +777,7 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
+	s.notifyNewBooking(push)
 	writeJSON(w, http.StatusCreated, conf)
 }
 

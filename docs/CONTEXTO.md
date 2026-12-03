@@ -12,7 +12,9 @@ Atualizado em 03/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 **Beta com barbeiros (desde 03/12):** o dono vai mandar para alguns barbeiros testarem; ninguém paga agora. Teste de
 60 dias (cota de 300 agendamentos pelo link no teste), botão "Sugestão ou problema" (lido no admin) e primeiros passos
-no painel. Resumo para quem chega agora: [README.md](../README.md).
+no painel. Agendamento pelo link avisa no sino do painel e por push no celular; o painel instala como app (PWA).
+Para o push valer no ar, o dono precisa pôr `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` no Render (`deploy/free/README.md`).
+Resumo para quem chega agora: [README.md](../README.md).
 
 **Próximo:** ouvir o beta. Depois: pagamento (gateway ainda não escolhido; montar trocável, começando pelo Asaas em
 modo de teste, sem conta por enquanto; ao ligar, o teste volta a 14 dias), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
@@ -169,6 +171,9 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Python no Windows grava CRLF em modo texto: abrir sempre com `newline=''`. Os `.go` são LF (o `gofmt -l` acusa).
 - `messages/*.json` têm CRLF e indentação de 2: editar via Python `json` (indent=2, `ensure_ascii=False`) e manter o CRLF,
   senão o arquivo inteiro aparece como alterado.
+- `decodeJSON` recusa campos desconhecidos: objeto vindo do navegador (ex.: `PushSubscription.toJSON()` manda
+  `expirationTime`) precisa de todos os campos na struct, senão 400 `invalid_body`.
+- `tsc --noEmit` reclamando de `.next/dev/types/...` (TS6053) é resto de um `next dev` antigo: ignorar.
 - Next 16: `notFound()` dentro de uma página gera HTML de erro sem CSS; rewrite no `proxy.ts` quebra com
   `next start -H 127.0.0.1`. Para rotas escondidas, use header no `proxy.ts` + rewrite com `has` no `next.config.ts`.
 
@@ -179,4 +184,8 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Front: `API_URL=http://127.0.0.1:8091 npx next build` (o destino do `/api` é fixado no build) e `next start -p 3001`.
 - Prints: Playwright do Python com `channel="msedge"` (não baixa navegador). No Edge headless puro, larguras abaixo de
   500 px saem cortadas; no Playwright 390 px funciona.
-- No fim, derrubar 3001/8091/5444 e apagar `tmp/`. Nunca derrubar 8080/5433 sem perguntar.
+- No fim, derrubar 3001/8091/5444 e apagar `tmp/`. Nunca derrubar 8080/5433 sem perguntar. Matar a API com
+  `taskkill /F` deixa o Postgres dela vivo na 5444: derrubar também.
+- Push: o Edge aberto pelo Playwright recusa inscrição ("permission denied"). Abrir o Edge à mão com
+  `--headless=new --remote-debugging-port=9333 --user-data-dir=<scratch>` e usar `connect_over_cdp`; aí a inscrição é
+  real (`notify.windows.com`) e o push chega. A permissão dada pelo Playwright some ao desconectar.

@@ -4,6 +4,24 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Convite para instalar o app no celular
+
+No "Seu dia", a partir da segunda visita, um cartão só: no celular sem o app, "Instale o Bizly e saiba na hora quando
+um cliente marcar" (Android instala direto; iPhone mostra os passos ali mesmo); depois, ou no computador, "Ativar
+avisos". "Agora não" esconde por 7 dias; na segunda vez, de vez naquele aparelho.
+**Verificado:** tsc, eslint, build; 11 cenários no Playwright (Android, iPhone simulado e computador: primeira visita
+sem cartão, instalar vira cartão de avisos, adiar 7 dias, sumir de vez).
+
+## 03/12/2026 — Notificações de agendamento e Bizly como app
+
+Cliente marcou pelo link: aparece no sino do cabeçalho (para o profissional marcado, o dono e os admins; tocar abre
+a agenda no dia) e chega como aviso no celular/computador onde a pessoa ativou (Configurações → Conta → "Este
+aparelho", cartão no "Seu dia" ou rodapé do sino). O painel instala como app (Android/computador com botão
+"Instalar"; iPhone com o passo a passo, que é exigência da Apple para o aviso). Migration 00019.
+**Verificado:** go vet/test (endpoint de push aceito/recusado, texto do aviso); 29 checagens de API (outra empresa não
+vê, profissional só os seus, sem login 401, endpoint interno recusado, inscrição morta apagada); push real no Edge
+(`notify.windows.com`) atualizando o sino em 1,3 s sem recarregar; prints no celular claro/escuro e iPhone simulado.
+
 ## 03/12/2026 — Preparação do beta com barbeiros
 
 Teste grátis de 60 dias (testes em andamento também ganharam, migration 00017) e cota de 300 agendamentos pelo link no

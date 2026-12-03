@@ -156,6 +156,17 @@
           "action": "Abrir agenda"
         }
       }
+    },
+    "push": {
+      "title": "Saiba na hora quando um cliente marcar",
+      "text": "Ative os avisos e o celular toca a cada agendamento novo pelo link, mesmo com o Bizly fechado.",
+      "iosText": "Fica na tela de início como um app. No iPhone, é assim que o celular passa a avisar a cada agendamento novo pelo link.",
+      "enable": "Ativar avisos",
+      "howTo": "Ver como",
+      "later": "Agora não",
+      "installTitle": "Instale o Bizly e saiba na hora quando um cliente marcar",
+      "installText": "Fica na tela de início como um app, e o celular avisa a cada agendamento novo pelo link.",
+      "install": "Instalar"
     }
   },
   "settings": {
@@ -256,7 +267,9 @@
       "passwordFailed": "Não foi possível trocar a senha.",
       "loadFailed": "Não foi possível carregar a sua conta.",
       "languageTitle": "Idioma",
-      "languageDescription": "O idioma do app e dos PDFs que você exporta. Fica salvo na sua conta."
+      "languageDescription": "O idioma do app e dos PDFs que você exporta. Fica salvo na sua conta.",
+      "deviceTitle": "Este aparelho",
+      "deviceDescription": "Vale só para o celular ou computador que você está usando agora."
     },
     "booking": {
       "title": "Agendamento online",
@@ -631,6 +644,10 @@
       "empty": "Escreva sua mensagem.",
       "too_long": "Mensagem longa demais (até 2.000 caracteres).",
       "too_many": "Muitas mensagens hoje. Tente amanhã."
+    },
+    "push": {
+      "off": "Os avisos não estão disponíveis.",
+      "invalid": "Não foi possível ativar os avisos neste navegador."
     }
   },
   "schedule": {
@@ -1732,5 +1749,42 @@
     "send": "Enviar",
     "sending": "Enviando…",
     "sent": "Recebemos, obrigado! Isso ajuda muito."
+  },
+  "notifications": {
+    "button": "Notificações",
+    "buttonUnread": "{count, plural, one {# notificação nova} other {# notificações novas}}",
+    "title": "Notificações",
+    "empty": "Quando um cliente marcar pelo seu link, aparece aqui.",
+    "booking": "<b>{client}</b> marcou {service}",
+    "when": "{day} às {time} com {staff}",
+    "pushHint": "Receba também no celular, mesmo com o Bizly fechado.",
+    "pushEnable": "Ativar",
+    "pushInstallHint": "No iPhone, instale o Bizly na tela de início para receber no celular.",
+    "howTo": "Como fazer",
+    "now": "agora"
+  },
+  "device": {
+    "pushTitle": "Avisos de novos agendamentos",
+    "pushChecking": "Verificando…",
+    "pushOn": "Ativado neste aparelho. Você recebe um aviso quando um cliente marca pelo link.",
+    "pushOff": "Receba um aviso neste aparelho quando um cliente marcar pelo link, mesmo com o Bizly fechado.",
+    "pushEnable": "Ativar avisos",
+    "pushDisable": "Desativar",
+    "pushDenied": "Os avisos estão bloqueados para o Bizly neste navegador. Libere nas configurações do navegador (ícone de cadeado ao lado do endereço) e recarregue a página.",
+    "pushNeedsInstall": "No iPhone, os avisos só funcionam com o Bizly instalado na tela de início. Instale (passos abaixo), abra pelo ícone e volte aqui.",
+    "pushUnsupported": "Este navegador não recebe avisos. No celular, use o Chrome (Android) ou o Safari (iPhone).",
+    "pushOnToast": "Avisos ativados neste aparelho.",
+    "pushDeniedToast": "Sem permissão, não dá para mandar avisos.",
+    "pushUnavailable": "Os avisos ainda não estão disponíveis. Tente mais tarde.",
+    "pushFailed": "Não foi possível ativar os avisos. Tente de novo.",
+    "installTitle": "Bizly como app",
+    "installText": "Coloque o Bizly na tela de início e abra como um app, sem a barra do navegador.",
+    "install": "Instalar",
+    "installed": "Você está usando o Bizly instalado.",
+    "installMenu": "No menu do navegador, procure \"Instalar app\" ou \"Adicionar à tela inicial\".",
+    "share": "Compartilhar",
+    "iosStep1": "No Safari, toque em <icon></icon> (Compartilhar).",
+    "iosStep2": "Toque em \"Adicionar à Tela de Início\".",
+    "iosStep3": "Abra o Bizly pelo novo ícone."
   }
 }

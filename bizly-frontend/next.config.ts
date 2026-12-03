@@ -8,6 +8,18 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const apiUrl = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080";
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        // the service worker must always be fetched fresh, and may only load from this site
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return {
       // /admin shows the internal admin page only when src/proxy.ts confirmed an admin (it always sets this

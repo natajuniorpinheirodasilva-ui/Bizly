@@ -23,3 +23,7 @@ services:
         generateValue: true
       - key: PROXY_SECRET # copy this value to Vercel as ORIGIN_SECRET
         generateValue: true
+      - key: VAPID_PUBLIC_KEY # notifications on the phone: go run ./cmd/vapid-keys (empty = off)
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false

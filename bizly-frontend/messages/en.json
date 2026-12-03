@@ -156,6 +156,17 @@
           "action": "Open schedule"
         }
       }
+    },
+    "push": {
+      "title": "Know right away when a client books",
+      "text": "Turn on alerts and your phone buzzes for every new booking from your link, even with Bizly closed.",
+      "iosText": "It sits on your Home Screen like an app. On iPhone, that's how your phone starts alerting you to every new booking from your link.",
+      "enable": "Turn on alerts",
+      "howTo": "See how",
+      "later": "Not now",
+      "installTitle": "Install Bizly and know right away when a client books",
+      "installText": "It sits on your home screen like an app, and your phone alerts you to every new booking from your link.",
+      "install": "Install"
     }
   },
   "settings": {
@@ -256,7 +267,9 @@
       "passwordFailed": "Couldn't change the password.",
       "loadFailed": "Couldn't load your account.",
       "languageTitle": "Language",
-      "languageDescription": "The language of the app and of the PDFs you export. Saved in your account."
+      "languageDescription": "The language of the app and of the PDFs you export. Saved in your account.",
+      "deviceTitle": "This device",
+      "deviceDescription": "Only for the phone or computer you're using now."
     },
     "booking": {
       "title": "Online booking",
@@ -631,6 +644,10 @@
       "empty": "Write your message.",
       "too_long": "Message too long (up to 2,000 characters).",
       "too_many": "Too many messages today. Try again tomorrow."
+    },
+    "push": {
+      "off": "Alerts aren't available.",
+      "invalid": "Couldn't turn on alerts in this browser."
     }
   },
   "schedule": {
@@ -1732,5 +1749,42 @@
     "send": "Send",
     "sending": "Sending…",
     "sent": "Got it, thank you! This helps a lot."
+  },
+  "notifications": {
+    "button": "Notifications",
+    "buttonUnread": "{count, plural, one {# new notification} other {# new notifications}}",
+    "title": "Notifications",
+    "empty": "When a client books through your link, it shows up here.",
+    "booking": "<b>{client}</b> booked {service}",
+    "when": "{day} at {time} with {staff}",
+    "pushHint": "Get them on your phone too, even with Bizly closed.",
+    "pushEnable": "Turn on",
+    "pushInstallHint": "On iPhone, add Bizly to the Home Screen to get them on your phone.",
+    "howTo": "How to",
+    "now": "just now"
+  },
+  "device": {
+    "pushTitle": "New booking alerts",
+    "pushChecking": "Checking…",
+    "pushOn": "On for this device. You get an alert when a client books through your link.",
+    "pushOff": "Get an alert on this device when a client books through your link, even with Bizly closed.",
+    "pushEnable": "Turn on alerts",
+    "pushDisable": "Turn off",
+    "pushDenied": "Alerts are blocked for Bizly in this browser. Allow them in the browser settings (the lock icon next to the address) and reload the page.",
+    "pushNeedsInstall": "On iPhone, alerts only work with Bizly on the Home Screen. Install it (steps below), open it from the icon and come back here.",
+    "pushUnsupported": "This browser can't get alerts. On a phone, use Chrome (Android) or Safari (iPhone).",
+    "pushOnToast": "Alerts turned on for this device.",
+    "pushDeniedToast": "Without permission, alerts can't be sent.",
+    "pushUnavailable": "Alerts aren't available yet. Try again later.",
+    "pushFailed": "Couldn't turn on alerts. Try again.",
+    "installTitle": "Bizly as an app",
+    "installText": "Put Bizly on your home screen and open it like an app, without the browser bar.",
+    "install": "Install",
+    "installed": "You're using the installed Bizly.",
+    "installMenu": "In the browser menu, look for \"Install app\" or \"Add to Home screen\".",
+    "share": "Share",
+    "iosStep1": "In Safari, tap <icon></icon> (Share).",
+    "iosStep2": "Tap \"Add to Home Screen\".",
+    "iosStep3": "Open Bizly from the new icon."
   }
 }

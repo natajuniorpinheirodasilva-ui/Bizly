@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import ThemeToggle from "@/components/ThemeToggle"
 import FeedbackButton from "@/components/FeedbackButton"
+import NotificationBell from "@/components/NotificationBell"
+import { disablePush } from "@/lib/push"
 import RoleBadge from "@/components/RoleBadge"
 import { useSession } from "@/components/Session"
 import { logout } from "@/lib/api"
@@ -40,6 +42,8 @@ export default function Header({ setIsOpen }: HeaderProps) {
     }, [])
 
     async function handleLogout() {
+        // a shared device stops getting this person's notifications
+        await disablePush().catch(() => undefined)
         await logout()
         router.push("/login")
         router.refresh()
@@ -63,6 +67,7 @@ export default function Header({ setIsOpen }: HeaderProps) {
 
             <div className="relative flex items-center gap-2" ref={dropdownRef}>
                 <FeedbackButton />
+                <NotificationBell />
                 <ThemeToggle />
                 <button
                     aria-label={t("header.accountMenu")}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
@@ -29,8 +29,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Bizly",
     description: t("description"),
+    // installed on an iPhone's Home Screen (the manifest covers Android and desktop)
+    appleWebApp: { capable: true, title: "Bizly", statusBarStyle: "default" },
+    icons: { apple: "/pwa/apple-touch-icon.png" },
   };
 }
+
+// browser/status bar color, matching the panel's header in each theme
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#211b18" },
+  ],
+};
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
