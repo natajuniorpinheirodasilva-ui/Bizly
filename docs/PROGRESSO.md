@@ -7,7 +7,7 @@ Entradas mais recentes primeiro. O estado atual e as decisões ficam em [CONTEXT
 
 ## 03/12/2026 — Página pública de agendamento refeita (passo a passo)
 
-Commit `(pendente)`.
+Commit `89f46c0`.
 
 **O que** (o usuário achou a página de agendar ruim de usar e pediu algo no padrão de quem já é consolidado:
 Booksy, Fresha, Calendly):
@@ -46,7 +46,7 @@ tema claro) e no computador (1280 px, tema escuro), com print de cada passo; o a
 
 ## 03/12/2026 — Link de agendamento: não deixa ligar (nem manter ligado) sem o mínimo
 
-Commit `(pendente)`.
+Commit `89f46c0`.
 
 **O que** (o usuário ativou o link no deploy, e o cliente só via "Fale com o estabelecimento", sem nenhum aviso
 para o dono; além disso dava para manter o link ligado sem ninguém que atendesse): a página pública precisa de
