@@ -4,6 +4,25 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Respostas da revisão (segunda leva)
+
+Horário próprio e folgas por profissional (Equipe → Horários): o link de agendamento só oferece o que a pessoa
+trabalha, sem o intervalo de almoço e sem os dias de folga. Dono escolhe o endereço do link (`/book/navalha`).
+Benchmark de contas de teste (ver REVISAR). Prints do README refeitos com a paleta atual.
+**Verificado:** go vet/test (formato do endereço); 18 checagens de ponta a ponta (endereço inválido/tomado/antigo,
+horário com intervalo, folga some do link e dos dias, outra empresa não lê); tsc, eslint, chaves iguais.
+
+## 03/12/2026 — Respostas da revisão (primeira leva)
+
+Conta nova vem com horário seg–sex 9–18 e sáb 9–13 e teste no plano Equipe; agendamento até 480 min; link desligado
+mostra o negócio e "indisponível" em vez de 404; .ics na confirmação; cliente do link achado por telefone + primeiro
+nome; sessão renova com o uso; cota de PDF vira à meia-noite da empresa; cota online única no teste; código 2FA do
+admin não repete nem depois de reiniciar; aba Configurações → Equipe (profissional exporta clientes? mexe na agenda
+dos colegas?), valendo na API; "previsto para hoje" separa o que já passou ("aguardando definição"); aviso na
+entrada "Serviços".
+**Verificado:** go vet/test (testes novos: cota no fuso, primeiro nome, duração); 27 checagens de ponta a ponta numa
+instância isolada; tsc, eslint, chaves iguais. Telas não vistas.
+
 ## 03/12/2026 — Página pública de agendamento refeita
 
 Passo a passo no estilo Booksy/Fresha: serviço → profissional (pulado se só um atende) → dia e horário (semana com

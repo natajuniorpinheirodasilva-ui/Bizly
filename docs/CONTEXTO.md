@@ -12,7 +12,7 @@ Atualizado em 03/12/2026. Resume as decisões tomadas até aqui, o estado do có
 
 **MVP pronto para demonstração** (resumo para quem chega agora: [README.md](../README.md)).
 
-**Próximo:** pagamento (Asaas/Stripe), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
+**Próximo:** pagamento (as respostas da revisão de 03/12 já foram implementadas) (Asaas/Stripe), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
 estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
 
 Feito em 02–03/12: no ar grátis para demonstração com `deploy/free/` (Neon + Render + Vercel), área de admin com
@@ -52,11 +52,11 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Solo** R$ 59,90 (1 profissional) · **Equipe** R$ 119,90 (até 10) · **Negócio** R$ 199,90 (sem limite).
   `plan_prices` aceita base + valor por profissional extra, mas hoje `per_staff_cents = 0`.
 - Financeiro em todos os planos. Relatório e comissão por profissional a partir do Equipe. Várias unidades no Negócio (futuro).
-- **14 dias de teste grátis**, tudo liberado, sem cartão.
+- **14 dias de teste grátis** no plano **Equipe** (o Negócio é para os grandes), sem cartão.
 - Recursos com custo por uso (SMS, WhatsApp) entram como cota ou pacote extra, nunca ilimitados.
 - Só BRL por enquanto: USD/EUR depois de abrir conta para receber em moeda estrangeira. A landing lê os preços da API.
 - **Implementado** (migration `00002_plans.sql`): planos `SOLO`/`TEAM`/`BUSINESS`, preços por moeda em `plan_prices`
-  (BRL preenchido pela `00010`), assinatura `TRIALING` de 14 dias no plano Business criada no register.
+  (BRL preenchido pela `00010`), assinatura `TRIALING` de 14 dias no plano Team (Equipe) criada no register.
 - Acesso: `ACTIVE` e teste em andamento = tudo; `PAST_DUE` = tudo por 7 dias após `current_period_end`;
   teste vencido e `CANCELED` = só leitura. Escrita bloqueada responde **402**, via `requireWriteAccess`
   (toda rota de escrita nova deve usar). Regra pura em `accessFor`, com teste.
@@ -153,6 +153,14 @@ O backend Python foi removido. Para consultar uma regra antiga:
 - Depois de um `git pull` com dependência nova no frontend: `npm ci` em `bizly-frontend`.
 - `next dev` bloqueia acesso de outros endereços (túnel, celular na rede): para isso usar `next start` (ver `deploy/local-tunnel`).
 - Sem compilador C: nada de `-race`.
+- Ao acrescentar textos em `messages/*.json`, **misture** no objeto existente (`o.x = {...o.x, novo}`): atribuir um
+  objeto novo apaga as chaves que já existiam (aconteceu com `errors.staff.not_found`). Conferir chaves perdidas
+  contra o `HEAD` antes de terminar. O mesmo vale para arquivo "novo": se o `git status` mostrar `M` num arquivo que
+  você achou que estava criando (ex.: `slug_test.go`), ele já existia e foi sobrescrito.
+- Teste de carga/seed pela API batendo no limite por IP: a API confia no `X-Forwarded-For` vindo de 127.0.0.1, então
+  mande um IP diferente por "cliente" nesse cabeçalho.
+- Profissional: horários próprios e folgas viram "ocupado" em `staffUnavailability` (o `computeSlots` não muda).
+  Permissões da equipe (`permissions.go`): `requireClientExport` e `checkOwnSchedule`, sempre na API.
 - Ligar o **Auto Save** do VS Code: várias vezes a mudança não estava salva.
 - Pendências de segurança e desempenho estão no TODO.
 - `messages/*.json` têm CRLF e indentação de 2: editar via Python `json` (indent=2, `ensure_ascii=False`) e manter o CRLF,
