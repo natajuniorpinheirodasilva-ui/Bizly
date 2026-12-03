@@ -73,7 +73,7 @@
       "submitting": "Criando conta...",
       "haveAccount": "Já tem uma conta?",
       "login": "Entrar",
-      "subtitle": "14 dias com tudo liberado. Sem cartão.",
+      "subtitle": "14 dias grátis no plano Equipe. Sem cartão.",
       "passwordHint": "Pelo menos 8 caracteres."
     },
     "reset": {
@@ -92,7 +92,8 @@
       "revenueToday": "Faturamento hoje",
       "expectedToday": "Mais {amount} previstos para hoje",
       "profitMonth": "Lucro do mês",
-      "profitMonthDetail": "{revenue} de entrada · {expenses} de saída"
+      "profitMonthDetail": "{revenue} de entrada · {expenses} de saída",
+      "awaitingToday": "{count, plural, one {# atendimento} other {# atendimentos}} aguardando definição ({amount})"
     },
     "recent": {
       "title": "Atividade recente",
@@ -112,7 +113,8 @@
       "hours": "Horário de funcionamento",
       "account": "Conta",
       "booking": "Agendamento online",
-      "plan": "Plano e uso"
+      "plan": "Plano e uso",
+      "team": "Equipe"
     },
     "business": {
       "profileTitle": "Dados do negócio",
@@ -254,6 +256,12 @@
         "servicesAction": "Ir para serviços",
         "staff": "Marcar abaixo pelo menos um profissional que atende clientes.",
         "quota": "O limite de agendamentos online do mês acabou. Veja o uso abaixo."
+      },
+      "slug": {
+        "change": "Alterar endereço",
+        "label": "Endereço do link",
+        "hint": "De 3 a 40 letras minúsculas, números e hífen. O endereço antigo para de funcionar: atualize a bio e os contatos.",
+        "saved": "Endereço do link alterado."
       }
     },
     "plan": {
@@ -270,7 +278,7 @@
         "PAST_DUE": "Pagamento pendente",
         "CANCELED": "Cancelado"
       },
-      "trialEnds": "{days, plural, =0 {O teste termina hoje} one {Falta # dia de teste} other {Faltam # dias de teste}} (até {date}). No teste você tem todos os recursos, com os limites do teste abaixo.",
+      "trialEnds": "{days, plural, =0 {O teste termina hoje} one {Falta # dia de teste} other {Faltam # dias de teste}} (até {date}). No teste você usa o plano Equipe, com os limites do teste abaixo.",
       "readOnly": "A sua assinatura está inativa: você ainda vê os seus dados, mas as alterações estão bloqueadas.",
       "changeSoon": "Escolher e trocar de plano e pagar online chegam em breve.",
       "teamTitle": "Equipe",
@@ -285,6 +293,20 @@
       "exportsHint": "A contagem recomeça todo dia.",
       "exportsTrial": "O teste grátis tem limites menores de PDF. Os planos pagos cobrem períodos maiores.",
       "loadFailed": "Não foi possível carregar o seu plano."
+    },
+    "permissions": {
+      "title": "O que os profissionais podem fazer",
+      "description": "Dono e administradores sempre podem tudo. Isto vale para quem tem o cargo Profissional.",
+      "ownerOnly": "Só o dono do negócio altera estas permissões.",
+      "saved": "Permissões salvas.",
+      "editOthers": {
+        "title": "Mexer na agenda dos colegas",
+        "hint": "Desligado: cada profissional só cria, altera e cancela os próprios atendimentos. A agenda dos outros fica só para consulta."
+      },
+      "exportClients": {
+        "title": "Exportar a lista de clientes em PDF",
+        "hint": "A lista tem nomes e telefones de todos os clientes do negócio."
+      }
     }
   },
   "services": {
@@ -440,7 +462,7 @@
       "client_required": "Escolha um cliente ou digite um nome.",
       "client_name_too_long": "O nome do cliente pode ter no máximo 120 caracteres.",
       "invalid_datetime": "Data ou horário inválido.",
-      "invalid_duration": "A duração precisa ser entre 5 e 720 minutos.",
+      "invalid_duration": "A duração precisa ser entre 5 e 480 minutos.",
       "invalid_price": "O preço precisa ser entre 0 e 1.000.000.",
       "invalid_status": "Status inválido.",
       "notes_too_long": "As observações podem ter no máximo 1000 caracteres.",
@@ -450,10 +472,13 @@
       "closed_day": "Seu negócio está fechado neste dia.",
       "outside_hours": "Fora do horário de funcionamento ({start}–{end}).",
       "invalid_range": "Período inválido.",
-      "range_too_long": "O período pode ter no máximo 93 dias."
+      "range_too_long": "O período pode ter no máximo 93 dias.",
+      "not_yours": "Você só pode mexer nos seus próprios atendimentos."
     },
     "staff": {
-      "not_found": "Este profissional não faz parte do seu negócio."
+      "not_found": "Este profissional não faz parte do seu negócio.",
+      "schedule_invalid": "Confira os horários: início antes do fim e intervalo dentro do expediente.",
+      "time_off_invalid": "Confira as datas: o fim não pode ser antes do início (até um ano)."
     },
     "hours": {
       "invalid_day": "Dia da semana inválido.",
@@ -535,7 +560,9 @@
       "needs_staff": "Marque pelo menos um profissional que atende clientes.",
       "keep_hours": "O agendamento online está ligado: deixe pelo menos um dia aberto, ou desligue o agendamento online antes.",
       "keep_service": "O agendamento online está ligado: mantenha pelo menos um serviço ativo, ou desligue o agendamento online antes.",
-      "keep_staff": "O agendamento online está ligado e essa é a última pessoa que atende clientes: marque outra pessoa ou desligue o agendamento online antes."
+      "keep_staff": "O agendamento online está ligado e essa é a última pessoa que atende clientes: marque outra pessoa ou desligue o agendamento online antes.",
+      "slug_invalid": "Use de 3 a 40 letras minúsculas, números e hífen.",
+      "slug_taken": "Esse endereço já está em uso. Tente outro."
     },
     "admin": {
       "bad_request": "Pedido inválido.",
@@ -684,7 +711,8 @@
     "mobile": {
       "empty": "Nenhum atendimento neste dia.",
       "free": "Livre {start}–{end}"
-    }
+    },
+    "notYours": "O dono liberou para você mexer só nos seus próprios atendimentos."
   },
   "team": {
     "title": "Equipe",
@@ -749,6 +777,32 @@
       "saved": "A comissão de {name} agora é {percent}%.",
       "recalculated": "{count, plural, =0 {} one {# atendimento recalculado.} other {# atendimentos recalculados.}}",
       "invalid": "Informe um percentual entre 0 e 100."
+    },
+    "schedule": {
+      "button": "Horários",
+      "open": "Horários e folgas de {name}",
+      "title": "Horários de {name}",
+      "description": "O link de agendamento só oferece os horários em que a pessoa trabalha.",
+      "custom": "Horário próprio",
+      "customHint": "Dias desmarcados são folga. O intervalo de almoço não recebe agendamentos.",
+      "businessHint": "Desligado: segue o horário de funcionamento do negócio.",
+      "start": "Início",
+      "end": "Fim",
+      "break": "Intervalo",
+      "breakFrom": "Intervalo das",
+      "breakTo": "às",
+      "breakStart": "Início do intervalo",
+      "breakEnd": "Fim do intervalo",
+      "dayOff": "Folga",
+      "saveHours": "Salvar horários",
+      "saved": "Horários de {name} salvos.",
+      "timeOffTitle": "Folgas e férias",
+      "timeOffHint": "Dias inteiros em que a pessoa não atende (o link não oferece horários).",
+      "range": "{from} a {to}",
+      "from": "De",
+      "to": "Até",
+      "notePlaceholder": "Motivo (opcional)",
+      "addOff": "Adicionar folga"
     }
   },
   "invite": {
@@ -917,7 +971,8 @@
         "created": "Lançamento adicionado.",
         "updated": "Lançamento atualizado.",
         "deleted": "Lançamento excluído."
-      }
+      },
+      "servicesHint": "Atendimentos concluídos na agenda já entram no faturamento sozinhos. Use esta categoria só para serviços feitos fora da agenda."
     },
     "commissions": {
       "title": "Comissões",
@@ -1055,7 +1110,8 @@
       "whatsapp": "Falar com o estabelecimento no WhatsApp",
       "whatsappMessage": "Olá! Acabei de marcar {service} para {day}, às {time}.",
       "again": "Marcar outro horário",
-      "calendarDetails": "Com {staff}. Agendado pelo link de agendamento online."
+      "calendarDetails": "Com {staff}. Agendado pelo link de agendamento online.",
+      "addIcs": "Adicionar ao iPhone / Outlook"
     },
     "notFoundTitle": "Página de agendamento não encontrada",
     "notFoundBody": "Este link não existe ou o agendamento online está desligado. Fale direto com o estabelecimento.",
@@ -1082,7 +1138,7 @@
       "start": "Testar grátis"
     },
     "cta": "Começar teste grátis",
-    "ctaNote": "14 dias com tudo liberado. Sem cartão.",
+    "ctaNote": "14 dias grátis no plano Equipe. Sem cartão.",
     "hero": {
       "title": "Seus clientes marcam sozinhos. Você só confere a agenda.",
       "subtitle": "Agenda, clientes, caixa e comissões para barbearias, salões, estúdios e consultórios. Mande um link e o horário cai direto na sua agenda."
@@ -1225,7 +1281,7 @@
         }
       },
       "overage": "Passou dos agendamentos do mês? Você escolhe: ativar {price} por agendamento extra ou pausar o link até o mês virar. Agendamentos feitos por você no painel não contam.",
-      "trialNote": "No teste: tudo liberado e até 50 agendamentos pelo link."
+      "trialNote": "No teste: plano Equipe completo e até 50 agendamentos pelo link."
     },
     "faq": {
       "title": "Perguntas",
@@ -1345,7 +1401,7 @@
       "text": "Lucas marcou pelo seu link"
     },
     "trust": [
-      "14 dias grátis, tudo liberado",
+      "14 dias grátis no plano Equipe",
       "Sem cartão de crédito",
       "Cancele quando quiser",
       "Preço fixo em reais"

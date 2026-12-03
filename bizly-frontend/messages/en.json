@@ -73,7 +73,7 @@
       "submitting": "Creating account...",
       "haveAccount": "Already have an account?",
       "login": "Log in",
-      "subtitle": "14 days with everything unlocked. No card needed.",
+      "subtitle": "14 days free on the Team plan. No card needed.",
       "passwordHint": "At least 8 characters."
     },
     "reset": {
@@ -92,7 +92,8 @@
       "revenueToday": "Revenue today",
       "expectedToday": "{amount} still expected today",
       "profitMonth": "Profit this month",
-      "profitMonthDetail": "{revenue} in · {expenses} out"
+      "profitMonthDetail": "{revenue} in · {expenses} out",
+      "awaitingToday": "{count, plural, one {# appointment} other {# appointments}} awaiting a decision ({amount})"
     },
     "recent": {
       "title": "Recent activity",
@@ -112,7 +113,8 @@
       "hours": "Business hours",
       "account": "Account",
       "booking": "Online booking",
-      "plan": "Plan & usage"
+      "plan": "Plan & usage",
+      "team": "Team"
     },
     "business": {
       "profileTitle": "Business profile",
@@ -254,6 +256,12 @@
         "servicesAction": "Go to services",
         "staff": "Tick at least one professional below who takes clients.",
         "quota": "This month's online booking limit is used up. See the usage below."
+      },
+      "slug": {
+        "change": "Change address",
+        "label": "Link address",
+        "hint": "3 to 40 lower-case letters, numbers and hyphens. The old address stops working: update your bio and contacts.",
+        "saved": "Link address changed."
       }
     },
     "plan": {
@@ -270,7 +278,7 @@
         "PAST_DUE": "Payment pending",
         "CANCELED": "Canceled"
       },
-      "trialEnds": "{days, plural, =0 {The trial ends today} one {# day left in the trial} other {# days left in the trial}} (until {date}). During the trial you have every feature, with the trial limits below.",
+      "trialEnds": "{days, plural, =0 {The trial ends today} one {# day left in the trial} other {# days left in the trial}} (until {date}). During the trial you use the Team plan, with the trial limits below.",
       "readOnly": "Your subscription is inactive: you can still see your data, but changes are blocked.",
       "changeSoon": "Choosing and changing plans, and paying online, are coming soon.",
       "teamTitle": "Team",
@@ -285,6 +293,20 @@
       "exportsHint": "The count restarts every day.",
       "exportsTrial": "The free trial has smaller PDF limits. Paid plans cover longer periods.",
       "loadFailed": "Couldn't load your plan."
+    },
+    "permissions": {
+      "title": "What professionals can do",
+      "description": "Owner and admins can always do everything. This applies to people with the Professional role.",
+      "ownerOnly": "Only the business owner changes these permissions.",
+      "saved": "Permissions saved.",
+      "editOthers": {
+        "title": "Change colleagues' schedules",
+        "hint": "Off: each professional only creates, changes and cancels their own appointments. Other schedules are view-only."
+      },
+      "exportClients": {
+        "title": "Export the client list as PDF",
+        "hint": "The list has the names and phones of every client of the business."
+      }
     }
   },
   "services": {
@@ -440,7 +462,7 @@
       "client_required": "Choose a client or type a name.",
       "client_name_too_long": "The client name must have at most 120 characters.",
       "invalid_datetime": "Invalid date or time.",
-      "invalid_duration": "The duration must be between 5 and 720 minutes.",
+      "invalid_duration": "The duration must be between 5 and 480 minutes.",
       "invalid_price": "The price must be between 0 and 1,000,000.",
       "invalid_status": "Invalid status.",
       "notes_too_long": "Notes must have at most 1000 characters.",
@@ -450,10 +472,13 @@
       "closed_day": "Your business is closed on this day.",
       "outside_hours": "Outside business hours ({start}–{end}).",
       "invalid_range": "Invalid period.",
-      "range_too_long": "The period can't be longer than 93 days."
+      "range_too_long": "The period can't be longer than 93 days.",
+      "not_yours": "You can only change your own appointments."
     },
     "staff": {
-      "not_found": "This professional is not part of your business."
+      "not_found": "This professional is not part of your business.",
+      "schedule_invalid": "Check the hours: start before end and the break inside working hours.",
+      "time_off_invalid": "Check the dates: the end can't be before the start (up to one year)."
     },
     "hours": {
       "invalid_day": "Invalid day of the week.",
@@ -535,7 +560,9 @@
       "needs_staff": "Pick at least one professional who takes clients.",
       "keep_hours": "Online booking is on: keep at least one open day, or turn online booking off first.",
       "keep_service": "Online booking is on: keep at least one active service, or turn online booking off first.",
-      "keep_staff": "Online booking is on and this is the last person who takes clients: pick someone else or turn online booking off first."
+      "keep_staff": "Online booking is on and this is the last person who takes clients: pick someone else or turn online booking off first.",
+      "slug_invalid": "Use 3 to 40 lower-case letters, numbers and hyphens.",
+      "slug_taken": "This address is already in use. Try another one."
     },
     "admin": {
       "bad_request": "Invalid request.",
@@ -684,7 +711,8 @@
     "mobile": {
       "empty": "No appointments on this day.",
       "free": "Free {start}–{end}"
-    }
+    },
+    "notYours": "The owner set it so you can only change your own appointments."
   },
   "team": {
     "title": "Team",
@@ -749,6 +777,32 @@
       "saved": "Commission of {name} is now {percent}%.",
       "recalculated": "{count, plural, =0 {} one {# appointment recalculated.} other {# appointments recalculated.}}",
       "invalid": "Enter a percentage between 0 and 100."
+    },
+    "schedule": {
+      "button": "Hours",
+      "open": "{name}'s hours and days off",
+      "title": "{name}'s hours",
+      "description": "The booking link only offers the times this person works.",
+      "custom": "Own hours",
+      "customHint": "Unchecked days are days off. The lunch break takes no bookings.",
+      "businessHint": "Off: follows the business opening hours.",
+      "start": "Start",
+      "end": "End",
+      "break": "Break",
+      "breakFrom": "Break from",
+      "breakTo": "to",
+      "breakStart": "Break start",
+      "breakEnd": "Break end",
+      "dayOff": "Day off",
+      "saveHours": "Save hours",
+      "saved": "{name}'s hours saved.",
+      "timeOffTitle": "Days off and vacations",
+      "timeOffHint": "Whole days this person doesn't work (the link offers no times).",
+      "range": "{from} to {to}",
+      "from": "From",
+      "to": "To",
+      "notePlaceholder": "Reason (optional)",
+      "addOff": "Add day off"
     }
   },
   "invite": {
@@ -917,7 +971,8 @@
         "created": "Entry added.",
         "updated": "Entry updated.",
         "deleted": "Entry deleted."
-      }
+      },
+      "servicesHint": "Appointments completed in the schedule already count as revenue. Use this category only for services done outside the schedule."
     },
     "commissions": {
       "title": "Commissions",
@@ -1055,7 +1110,8 @@
       "whatsapp": "Message the business on WhatsApp",
       "whatsappMessage": "Hi! I just booked {service} for {day} at {time}.",
       "again": "Book another time",
-      "calendarDetails": "With {staff}. Booked through the online booking link."
+      "calendarDetails": "With {staff}. Booked through the online booking link.",
+      "addIcs": "Add to iPhone / Outlook"
     },
     "notFoundTitle": "Booking page not found",
     "notFoundBody": "This link doesn't exist or online booking is turned off. Contact the business directly.",
@@ -1082,7 +1138,7 @@
       "start": "Try it free"
     },
     "cta": "Start free trial",
-    "ctaNote": "14 days with everything unlocked. No card needed.",
+    "ctaNote": "14 days free on the Team plan. No card needed.",
     "hero": {
       "title": "Your clients book themselves. You just check the schedule.",
       "subtitle": "Schedule, clients, cash and commissions for barbershops, salons, studios and clinics. Share a link and bookings land straight in your schedule."
@@ -1225,7 +1281,7 @@
         }
       },
       "overage": "Went past the month's bookings? You choose: turn on {price} per extra booking or pause the link until the next month. Bookings you add yourself in the dashboard don't count.",
-      "trialNote": "During the trial: everything unlocked and up to 50 link bookings."
+      "trialNote": "During the trial: the full Team plan and up to 50 link bookings."
     },
     "faq": {
       "title": "Questions",
@@ -1345,7 +1401,7 @@
       "text": "Lucas booked through your link"
     },
     "trust": [
-      "14 days free, all included",
+      "14 days free on the Team plan",
       "No credit card",
       "Cancel anytime",
       "Fixed monthly price"

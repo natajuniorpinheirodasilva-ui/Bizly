@@ -15,7 +15,8 @@ type Page = { items: Entry[]; total: number; page: number; limit: number }
 
 // must match the API (transactions.go)
 const CATEGORIES: Record<Kind, string[]> = {
-    INCOME: ["SERVICES", "PRODUCTS", "SUBSCRIPTIONS", "OTHER"],
+    // products first: completed appointments already count as service revenue on their own
+    INCOME: ["PRODUCTS", "SERVICES", "SUBSCRIPTIONS", "OTHER"],
     EXPENSE: ["RENT", "SALARIES", "SUPPLIES", "MARKETING", "UTILITIES", "TAXES", "OTHER"],
 }
 const PAGE_SIZE = 10
@@ -220,7 +221,8 @@ export default function TransactionsCard({ money, currency, onChange }: {
                                 placeholder={form.type === "INCOME" ? t("fields.descriptionIncome") : t("fields.descriptionExpense")}
                                 value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
                         </Field>
-                        <Field label={t("fields.category")} htmlFor="tx-category">
+                        <Field label={t("fields.category")} htmlFor="tx-category"
+                            hint={form.type === "INCOME" && form.category === "SERVICES" ? t("servicesHint") : undefined}>
                             <select id="tx-category" className={inputClass}
                                 value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
                                 {CATEGORIES[form.type].map(c => <option key={c} value={c}>{categoryLabel(form.type, c)}</option>)}

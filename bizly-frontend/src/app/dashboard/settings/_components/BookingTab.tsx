@@ -129,6 +129,7 @@ export default function BookingTab({ goTo }: { goTo?: (tab: "hours") => void }) 
                             </div>
                         </div>
                         {!s.enabled && <p className="text-xs text-foreground-muted">{t("linkOff")}</p>}
+                        <SlugEditor slug={s.slug} onSaved={slug => setS({ ...s, slug })} />
                     </div>
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
@@ -212,6 +213,60 @@ function Readiness({ s, goTo, showOk }: { s: Settings; goTo?: (tab: "hours") => 
             <ul className="mt-1 list-disc space-y-0.5 pl-5">
                 {missing.map((item, i) => <li key={i}>{item}</li>)}
             </ul>
+        </div>
+    )
+}
+
+// The link's address ("/book/navalha"): the owner can pick a short one. The old address stops working.
+function SlugEditor({ slug, onSaved }: { slug: string; onSaved: (slug: string) => void }) {
+    const t = useTranslations("settings.booking.slug")
+    const tCommon = useTranslations("common")
+    const apiError = useApiError()
+    const [editing, setEditing] = useState(false)
+    const [value, setValue] = useState(slug)
+    const [saving, setSaving] = useState(false)
+
+    async function save() {
+        setSaving(true)
+        try {
+            const res = await apiFetch("/api/v1/settings/booking/slug", { method: "PUT", body: JSON.stringify({ slug: value }) })
+            const data = await res.json().catch(() => null)
+            if (!res.ok) {
+                toast.error(apiError(data, tCommon("unexpectedError")))
+                return
+            }
+            onSaved(data.slug)
+            setEditing(false)
+            toast.success(t("saved"))
+        } catch {
+            toast.error(tCommon("unexpectedError"))
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    if (!editing) {
+        return (
+            <button type="button" onClick={() => { setValue(slug); setEditing(true) }} className="text-xs font-medium text-primary hover:underline cursor-pointer">
+                {t("change")}
+            </button>
+        )
+    }
+    return (
+        <div className="space-y-2 rounded-lg border border-border bg-background p-3">
+            <div className="flex items-center gap-1 text-sm">
+                <span className="shrink-0 text-foreground-muted">/book/</span>
+                <input value={value} maxLength={40} autoFocus aria-label={t("label")}
+                    onChange={e => setValue(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                    className={`${inputClass} font-mono`} />
+            </div>
+            <p className="text-xs text-foreground-muted">{t("hint")}</p>
+            <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setEditing(false)} className={secondaryButtonClass}>{tCommon("cancel")}</button>
+                <button type="button" onClick={save} disabled={saving || value === slug || value.length < 3} className={primaryButtonClass}>
+                    {saving ? tCommon("saving") : tCommon("save")}
+                </button>
+            </div>
         </div>
     )
 }

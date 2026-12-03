@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import ExportDialog from "@/components/ExportDialog"
 import { useSession } from "@/components/Session"
+import { usePermissions } from "@/lib/usePermissions"
 import type { Appointment, AppointmentStatus, BusinessHour, Client, Member, Service } from "./_components/types"
 import { STATUS_ORDER, isInactive } from "./_components/types"
 import {
@@ -224,12 +225,25 @@ export default function SchedulePage() {
         return !isManager && !!apt.staffId && !!myId && apt.staffId !== myId
     }
 
+    // the owner can lock professionals to their own appointments (the API refuses the rest too)
+    const perms = usePermissions()
+    const lockedToOwn = !isManager && perms?.staffEditOthers === false
+    const blocked = (apt: Appointment) => {
+        if (lockedToOwn && (isSomeoneElses(apt) || !apt.staffId)) {
+            toast.error(t("notYours"))
+            return true
+        }
+        return false
+    }
+
     function requestStatus(apt: Appointment, status: AppointmentStatus) {
+        if (blocked(apt)) return
         if (isSomeoneElses(apt)) setPending({ apt, action: "status", status })
         else changeStatus(apt, status)
     }
 
     function requestEdit(apt: Appointment) {
+        if (blocked(apt)) return
         setSelected(null)
         if (isSomeoneElses(apt)) setPending({ apt, action: "edit" })
         else setForm({ kind: "edit", appointment: apt })
@@ -424,6 +438,11 @@ export default function SchedulePage() {
                             appointments={visible}
                             hours={hours}
                             onSlotClick={(col, time) => {
+                                const myId = me?.id ?? currentUserId
+                                if (lockedToOwn && col.staffId !== myId && col.staffId !== "ALL") {
+                                    toast.error(t("notYours"))
+                                    return
+                                }
                                 setFormStaff(col.staffId && col.staffId !== "ALL" ? col.staffId : null)
                                 setForm({ kind: "create", date: col.date, time })
                             }}
@@ -438,7 +457,7 @@ export default function SchedulePage() {
                     onOpen={setSelected}
                     onEdit={requestEdit}
                     onStatus={requestStatus}
-                    onDelete={setToDelete}
+                    onDelete={apt => { if (!blocked(apt)) setToDelete(apt) }}
                 /></div>
             )}
 
@@ -449,7 +468,7 @@ export default function SchedulePage() {
                     onClose={() => setSelected(null)}
                     onEdit={() => requestEdit(selected)}
                     onStatus={s => requestStatus(selected, s)}
-                    onDelete={() => setToDelete(selected)}
+                    onDelete={() => { if (!blocked(selected)) setToDelete(selected) }}
                 />
             )}
 

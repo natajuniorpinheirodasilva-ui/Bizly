@@ -15,7 +15,7 @@ type Stats = {
     appointmentsToday: number
     currency: string
     // null for STAFF: the API doesn't send them the business's money
-    finance: { today: Money; month: Money; expectedToday: number } | null
+    finance: { today: Money; month: Money; expectedToday: number; awaitingToday: number; awaitingTodayCount: number } | null
 }
 
 type Appointment = {
@@ -74,7 +74,11 @@ export default function Dashboard() {
             {
                 label: t("stats.revenueToday"),
                 value: money.format(finance.today.revenue),
-                detail: finance.expectedToday > 0 ? t("stats.expectedToday", { amount: money.format(finance.expectedToday) }) : undefined,
+                // what is still coming today, and what already happened but nobody marked yet
+                detail: [
+                    finance.expectedToday > 0 ? t("stats.expectedToday", { amount: money.format(finance.expectedToday) }) : "",
+                    finance.awaitingTodayCount > 0 ? t("stats.awaitingToday", { count: finance.awaitingTodayCount, amount: money.format(finance.awaitingToday) }) : "",
+                ].filter(Boolean).join(" · ") || undefined,
                 icon: TrendingUp,
             },
             {

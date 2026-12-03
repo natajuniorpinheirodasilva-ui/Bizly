@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { Copy, Mail, MessageCircle, Percent, Plus, Trash, X } from "lucide-react"
+import { Clock, Copy, Mail, MessageCircle, Percent, Plus, Trash, X } from "lucide-react"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import { useSession, type Role } from "@/components/Session"
 import RoleBadge from "@/components/RoleBadge"
+import StaffScheduleModal from "./_components/StaffScheduleModal"
 import { Field, inputClass, primaryButtonClass, secondaryButtonClass } from "../settings/_components/ui"
 
 type Member = { id: string; name: string; email: string; role: Role; joined_at: string; commission_percent: number }
@@ -28,6 +29,7 @@ export default function TeamPage() {
     const [inviteOpen, setInviteOpen] = useState(false)
     const [toRemove, setToRemove] = useState<Member | null>(null)
     const [commissionOf, setCommissionOf] = useState<Member | null>(null)
+    const [scheduleOf, setScheduleOf] = useState<Member | null>(null)
     const isOwner = me?.role === "OWNER"
     const percentFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
 
@@ -129,6 +131,11 @@ export default function TeamPage() {
                                         <p className="truncate text-xs text-foreground-muted">{m.email}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
+                                        <button onClick={() => setScheduleOf(m)} aria-label={t("schedule.open", { name: m.name })} title={t("schedule.open", { name: m.name })}
+                                            className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-background cursor-pointer">
+                                            <Clock className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
+                                            <span className="hidden sm:inline">{t("schedule.button")}</span>
+                                        </button>
                                         {isOwner ? (
                                             <button
                                                 onClick={() => setCommissionOf(m)}
@@ -203,6 +210,8 @@ export default function TeamPage() {
                     })}
                 />
             )}
+
+            {scheduleOf && <StaffScheduleModal member={scheduleOf} onClose={() => setScheduleOf(null)} />}
 
             {commissionOf && (
                 <CommissionModal

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { ArrowLeft, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, Plus } from "lucide-react"
+import { ArrowLeft, CalendarPlus, Check, Download, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, Plus } from "lucide-react"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
@@ -56,6 +56,43 @@ const primaryButton = "inline-flex w-full items-center justify-center gap-2 roun
 
 // Public page where clients book a time: one step per screen (service, professional, day and time, details),
 // with what was picked always in view. Built for a phone opened from a WhatsApp link.
+// Wall-clock time in an IANA zone -> UTC "YYYYMMDDTHHMMSSZ" (so .ics files need no VTIMEZONE block).
+function utcStamp(date: string, time: string, timeZone: string) {
+    const [y, mo, d] = date.split("-").map(Number)
+    const [h, mi] = time.split(":").map(Number)
+    const guess = Date.UTC(y, mo - 1, d, h, mi)
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+        timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+    }).formatToParts(new Date(guess)).map(p => [p.type, p.value]))
+    const asLocal = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute)
+    return icsTime(new Date(guess - (asLocal - guess)))
+}
+
+// 2026-12-03T16:00:00.000Z -> 20261203T160000Z
+const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")
+
+// Apple Calendar / Outlook: a one-event .ics file, downloaded on the client
+function downloadIcs(ev: { title: string; start: string; end: string; location?: string; details: string }) {
+    // RFC 5545 text: escape backslash, semicolon, comma and line breaks
+    const esc = (v: string) => v.replace(/[\\;,]/g, m => "\\" + m).replace(/\r?\n/g, "\\n")
+    const ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bizly//Booking//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:${ev.start}-${Math.random().toString(36).slice(2)}@bizly`,
+        `DTSTAMP:${icsTime(new Date())}`,
+        `DTSTART:${ev.start}`, `DTEND:${ev.end}`,
+        `SUMMARY:${esc(ev.title)}`, `DESCRIPTION:${esc(ev.details)}`,
+        ...(ev.location ? [`LOCATION:${esc(ev.location)}`] : []),
+        "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n")
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }))
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "agendamento.ics"
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export default function BookingPage() {
     const { slug } = useParams<{ slug: string }>()
     const t = useTranslations("booking")
@@ -330,6 +367,17 @@ export default function BookingPage() {
 
                 <div className="mt-6 space-y-2">
                     <a href={calendar} target="_blank" rel="noreferrer" className={primaryButton}><CalendarPlus className="h-5 w-5" />{t("done.addGoogle")}</a>
+                    <button type="button"
+                        onClick={() => downloadIcs({
+                            title: `${done.service} · ${done.company}`,
+                            start: utcStamp(done.date, done.time, page.timeZone),
+                            end: utcStamp(done.date, done.endTime, page.timeZone),
+                            location: page.company.address ?? undefined,
+                            details: t("done.calendarDetails", { staff: done.staff }),
+                        })}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 text-base font-semibold text-foreground transition-colors hover:bg-surface-muted cursor-pointer">
+                        <Download className="h-5 w-5" />{t("done.addIcs")}
+                    </button>
                     {whatsapp && (
                         <a href={whatsapp} target="_blank" rel="noreferrer"
                             className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 text-base font-semibold text-foreground transition-colors hover:bg-surface-muted">

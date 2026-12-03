@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Search, Plus, MoreHorizontal, Trash, Edit, X, Download } from "lucide-react"
 import Pagination from "@/components/ui/Pagination"
+import { usePermissions } from "@/lib/usePermissions"
 import { SheetHandle, useSheetDrag } from "@/components/ui/useSheetDrag"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
@@ -30,6 +31,7 @@ export default function ClientsPage() {
     const locale = useLocale()
     const apiError = useApiError()
     const { isManager } = useSession()
+    const perms = usePermissions()
 
     const [clients, setClients] = useState<Client[]>([])
     const [page, setPage] = useState<number>(1)
@@ -228,7 +230,7 @@ export default function ClientsPage() {
 
                 <div className="flex items-center gap-3">
                     {/* exporting the whole client base is for owner/admins (the API enforces it) */}
-                    {isManager && (
+                    {(isManager || perms?.staffExportClients) && (
                         <button
                             onClick={handleGeneratePDF}
                             className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background active:scale-95 cursor-pointer"
