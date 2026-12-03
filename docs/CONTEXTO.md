@@ -173,6 +173,8 @@ O backend Python foi removido. Para consultar uma regra antiga:
   senão o arquivo inteiro aparece como alterado.
 - `decodeJSON` recusa campos desconhecidos: objeto vindo do navegador (ex.: `PushSubscription.toJSON()` manda
   `expirationTime`) precisa de todos os campos na struct, senão 400 `invalid_body`.
+- Ícones: usar os arquivos `src/app/icon.svg` e `src/app/apple-icon.png`. Pôr `icons` no `metadata` do layout
+  substitui esses arquivos (o favicon sumiu assim).
 - `tsc --noEmit` reclamando de `.next/dev/types/...` (TS6053) é resto de um `next dev` antigo: ignorar.
 - Next 16: `notFound()` dentro de uma página gera HTML de erro sem CSS; rewrite no `proxy.ts` quebra com
   `next start -H 127.0.0.1`. Para rotas escondidas, use header no `proxy.ts` + rewrite com `has` no `next.config.ts`.

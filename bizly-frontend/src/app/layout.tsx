@@ -29,9 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Bizly",
     description: t("description"),
-    // installed on an iPhone's Home Screen (the manifest covers Android and desktop)
+    // installed on an iPhone's Home Screen (the manifest covers Android and desktop). Icons come from
+    // app/icon.svg and app/apple-icon.png: an `icons` field here would replace them (the favicon vanished).
     appleWebApp: { capable: true, title: "Bizly", statusBarStyle: "default" },
-    icons: { apple: "/pwa/apple-touch-icon.png" },
   };
 }
 
