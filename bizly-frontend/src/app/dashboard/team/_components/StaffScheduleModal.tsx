@@ -172,11 +172,18 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
                                 ))}
                             </ul>
                         )}
-                        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
-                            <input type="date" aria-label={t("from")} value={off.startsOn} onChange={e => setOff({ ...off, startsOn: e.target.value })} className={inputClass} />
-                            <input type="date" aria-label={t("to")} value={off.endsOn} min={off.startsOn} onChange={e => setOff({ ...off, endsOn: e.target.value })} className={inputClass} />
-                            <input placeholder={t("notePlaceholder")} maxLength={200} value={off.note} onChange={e => setOff({ ...off, note: e.target.value })} className={`${inputClass} col-span-2 sm:col-span-1`} />
-                            <button onClick={addOff} disabled={!off.startsOn} className={`${secondaryButtonClass} col-span-2 sm:col-span-1`}>{t("addOff")}</button>
+                        {/* dates side by side, reason and button full width (the dialog is narrow) */}
+                        <div className="mt-3 space-y-2">
+                            <div className="grid grid-cols-2 gap-2">
+                                <label className="text-xs text-foreground-muted">{t("from")}
+                                    <input type="date" value={off.startsOn} onChange={e => setOff({ ...off, startsOn: e.target.value })} className={`mt-1 ${inputClass}`} />
+                                </label>
+                                <label className="text-xs text-foreground-muted">{t("to")}
+                                    <input type="date" value={off.endsOn} min={off.startsOn} onChange={e => setOff({ ...off, endsOn: e.target.value })} className={`mt-1 ${inputClass}`} />
+                                </label>
+                            </div>
+                            <input placeholder={t("notePlaceholder")} aria-label={t("notePlaceholder")} maxLength={200} value={off.note} onChange={e => setOff({ ...off, note: e.target.value })} className={inputClass} />
+                            <button onClick={addOff} disabled={!off.startsOn} className={`${secondaryButtonClass} w-full justify-center`}>{t("addOff")}</button>
                         </div>
                     </div>
                 </div>

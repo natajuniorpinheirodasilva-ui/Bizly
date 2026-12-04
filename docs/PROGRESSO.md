@@ -4,6 +4,11 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 04/12/2026 — Serviços, folgas e equipe legíveis no celular
+
+Equipe: botões de cada membro quebram linha e a lixeira fica à direita. Lista de serviços: no celular o nome tem a linha toda (até 2 linhas) e duração/preço vão para baixo. Folgas: datas
+lado a lado com rótulo, motivo e botão na largura toda. **Verificado:** tsc, eslint (tela não vista).
+
 ## 03/12/2026 — Lembretes, cliente remarca/cancela pelo link, senha pelo suporte, histórico
 
 Cada agendamento tem um link do cliente (`/a/...`) para remarcar ou cancelar até a hora; o dono recebe aviso no sino.

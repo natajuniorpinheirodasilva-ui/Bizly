@@ -122,7 +122,7 @@ export default function TeamPage() {
                             const isYou = m.id === me?.id
                             const locked = m.role === "OWNER" || isYou
                             return (
-                                <li key={m.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center">
+                                <li key={m.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate font-medium text-foreground">
                                             {m.name}
@@ -130,7 +130,7 @@ export default function TeamPage() {
                                         </p>
                                         <p className="truncate text-xs text-foreground-muted">{m.email}</p>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <button onClick={() => setScheduleOf(m)} aria-label={t("schedule.open", { name: m.name })} title={t("schedule.open", { name: m.name })}
                                             className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-background cursor-pointer">
                                             <Clock className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
@@ -141,7 +141,7 @@ export default function TeamPage() {
                                                 onClick={() => setCommissionOf(m)}
                                                 aria-label={t("commission.editLabel", { name: m.name })}
                                                 title={t("commission.editLabel", { name: m.name })}
-                                                className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-background cursor-pointer"
+                                                className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-background cursor-pointer"
                                             >
                                                 <Percent className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />
                                                 {t("commission.value", { percent: percentFormat.format(m.commission_percent) })}
@@ -158,14 +158,14 @@ export default function TeamPage() {
                                                 aria-label={t("roleLabel", { name: m.name })}
                                                 value={m.role}
                                                 onChange={e => changeRole(m, e.target.value as Role)}
-                                                className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                                                className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none sm:px-3 sm:text-sm"
                                             >
                                                 {ASSIGNABLE.map(r => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
                                             </select>
                                         )}
                                         {!locked && (
                                             <button onClick={() => setToRemove(m)} aria-label={t("removeLabel", { name: m.name })}
-                                                className="rounded-md p-2 text-red-500 transition-colors hover:bg-red-500/10 cursor-pointer">
+                                                className="ml-auto rounded-md p-2 text-red-500 transition-colors hover:bg-red-500/10 cursor-pointer sm:ml-0">
                                                 <Trash className="h-4 w-4" />
                                             </button>
                                         )}

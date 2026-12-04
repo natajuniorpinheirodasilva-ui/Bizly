@@ -186,10 +186,11 @@ export default function ServicesPage() {
                 ) : (
                     <ul className="divide-y divide-border">
                         {services.map(s => (
-                            <li key={s.id} className={`flex items-center gap-4 px-6 py-4 ${s.is_active ? "" : "bg-background/50"}`}>
+                            // phones: name on its own (up to 2 lines), duration and price below it; desktop: one row
+                            <li key={s.id} className={`flex items-start gap-3 px-4 py-4 sm:items-center sm:gap-4 sm:px-6 ${s.is_active ? "" : "bg-background/50"}`}>
                                 <div className="min-w-0 flex-1">
-                                    <p className={`flex items-center gap-2 truncate font-medium ${s.is_active ? "text-foreground" : "text-foreground-muted"}`}>
-                                        <span className="truncate">{s.name}</span>
+                                    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-medium sm:flex-nowrap ${s.is_active ? "text-foreground" : "text-foreground-muted"}`}>
+                                        <span className="line-clamp-2 wrap-break-word sm:truncate">{s.name}</span>
                                         {!s.is_active && (
                                             <span title={t("inactiveHint")} className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs font-medium text-foreground-muted">
                                                 {t("inactive")}
@@ -197,17 +198,21 @@ export default function ServicesPage() {
                                         )}
                                     </p>
                                     {s.description && (
-                                        <p className="truncate text-xs text-foreground-muted">{s.description}</p>
+                                        <p className="line-clamp-2 text-xs text-foreground-muted sm:truncate">{s.description}</p>
                                     )}
+                                    <p className="mt-1.5 flex items-center gap-3 text-sm text-foreground-muted sm:hidden">
+                                        <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden="true" />{t("minutes", { minutes: s.duration })}</span>
+                                        <span className="font-medium text-foreground">{formatPrice(s.price)}</span>
+                                    </p>
                                 </div>
-                                <span className="flex items-center gap-1 text-sm text-foreground-muted">
+                                <span className="hidden shrink-0 items-center gap-1 text-sm text-foreground-muted sm:flex">
                                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t("minutes", { minutes: s.duration })}
                                 </span>
-                                <span className="w-24 text-right text-sm font-medium text-foreground">
+                                <span className="hidden w-24 shrink-0 text-right text-sm font-medium text-foreground sm:block">
                                     {formatPrice(s.price)}
                                 </span>
-                                <div className="flex gap-1">
+                                <div className="flex shrink-0 gap-1">
                                     {s.is_active ? (
                                         <>
                                             <button onClick={() => openEdit(s)} aria-label={t("editLabel", { name: s.name })}
