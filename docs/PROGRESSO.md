@@ -4,6 +4,11 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 04/12/2026 — Teste grátis volta para 14 dias
+
+Conta nova: 14 dias no plano Equipe com até 50 agendamentos pelo link (era 60 dias e 300 no beta); textos da
+landing, termos e README ajustados. Contas em teste mantêm a data. **Verificado:** go vet/test, chaves iguais.
+
 ## 04/12/2026 — Serviços, folgas e equipe legíveis no celular; vão no painel
 
 Painel: a primeira linha da grade tem a altura do "próximo atendimento" (os números não descem mais por causa da

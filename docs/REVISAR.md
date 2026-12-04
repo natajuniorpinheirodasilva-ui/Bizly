@@ -39,6 +39,9 @@ Decisões que o Claude tomou sem confirmação do dono do projeto. Quando uma fo
 - Sugestões: até 20 por pessoa por dia; também funciona em conta só leitura.
 - Primeiros passos: só dono/admin; "Trabalho sozinho" e "Ocultar" ficam guardados no aparelho.
 
+- Teste voltou para 14 dias (04/12, pedido do dono) e a cota do link no teste de 300 para 50, como antes do beta.
+  Contas que já estão em teste mantêm a data de fim que tinham.
+
 ## Deploy
 
 - Conferir no Neon (tabela `sessions`) se o IP gravado é o do visitante, não o da Vercel/Render.

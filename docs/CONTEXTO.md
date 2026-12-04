@@ -11,7 +11,7 @@ Atualizado em 03/12/2026. Resume as decisões tomadas até aqui, o estado do có
 ## Onde paramos
 
 **Beta com barbeiros (desde 03/12):** o dono vai mandar para alguns barbeiros testarem; ninguém paga agora. Teste de
-60 dias (cota de 300 agendamentos pelo link no teste), botão "Sugestão ou problema" (lido no admin) e primeiros passos
+14 dias (cota de 50 agendamentos pelo link no teste; foi 60 dias/300 no beta até 04/12), botão "Sugestão ou problema" (lido no admin) e primeiros passos
 no painel. Agendamento pelo link avisa no sino do painel e por push no celular; o painel instala como app (PWA).
 Cada agendamento tem o link do cliente (`/a/{token}`) para remarcar/cancelar, mandado nos "Lembretes de amanhã"
 (toque abre o WhatsApp, sem API da Meta). Senha esquecida: o admin gera um link em `/admin` e manda por WhatsApp.
@@ -60,7 +60,7 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
 - **Solo** R$ 59,90 (1 profissional) · **Equipe** R$ 119,90 (até 10) · **Negócio** R$ 199,90 (sem limite).
   `plan_prices` aceita base + valor por profissional extra, mas hoje `per_staff_cents = 0`.
 - Financeiro em todos os planos. Relatório e comissão por profissional a partir do Equipe. Várias unidades no Negócio (futuro).
-- **Teste grátis de 60 dias durante o beta** (14 quando houver pagamento) no plano **Equipe** (o Negócio é para os grandes), sem cartão.
+- **Teste grátis de 14 dias** (cota de 50 agendamentos pelo link) no plano **Equipe** (o Negócio é para os grandes), sem cartão.
 - Recursos com custo por uso (SMS, WhatsApp) entram como cota ou pacote extra, nunca ilimitados.
 - Só BRL por enquanto: USD/EUR depois de abrir conta para receber em moeda estrangeira. A landing lê os preços da API.
 - **Implementado** (migration `00002_plans.sql`): planos `SOLO`/`TEAM`/`BUSINESS`, preços por moeda em `plan_prices`
@@ -103,7 +103,7 @@ resposta `pageResponse[T]` (`{"items", "total", "page", "limit"}`), busca com `s
   percentual não muda o passado, a não ser com `apply_from`. Comissões entram nas despesas (lucro já descontado).
   Só o dono altera percentuais. Relatório exige o recurso `staff_reports` do plano (`hasFeature`); dono/admin veem
   todos (aba "Comissões" do Financeiro), STAFF vê só a própria linha ("Meus ganhos"). Inclui o previsto.
-- **Agendamento online:** todos os planos, com cota mensal de agendamentos online (teste 300 no total do teste, Solo 200, Equipe 1.000,
+- **Agendamento online:** todos os planos, com cota mensal de agendamentos online (teste 50 no total do teste, Solo 200, Equipe 1.000,
   Negócio sem limite/uso justo 5.000; `bookingquota.go`). Passou da cota: para, a não ser que o dono de um plano pago
   ative o pague pelo uso (0,15 na moeda da empresa por extra). Custo medido: ~3 ms e ~3 KB por agendamento.
   Rotas públicas sem token; a empresa vem do slug e tudo roda em `WithTenant`. A página dá

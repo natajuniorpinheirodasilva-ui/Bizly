@@ -20,8 +20,8 @@ func TestBookingQuotaFor(t *testing.T) {
 			t.Errorf("bookingQuotaFor(%q, %q) = %+v, want %+v", tt.plan, tt.status, got, tt.want)
 		}
 	}
-	if trialBookingQuota.monthly != 300 {
-		t.Errorf("trial quota = %d, want 300", trialBookingQuota.monthly)
+	if trialBookingQuota.monthly != 50 {
+		t.Errorf("trial quota = %d, want 50", trialBookingQuota.monthly)
 	}
 }
 
