@@ -14,7 +14,7 @@ type TimeOff = { id: string; startsOn: string; endsOn: string; note: string | nu
 type Row = { works: boolean; start: string; end: string; hasBreak: boolean; breakStart: string; breakEnd: string }
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first
-const small = "rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none"
+const small = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none"
 
 // A professional's own hours (with a lunch break) and days off. Online booking only offers their free times.
 export default function StaffScheduleModal({ member, onClose }: { member: { id: string; name: string }; onClose: () => void }) {
@@ -28,6 +28,9 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
     const [timeOff, setTimeOff] = useState<TimeOff[]>([])
     const [off, setOff] = useState({ startsOn: "", endsOn: "", note: "" })
     const [saving, setSaving] = useState(false)
+    // two tabs: hours are saved with the button; days off are saved as soon as they are added or removed
+    const [tab, setTab] = useState<"hours" | "off">("hours")
+    const [savedState, setSavedState] = useState("") // what is on the server, to know if there is something to save
 
     useEffect(() => {
         let ignore = false
@@ -51,6 +54,7 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
                 if (ignore) return
                 setCustom(sched.custom)
                 setRows(base)
+                setSavedState(JSON.stringify({ custom: sched.custom, rows: base }))
                 setTimeOff(sched.timeOff)
             })
             .catch(() => { if (!ignore) toast.error(tCommon("unexpectedError")) })
@@ -68,7 +72,7 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
             const res = await apiFetch(`/api/v1/team/members/${member.id}/schedule`, { method: "PUT", body: JSON.stringify({ custom, days }) })
             if (!res.ok) { toast.error(apiError(await res.json().catch(() => null), tCommon("unexpectedError"))); return }
             toast.success(t("saved", { name: member.name }))
-            onClose()
+            setSavedState(JSON.stringify({ custom, rows }))
         } catch {
             toast.error(tCommon("unexpectedError"))
         } finally {
@@ -91,6 +95,7 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
         setTimeOff(prev => prev.filter(x => x.id !== id))
     }
 
+    const dirty = !!rows && savedState !== "" && JSON.stringify({ custom, rows }) !== savedState
     const weekday = (d: number) => new Date(2026, 10, 29 + d).toLocaleDateString(locale, { weekday: "short" }) // Nov 29 2026 = Sunday
     const day = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "short" })
     const set = (d: number, patch: Partial<Row>) => rows && setRows({ ...rows, [d]: { ...rows[d], ...patch } })
@@ -98,7 +103,7 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
             <div ref={sheetRef} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true"
-                className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-surface shadow-2xl sm:rounded-2xl">
+                className="max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto rounded-t-2xl border border-border bg-surface shadow-2xl sm:rounded-2xl">
                 <SheetHandle {...dragProps} />
                 <div {...dragProps} className="flex items-start justify-between gap-3 border-b border-border px-6 pt-2 pb-4 sm:pt-5">
                     <div>
@@ -108,7 +113,20 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
                     <button onClick={onClose} aria-label={tCommon("close")} className="hidden text-foreground-muted hover:text-foreground cursor-pointer sm:block"><X className="h-5 w-5" /></button>
                 </div>
 
-                <div className="space-y-6 px-6 py-5">
+                <div role="tablist" className="mx-6 mt-4 flex rounded-lg bg-background p-1">
+                        <button type="button" role="tab" aria-selected={tab === "hours"} onClick={() => setTab("hours")}
+                            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${tab === "hours" ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground"}`}>
+                            {t("tabHours")}
+                        </button>
+                        <button type="button" role="tab" aria-selected={tab === "off"} onClick={() => setTab("off")}
+                            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${tab === "off" ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground"}`}>
+                            {t("timeOffTitle")}
+                        </button>
+                </div>
+
+                {tab === "hours" ? (
+                    <>
+                        <div className="space-y-5 px-6 py-5">
                     <label className="flex cursor-pointer items-start gap-3">
                         <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={custom} onChange={e => setCustom(e.target.checked)} />
                         <span>
@@ -150,14 +168,16 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
                             ))}
                         </ul>
                     )}
-
-                    <div className="flex justify-end gap-2">
-                        <button onClick={onClose} className={secondaryButtonClass}>{tCommon("cancel")}</button>
-                        <button onClick={save} disabled={saving || !rows} className={primaryButtonClass}>{saving ? tCommon("saving") : t("saveHours")}</button>
-                    </div>
-
-                    <div className="border-t border-border pt-5">
-                        <h4 className="text-sm font-semibold text-foreground">{t("timeOffTitle")}</h4>
+                        </div>
+                        {/* footer: only this tab needs saving */}
+                        <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-border bg-surface px-6 py-3">
+                            <span className="text-xs text-foreground-muted">{dirty ? t("unsaved") : t("upToDate")}</span>
+                            <button onClick={save} disabled={saving || !dirty} className={primaryButtonClass}>{saving ? tCommon("saving") : t("saveHours")}</button>
+                        </div>
+                    </>
+                ) : (
+                    <div className="px-6 py-5">
+                    <div>
                         <p className="text-xs text-foreground-muted">{t("timeOffHint")}</p>
                         {timeOff.length > 0 && (
                             <ul className="mt-3 divide-y divide-border rounded-lg border border-border">
@@ -175,18 +195,19 @@ export default function StaffScheduleModal({ member, onClose }: { member: { id: 
                         {/* dates side by side, reason and button full width (the dialog is narrow) */}
                         <div className="mt-3 space-y-2">
                             <div className="grid grid-cols-2 gap-2">
-                                <label className="text-xs text-foreground-muted">{t("from")}
-                                    <input type="date" value={off.startsOn} onChange={e => setOff({ ...off, startsOn: e.target.value })} className={`mt-1 ${inputClass}`} />
+                                <label className="min-w-0 text-xs text-foreground-muted">{t("from")}
+                                    <input type="date" value={off.startsOn} onChange={e => setOff({ ...off, startsOn: e.target.value })} className={`mt-1 ${inputClass} min-w-0 px-3`} />
                                 </label>
-                                <label className="text-xs text-foreground-muted">{t("to")}
-                                    <input type="date" value={off.endsOn} min={off.startsOn} onChange={e => setOff({ ...off, endsOn: e.target.value })} className={`mt-1 ${inputClass}`} />
+                                <label className="min-w-0 text-xs text-foreground-muted">{t("to")}
+                                    <input type="date" value={off.endsOn} min={off.startsOn} onChange={e => setOff({ ...off, endsOn: e.target.value })} className={`mt-1 ${inputClass} min-w-0 px-3`} />
                                 </label>
                             </div>
                             <input placeholder={t("notePlaceholder")} aria-label={t("notePlaceholder")} maxLength={200} value={off.note} onChange={e => setOff({ ...off, note: e.target.value })} className={inputClass} />
                             <button onClick={addOff} disabled={!off.startsOn} className={`${secondaryButtonClass} w-full justify-center`}>{t("addOff")}</button>
                         </div>
                     </div>
-                </div>
+                    </div>
+                )}
             </div>
         </div>
     )

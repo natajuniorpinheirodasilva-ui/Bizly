@@ -198,7 +198,9 @@ export default function Dashboard() {
                     <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" />
                 </div>
             ) : (
-                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
+                    {/* row 1 is only as tall as "next up": the tall day list (spanning both rows) puts its extra
+                        height in row 2, so the numbers sit right under "next up" instead of after a gap */}
                     <div className="space-y-4 lg:col-start-1 lg:row-start-1">
                         {/* next up */}
                         <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">

@@ -4,8 +4,11 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
-## 04/12/2026 — Serviços, folgas e equipe legíveis no celular
+## 04/12/2026 — Serviços, folgas e equipe legíveis no celular; vão no painel
 
+Painel: a primeira linha da grade tem a altura do "próximo atendimento" (os números não descem mais por causa da
+lista do dia). Janela de horários do profissional em duas abas: "Horário" (botão salvar fixo embaixo, só ativo com mudança) e
+"Folgas e férias" (salva ao adicionar/remover); campos de data encolhem no celular.
 Equipe: botões de cada membro quebram linha e a lixeira fica à direita. Lista de serviços: no celular o nome tem a linha toda (até 2 linhas) e duração/preço vão para baixo. Folgas: datas
 lado a lado com rótulo, motivo e botão na largura toda. **Verificado:** tsc, eslint (tela não vista).
 

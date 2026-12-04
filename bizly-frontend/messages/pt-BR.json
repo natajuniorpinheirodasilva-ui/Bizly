@@ -928,7 +928,10 @@
       "from": "De",
       "to": "Até",
       "notePlaceholder": "Motivo (opcional)",
-      "addOff": "Adicionar folga"
+      "addOff": "Adicionar folga",
+      "tabHours": "Horário",
+      "unsaved": "Alterações não salvas",
+      "upToDate": "Tudo salvo"
     }
   },
   "invite": {

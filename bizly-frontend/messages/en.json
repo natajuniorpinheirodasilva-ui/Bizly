@@ -928,7 +928,10 @@
       "from": "From",
       "to": "To",
       "notePlaceholder": "Reason (optional)",
-      "addOff": "Add day off"
+      "addOff": "Add day off",
+      "tabHours": "Hours",
+      "unsaved": "Unsaved changes",
+      "upToDate": "All saved"
     }
   },
   "invite": {
