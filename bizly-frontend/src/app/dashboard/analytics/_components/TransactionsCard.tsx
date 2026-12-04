@@ -182,7 +182,8 @@ export default function TransactionsCard({ money, currency, onChange }: {
                     <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
                     <p className="mt-0.5 text-xs text-foreground-muted">{t("description")}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                {/* narrow phones: the button drops below the filter instead of sticking out of the card */}
+                <div className="flex flex-wrap items-center gap-2">
                     <div role="radiogroup" aria-label={t("filterLabel")} className="flex rounded-lg bg-background p-1">
                         {(["ALL", "INCOME", "EXPENSE"] as const).map(f => (
                             <button key={f} role="radio" aria-checked={filter === f} onClick={() => changeFilter(f)} className={pillClass(filter === f)}>

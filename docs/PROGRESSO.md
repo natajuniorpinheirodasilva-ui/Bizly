@@ -4,6 +4,12 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Botão "Novo lançamento" saía do quadro em celular estreito
+
+No Financeiro, filtros e botão ficavam presos na mesma linha; agora o botão desce quando não cabe.
+**Verificado:** build; varredura de todas as telas do painel em 320, 340 e 360 px sem nada passando da borda
+(conta nova, sem muitos dados).
+
 ## 03/12/2026 — App instalado pede para ativar os avisos
 
 Instalar não liga os avisos (o navegador só pede permissão depois de um toque). Abrindo o Bizly pelo ícone com os
