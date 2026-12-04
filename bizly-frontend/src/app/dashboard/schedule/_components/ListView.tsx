@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Edit, MoreHorizontal, Trash } from "lucide-react"
+import { Check, Edit, Globe, MoreHorizontal, Trash } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -80,7 +80,10 @@ export default function ListView({ appointments, money, onOpen, onEdit, onStatus
                                             <span className="text-foreground-muted">–{apt.endTime}</span>
                                         </td>
                                         <td className="px-5 py-3">
-                                            <p className="font-medium text-foreground">{apt.clientName}</p>
+                                            <p className="flex items-center gap-1.5 font-medium text-foreground">
+                                                {apt.clientName}
+                                                {apt.source === "ONLINE" && <Globe className="h-3.5 w-3.5 text-primary" aria-label={t("details.online")} />}
+                                            </p>
                                             {!apt.customerId && <p className="text-xs text-foreground-muted">{t("walkIn")}</p>}
                                             {apt.clientPhone && <p className="text-xs text-foreground-muted">{apt.clientPhone}</p>}
                                         </td>

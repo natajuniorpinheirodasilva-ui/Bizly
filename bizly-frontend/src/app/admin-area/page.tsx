@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useFormatter, useTranslations } from "next-intl"
-import { LogOut, Search, ShieldCheck, X } from "lucide-react"
+import { Copy, KeyRound, LogOut, MessageCircle, Search, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import Logo from "@/components/Logo"
 import NotFoundView from "@/components/NotFoundView"
@@ -192,6 +192,8 @@ export default function AdminPage() {
                         summary={t("total", { count: companies.total })} />
                 </section>
 
+                <PasswordLink onAuthLost={() => setPhase("code")} onDone={() => void load()} />
+
                 <section>
                     <h2 className="font-display text-lg font-bold text-foreground">{t("feedbackTitle", { count: feedback.total })}</h2>
                     {feedback.items.length === 0 ? (
@@ -295,5 +297,64 @@ function EditDialog({ company, onClose, onSaved, onAuthLost }: { company: Compan
                 </div>
             </form>
         </div>
+    )
+}
+
+// One-time link for a user who forgot the password (there is no e-mail yet): the admin sends it by WhatsApp.
+function PasswordLink({ onAuthLost, onDone }: { onAuthLost: () => void; onDone: () => void }) {
+    const t = useTranslations("admin.passwordLink")
+    const format = useFormatter()
+    const apiError = useApiError()
+    const [form, setForm] = useState({ email: "", reason: "" })
+    const [busy, setBusy] = useState(false)
+    const [link, setLink] = useState<{ url: string; name: string; expiresAt: string } | null>(null)
+    const field = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+
+    async function create(e: React.FormEvent) {
+        e.preventDefault()
+        setBusy(true)
+        const r = await adminFetch("/api/v1/admin/password-reset", { method: "POST", body: JSON.stringify(form) })
+        setBusy(false)
+        if (r.status === 401) { onAuthLost(); return }
+        if (r.status !== 201) { toast.error(apiError(r.data, t("failed"))); return }
+        const d = r.data as { token: string; name: string; expiresAt: string }
+        setLink({ url: `${window.location.origin}/reset/${d.token}`, name: d.name, expiresAt: d.expiresAt })
+        setForm({ email: "", reason: "" })
+        onDone()
+    }
+
+    const message = link && t("message", { name: link.name.split(" ")[0], link: link.url })
+
+    return (
+        <section className="rounded-xl border border-border bg-surface p-5">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-foreground"><KeyRound className="h-5 w-5 text-primary" /> {t("title")}</h2>
+            <p className="mt-1 text-sm text-foreground-muted">{t("hint")}</p>
+            <form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <label className="text-sm text-foreground-muted">{t("email")}
+                    <input type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={`mt-1 ${field}`} />
+                </label>
+                <label className="text-sm text-foreground-muted">{t("reason")}
+                    <input required minLength={3} maxLength={500} value={form.reason} placeholder={t("reasonPlaceholder")}
+                        onChange={e => setForm({ ...form, reason: e.target.value })} className={`mt-1 ${field}`} />
+                </label>
+                <button disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer">{t("create")}</button>
+            </form>
+            {link && message && (
+                <div className="mt-4 rounded-lg border border-primary/30 bg-primary-light p-4 text-sm">
+                    <p className="text-foreground">{t("ready", { name: link.name, until: format.dateTime(new Date(link.expiresAt), { dateStyle: "short", timeStyle: "short" }) })}</p>
+                    <p className="mt-2 break-all font-mono text-xs text-foreground">{link.url}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" onClick={() => navigator.clipboard.writeText(message).then(() => toast.success(t("copied")))}
+                            className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 font-medium text-foreground hover:bg-background cursor-pointer">
+                            <Copy className="h-4 w-4" /> {t("copy")}
+                        </button>
+                        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-700">
+                            <MessageCircle className="h-4 w-4" /> {t("whatsapp")}
+                        </a>
+                    </div>
+                </div>
+            )}
+        </section>
     )
 }

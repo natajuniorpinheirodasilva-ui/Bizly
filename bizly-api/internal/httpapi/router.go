@@ -44,6 +44,14 @@ func NewServer(db *pgxpool.Pool, logger *slog.Logger, jwtSecret string, secureCo
 	}
 }
 
+// DisableRateLimits turns off the public, login and sign-up limits (local end-to-end tests only;
+// config refuses it in production). The admin 2FA limits stay on.
+func (s *Server) DisableRateLimits() {
+	for _, l := range []*rateLimiter{s.publicReads, s.publicBookings, s.loginByIP, s.loginByEmail, s.signupByIP} {
+		l.off = true
+	}
+}
+
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.handleHealth)
@@ -62,6 +70,11 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PATCH /api/v1/admin/companies/{id}/subscription", s.requireAdmin(true, s.handleAdminUpdateSubscription))
 	mux.HandleFunc("GET /api/v1/admin/audit", s.requireAdmin(true, s.handleAdminAudit))
 	mux.HandleFunc("GET /api/v1/admin/feedback", s.requireAdmin(true, s.handleAdminFeedback))
+	mux.HandleFunc("POST /api/v1/admin/password-reset", s.requireAdmin(true, s.handleAdminPasswordReset))
+
+	// one-time password link made by the platform admin (passwordreset.go)
+	mux.HandleFunc("GET /api/v1/password-reset/{token}", s.handleGetPasswordReset)
+	mux.HandleFunc("POST /api/v1/password-reset/{token}", s.handlePasswordReset)
 	// own preferences stay editable even with an inactive subscription
 	mux.HandleFunc("PATCH /api/v1/auth/me", s.requireAuth(s.handleUpdateMe))
 	mux.HandleFunc("GET /api/v1/plans", s.handleListPlans)
@@ -97,6 +110,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/v1/appointments/{id}", s.requireAuth(s.requireWriteAccess(s.handleUpdateAppointment)))
 	mux.HandleFunc("PATCH /api/v1/appointments/{id}/status", s.requireAuth(s.requireWriteAccess(s.handleUpdateAppointmentStatus)))
 	mux.HandleFunc("DELETE /api/v1/appointments/{id}", s.requireAuth(s.requireWriteAccess(s.handleDeleteAppointment)))
+	mux.HandleFunc("POST /api/v1/appointments/{id}/reminder", s.requireAuth(s.requireWriteAccess(s.handleReminderSent)))
+	mux.HandleFunc("GET /api/v1/reminders", s.requireAuth(s.handleListReminders))
 
 	// money: owner and admins only; the dashboard hides the money part from STAFF itself
 	mux.HandleFunc("GET /api/v1/dashboard/stats", s.requireAuth(s.handleDashboardStats))
@@ -136,6 +151,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/public/booking/{slug}/slots", s.handlePublicSlots)
 	mux.HandleFunc("GET /api/v1/public/booking/{slug}/days", s.handlePublicDays)
 	mux.HandleFunc("POST /api/v1/public/booking/{slug}/appointments", s.handlePublicBook)
+	// the client's own link to an appointment (manage.go)
+	mux.HandleFunc("GET /api/v1/public/appointments/{token}", s.handleGetManaged)
+	mux.HandleFunc("POST /api/v1/public/appointments/{token}/cancel", s.handleCancelManaged)
 
 	mux.HandleFunc("GET /api/v1/settings/company", s.requireAuth(s.handleGetCompany))
 	mux.HandleFunc("PUT /api/v1/settings/company", s.requireAuth(s.requireManager(s.requireWriteAccess(s.handleUpdateCompany))))

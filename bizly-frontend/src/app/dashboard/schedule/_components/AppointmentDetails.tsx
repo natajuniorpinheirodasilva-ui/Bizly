@@ -1,6 +1,6 @@
 'use client'
 
-import { Edit, Phone, Mail, StickyNote, Trash, X } from "lucide-react"
+import { Edit, Globe, Phone, Mail, StickyNote, Trash, X } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import type { Appointment, AppointmentStatus } from "./types"
 import { STATUS } from "./types"
@@ -66,6 +66,11 @@ export default function AppointmentDetails({ apt, money, onClose, onEdit, onStat
                     <p className="flex items-center gap-2 text-lg font-semibold text-foreground">
                         {apt.clientName}
                         {!apt.customerId && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-foreground-muted">{t("walkIn")}</span>}
+                        {apt.source === "ONLINE" && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                <Globe className="h-3 w-3" />{t("details.online")}
+                            </span>
+                        )}
                     </p>
                     {apt.clientNotes && (
                         <p className="mt-2 flex gap-2 rounded-lg bg-highlight/40 px-3 py-2 text-sm text-foreground">

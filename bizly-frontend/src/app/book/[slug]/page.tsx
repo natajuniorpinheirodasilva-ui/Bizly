@@ -2,10 +2,10 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { ArrowLeft, CalendarPlus, Check, Download, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, Plus } from "lucide-react"
+import { ArrowLeft, CalendarPlus, Check, Copy, Download, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, Plus, RefreshCw } from "lucide-react"
 import LocaleSwitcher from "@/components/LocaleSwitcher"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
@@ -25,7 +25,9 @@ type Page = {
     staff: Staff[]
     moved?: { slug: string; daysLeft: number } // an old address: go to the new one
 }
-type Confirmation = { company: string; service: string; staff: string; date: string; time: string; endTime: string; price: number; currency: string }
+type Confirmation = { company: string; service: string; staff: string; date: string; time: string; endTime: string; price: number; currency: string; manageToken: string }
+// the appointment being moved (?reschedule=<the client's link token>)
+type Moving = { token: string; date: string; time: string; client: string }
 type Step = "service" | "staff" | "time" | "details"
 
 const ANYONE = ""
@@ -99,6 +101,9 @@ export default function BookingPage() {
     const apiError = useApiError()
 
     const router = useRouter()
+    const search = useSearchParams()
+    const rescheduleToken = search.get("reschedule")
+    const [moving, setMoving] = useState<Moving | null>(null)
     const [page, setPage] = useState<Page | null>(null)
     const [movedDays, setMovedDays] = useState<number | null>(null) // came from an old address
     const [notFound, setNotFound] = useState(false)
@@ -140,6 +145,14 @@ export default function BookingPage() {
                 setPage(data)
                 // one professional: nothing to choose
                 if (data.staff.length === 1) setStaffId(data.staff[0].id)
+                // moving an appointment: same service and professional, straight to the times
+                const wantService = search.get("service"), wantStaff = search.get("staff")
+                if (rescheduleToken && wantService && data.services.some(sv => sv.id === wantService)) {
+                    setServiceId(wantService)
+                    if (wantStaff && data.staff.some(st => st.id === wantStaff)) setStaffId(wantStaff)
+                    else if (data.staff.length > 1) setStaffId(ANYONE)
+                    setStep("time")
+                }
                 const saved = readContact()
                 if (saved) setForm(f => ({ ...f, ...saved }))
             })
@@ -148,6 +161,22 @@ export default function BookingPage() {
         // base follows slug; router is stable
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [base])
+
+    // moving an appointment: what it was, to show while picking the new time
+    useEffect(() => {
+        if (!rescheduleToken) return
+        let ignore = false
+        apiFetch(`/api/v1/public/appointments/${encodeURIComponent(rescheduleToken)}`)
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (ignore || !data) return
+                if (data.changeable) setMoving({ token: rescheduleToken, date: data.date, time: data.time, client: data.client })
+                else router.replace(`/a/${rescheduleToken}`) // cancelled or already past: the link page explains
+            })
+            .catch(() => undefined)
+        return () => { ignore = true }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rescheduleToken])
 
     // days with at least one free time, for this service and professional
     const daysKey = serviceId && staffId !== null ? `${serviceId}|${staffId}|${refresh}` : null
@@ -236,13 +265,16 @@ export default function BookingPage() {
     async function handleBook(e: React.FormEvent) {
         e.preventDefault()
         if (!serviceId || staffId === null || !date || !time) return
-        if (!form.name.trim()) return toast.error(t("nameRequired"))
-        if (!form.phone.trim() && !form.email.trim()) return toast.error(t("contactRequired"))
+        if (!moving && !form.name.trim()) return toast.error(t("nameRequired"))
+        if (!moving && !form.phone.trim() && !form.email.trim()) return toast.error(t("contactRequired"))
         setIsBooking(true)
         try {
             const res = await apiFetch(`${base}/appointments`, {
                 method: "POST",
-                body: JSON.stringify({ serviceId, staffId, date, time, ...form }),
+                // moving: the client stays the same, the API takes them from the old appointment
+                body: JSON.stringify(moving
+                    ? { serviceId, staffId, date, time, notes: form.notes, website: form.website, reschedule: moving.token }
+                    : { serviceId, staffId, date, time, ...form }),
             })
             const data = await res.json().catch(() => null)
             if (!res.ok) {
@@ -253,6 +285,11 @@ export default function BookingPage() {
                     setRefresh(n => n + 1)
                     go("time")
                 }
+                return
+            }
+            if (moving) {
+                setDone(data)
+                window.scrollTo({ top: 0 })
                 return
             }
             try {
@@ -269,6 +306,10 @@ export default function BookingPage() {
     }
 
     function bookAgain() {
+        if (moving) {
+            setMoving(null)
+            router.replace(`/book/${slug}`)
+        }
         setDone(null)
         setServiceId(null)
         setTime(null)
@@ -313,6 +354,12 @@ export default function BookingPage() {
             </header>
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-6 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:pb-12">
                 <div className="min-w-0">
+                    {moving && !done && (
+                        <p role="status" className="mb-5 flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground">
+                            <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            {t("moving.banner", { day: formatDay(moving.date, { weekday: "long", day: "numeric", month: "long" }), time: moving.time })}
+                        </p>
+                    )}
                     {movedDays !== null && (
                         <p role="status" className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
                             {t("movedLink", { days: movedDays })}
@@ -343,6 +390,7 @@ export default function BookingPage() {
     // ---------- done ----------
 
     if (done) {
+        const manageUrl = typeof window !== "undefined" ? `${window.location.origin}/a/${done.manageToken}` : `/a/${done.manageToken}`
         const [h, m] = done.time.split(":").map(Number)
         const [eh, em] = done.endTime.split(":").map(Number)
         const stamp = (hh: number, mm: number) => `${done.date.replaceAll("-", "")}T${String(hh).padStart(2, "0")}${String(mm).padStart(2, "0")}00`
@@ -351,7 +399,7 @@ export default function BookingPage() {
             text: `${done.service} · ${done.company}`,
             dates: `${stamp(h, m)}/${stamp(eh, em)}`,
             ctz: page.timeZone,
-            details: t("done.calendarDetails", { staff: done.staff }),
+            details: `${t("done.calendarDetails", { staff: done.staff })}\n${t("done.calendarManage")} ${manageUrl}`,
             ...(page.company.address ? { location: page.company.address } : {}),
         })}`
         const whatsapp = page.company.phone && `https://wa.me/${whatsappNumber(page.company.phone, page.currency)}?text=${encodeURIComponent(
@@ -361,9 +409,11 @@ export default function BookingPage() {
             <div className="mx-auto max-w-md">
                 <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><Check className="h-5 w-5" strokeWidth={3} /></span>
-                    <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t("done.title")}</h1>
+                    <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{moving ? t("done.movedTitle") : t("done.title")}</h1>
                 </div>
-                <p className="mt-2 text-foreground-muted">{t("done.body", { company: done.company })}</p>
+                <p className="mt-2 text-foreground-muted">{moving
+                    ? t("done.movedBody", { day: formatDay(moving.date, { weekday: "long", day: "numeric", month: "long" }), time: moving.time })
+                    : t("done.body", { company: done.company })}</p>
 
                 {/* the appointment, like the card on the business's schedule */}
                 <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
@@ -382,6 +432,20 @@ export default function BookingPage() {
                     </dl>
                 </div>
 
+                {/* the client's own link: cancel or move it later */}
+                <div className="mt-4 rounded-2xl border border-border bg-surface px-5 py-4">
+                    <p className="text-sm font-medium">{t("done.manageTitle")}</p>
+                    <p className="mt-0.5 text-sm text-foreground-muted">{t("done.manageText")}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                        <a href={manageUrl} className="min-w-0 flex-1 truncate rounded-lg bg-background px-3 py-2 text-sm text-primary underline-offset-2 hover:underline">{manageUrl.replace(/^https?:\/\//, "")}</a>
+                        <button type="button" aria-label={t("done.copy")} title={t("done.copy")}
+                            onClick={() => navigator.clipboard?.writeText(manageUrl).then(() => toast.success(t("done.copied")), () => undefined)}
+                            className="shrink-0 rounded-lg border border-border p-2 text-foreground-muted hover:bg-background hover:text-foreground cursor-pointer">
+                            <Copy className="h-4 w-4" />
+                        </button>
+                    </div>
+                </div>
+
                 <div className="mt-6 space-y-2">
                     <a href={calendar} target="_blank" rel="noreferrer" className={primaryButton}><CalendarPlus className="h-5 w-5" />{t("done.addGoogle")}</a>
                     <button type="button"
@@ -390,7 +454,7 @@ export default function BookingPage() {
                             start: utcStamp(done.date, done.time, page.timeZone),
                             end: utcStamp(done.date, done.endTime, page.timeZone),
                             location: page.company.address ?? undefined,
-                            details: t("done.calendarDetails", { staff: done.staff }),
+                            details: `${t("done.calendarDetails", { staff: done.staff })}\n${t("done.calendarManage")} ${manageUrl}`,
                         })}
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 text-base font-semibold text-foreground transition-colors hover:bg-surface-muted cursor-pointer">
                         <Download className="h-5 w-5" />{t("done.addIcs")}
@@ -620,6 +684,12 @@ export default function BookingPage() {
                     <button type="button" onClick={() => go("time")} className="shrink-0 text-sm font-semibold text-primary hover:underline cursor-pointer">{t("summary.change")}</button>
                 </div>
                 <form onSubmit={handleBook} className="space-y-4">
+                    {moving ? (
+                        <p className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+                            <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <span>{t("moving.confirm", { name: moving.client, day: formatDay(moving.date, { weekday: "short", day: "numeric", month: "short" }), time: moving.time })}</span>
+                        </p>
+                    ) : <>
                     <label className="block">
                         <span className="mb-1.5 block text-sm font-medium">{t("fields.name")}</span>
                         <input className={field} autoComplete="name" required maxLength={120}
@@ -636,6 +706,7 @@ export default function BookingPage() {
                             value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
                     </label>
                     <p className="text-xs text-foreground-muted">{t("contactHint")}</p>
+                    </>}
                     {showNotes ? (
                         <label className="block">
                             <span className="mb-1.5 block text-sm font-medium">{t("fields.notes")} <span className="font-normal text-foreground-muted">{t("fields.optional")}</span></span>
@@ -650,12 +721,14 @@ export default function BookingPage() {
                     {/* honeypot: hidden from people, bots fill it */}
                     <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website"
                         value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} />
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground-muted">
-                        <input type="checkbox" className="h-4 w-4 accent-primary" checked={remember} onChange={e => setRemember(e.target.checked)} />
-                        {t("remember")}
-                    </label>
+                    {!moving && (
+                        <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground-muted">
+                            <input type="checkbox" className="h-4 w-4 accent-primary" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                            {t("remember")}
+                        </label>
+                    )}
                     <button type="submit" disabled={isBooking} className={primaryButton}>
-                        {isBooking ? t("booking") : t("confirmWithPrice", { price: money(service.price) })}
+                        {isBooking ? t("booking") : moving ? t("moving.submit") : t("confirmWithPrice", { price: money(service.price) })}
                     </button>
                 </form>
             </>

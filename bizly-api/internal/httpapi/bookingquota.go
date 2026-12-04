@@ -73,13 +73,15 @@ func newBookingUsage(month string, used int, q bookingQuota, trial, overage bool
 	return u
 }
 
-// countOnlineBookings: online bookings created this month (cancelled ones count: they were booked).
+// countOnlineBookings: online bookings created this month (cancelled ones count: they were booked;
+// a client moving theirs doesn't).
 // Runs inside WithTenant, so RLS limits it to the company.
 func countOnlineBookings(ctx context.Context, tx pgx.Tx, companyID string, now time.Time) (month string, used int, err error) {
 	start := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	err = tx.QueryRow(ctx, `
 		SELECT count(*) FROM appointments
-		WHERE company_id = $1 AND source = 'ONLINE' AND created_at >= $2 AND created_at < $3`,
+		WHERE company_id = $1 AND source = 'ONLINE' AND rescheduled_from IS NULL
+		  AND created_at >= $2 AND created_at < $3`,
 		companyID, start, start.AddDate(0, 1, 0)).Scan(&used)
 	return start.Format("2006-01"), used, err
 }
@@ -111,7 +113,8 @@ func (s *Server) loadBookingUsage(ctx context.Context, tx pgx.Tx, companyID stri
 	// the trial has one quota for its whole length: it doesn't start over when the month turns
 	if status == "TRIALING" && trialEnds != nil {
 		err = tx.QueryRow(ctx, `
-			SELECT count(*) FROM appointments WHERE company_id = $1 AND source = 'ONLINE' AND created_at >= $2`,
+			SELECT count(*) FROM appointments
+			WHERE company_id = $1 AND source = 'ONLINE' AND rescheduled_from IS NULL AND created_at >= $2`,
 			companyID, trialEnds.AddDate(0, 0, -trialDays)).Scan(&used)
 		if err != nil {
 			return bookingUsage{}, err

@@ -63,4 +63,10 @@ func TestLoadDerivesAppURL(t *testing.T) {
 	if _, err := Load(); err == nil {
 		t.Error("a short PROXY_SECRET must be refused")
 	}
+	t.Setenv("PROXY_SECRET", "")
+
+	t.Setenv("NO_RATE_LIMITS", "true")
+	if _, err := Load(); err == nil {
+		t.Error("NO_RATE_LIMITS must be refused in production")
+	}
 }

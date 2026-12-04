@@ -33,9 +33,11 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
   O Next só preenche esse cabeçalho quando ele não vem, e a API confia na última entrada vinda do Next local; sem isso
   o cliente forja o IP e escapa dos limites por IP (o limite por e-mail continua valendo). Se o Next e a API ficarem
   em máquinas diferentes, use o segredo compartilhado (`PROXY_SECRET`, como no `deploy/free`).
-- [ ] **Recuperação de senha** — adiada (01/12): precisa de SMTP / serviço de e-mail. Hoje `/passwordreset` só avisa que não está disponível.
+- [x] **Recuperação de senha sem e-mail** (03/12): o admin gera em `/admin` um link de uso único (24 h) e manda por
+  WhatsApp; `/passwordreset` leva ao suporte. Automático por e-mail só quando houver SMTP (ex.: Resend).
 - [x] **Termos de uso e Política de privacidade** (02/12). Texto não revisado por advogado; configurar `SUPPORT_CONTACT`.
-- [ ] **Contato de suporte** (e-mail ou WhatsApp) na landing, no rodapé e na página de senha.
+- [x] **Contato de suporte** (03/12): WhatsApp no rodapé, na janela de sugestões e na página de senha.
+- [ ] Pôr `NEXT_PUBLIC_SUPPORT_WHATSAPP` (só dígitos, com 55) na Vercel e fazer novo deploy (sem ele o botão some).
 - [ ] **Visual do painel** no mesmo estilo da landing (fonte dos títulos, cor de tinta).
 
 - [x] **Área de administrador** (`/admin`, 02/12): 2FA obrigatório, e-mails só no servidor, auditoria.
@@ -59,7 +61,6 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 - [ ] Integração com o provedor de pagamento (Stripe / Asaas) e webhooks atualizando `subscriptions`.
 - [ ] Ao ligar o pagamento: `trialDays` volta a 14, cota do teste volta a ~50, e os textos de "60 dias" (landing,
   cadastro, termos, README) voltam a 14.
-- [ ] "Esqueci minha senha" (adiado no beta; precisa de serviço de e-mail, ex.: Resend).
 
 ## Idiomas
 
@@ -93,16 +94,19 @@ Quem usa: dono e equipe. Página de agendamento para o cliente final fica para d
 ## Agendamento online
 
 - [x] Link público `/book/{slug}`, configurações, horários livres, proteção por IP e campo-armadilha.
-- [ ] Endereço próprio do link (escolher o slug) e QR code para imprimir.
-- [ ] Mostrar na agenda que o atendimento veio do link (`appointments.source = ONLINE` já é gravado).
-- [ ] Serviços que não aparecem no link (`services.bookable`) e horário/folga por profissional.
-- [ ] Cliente cancelar/remarcar pelo link (precisa de um código de acesso por agendamento).
-- [ ] Aviso ao dono quando chega um agendamento online (junto com o WhatsApp).
-- [ ] Atrás de proxy/CDN: o limite por IP precisa ler o IP encaminhado (`X-Forwarded-For`).
+- [x] Endereço próprio do link (escolher o slug).
+- [ ] QR code do link para imprimir.
+- [x] Selo "Marcado pelo link" na agenda.
+- [x] Horário e folga por profissional.
+- [ ] Serviços que não aparecem no link (`services.bookable`).
+- [x] Cliente cancela/remarca pelo próprio link (`/a/{token}`, assinado; vale até a hora do atendimento).
+- [x] Lembretes de amanhã no painel: um toque abre o WhatsApp com a mensagem e o link do cliente.
+- [ ] Lembrete automático (sem tocar): só com a API oficial do WhatsApp (Meta), que tem custo por conversa.
+- [x] Aviso ao dono/profissional quando o cliente marca, cancela ou remarca (sino + push).
 
 ## Agenda
 
-- [ ] Mostrar o histórico de atendimentos na tela do cliente (a API já tem `GET /appointments?customer_id=`).
+- [x] Histórico de atendimentos ao editar o cliente.
 - [ ] Seletor de clientes da agenda carrega só os 100 mais recentes: trocar por busca na API (`/clients?q=`) ao digitar.
 - [ ] Calendário com uma coluna por profissional (hoje há o filtro por profissional).
 - [ ] Decidir se STAFF vê a agenda de todos ou só a própria (hoje vê e altera a de todos).

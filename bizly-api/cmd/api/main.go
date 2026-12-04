@@ -79,6 +79,10 @@ func run(logger *slog.Logger) error {
 	if len(cfg.AdminEmails) > 0 {
 		logger.Info("admin area on", "admins", len(cfg.AdminEmails))
 	}
+	if cfg.NoRateLimits {
+		api.DisableRateLimits()
+		logger.Warn("rate limits OFF (NO_RATE_LIMITS): local tests only")
+	}
 	api.EnableWebPush(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
 	if cfg.VAPIDPublicKey != "" {
 		logger.Info("web push on")

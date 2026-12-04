@@ -138,11 +138,20 @@ func (s *Server) handlePushUnsubscribe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// newBookingPush describes an online booking, already in the company's time zone.
-type newBookingPush struct {
+// Kinds of bookingEvent; also the notifications.kind values.
+const (
+	eventBooking    = "booking"    // a client booked through the link
+	eventCancel     = "cancel"     // the client cancelled through their link
+	eventReschedule = "reschedule" // the client moved it through their link
+)
+
+// bookingEvent is something a client did through the public link, times in the company's zone.
+type bookingEvent struct {
+	kind                   string
 	companyID, staffID     string
 	client, service, staff string
 	start                  time.Time
+	oldStart               time.Time // reschedule only
 }
 
 type pushMessage struct {
@@ -152,9 +161,9 @@ type pushMessage struct {
 	Tag   string `json:"tag"`
 }
 
-// notifyNewBooking sends in the background to the professional and the company's owners and admins.
-// Failures are only logged: the booking is already saved.
-func (s *Server) notifyNewBooking(b newBookingPush) {
+// notifyBookingEvent sends in the background to the professional and the company's owners and admins.
+// Failures are only logged: the change is already saved.
+func (s *Server) notifyBookingEvent(b bookingEvent) {
 	if s.push == nil {
 		return
 	}
@@ -220,16 +229,37 @@ var (
 	monthsEN   = [12]string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
 )
 
-func bookingPushMessage(b newBookingPush, locale string) pushMessage {
-	m := pushMessage{URL: "/dashboard/schedule?date=" + b.start.Format(dateLayout), Tag: "booking"}
-	if normalizeLocale(locale) == "pt-BR" {
-		m.Title = "Novo agendamento pelo link"
-		m.Body = fmt.Sprintf("%s · %s\n%s, %s às %s com %s", b.client, b.service,
-			weekdaysPT[b.start.Weekday()], b.start.Format("02/01"), b.start.Format("15:04"), b.staff)
-		return m
+func whenPT(t time.Time) string {
+	return fmt.Sprintf("%s, %s às %s", weekdaysPT[t.Weekday()], t.Format("02/01"), t.Format("15:04"))
+}
+
+func whenEN(t time.Time) string {
+	return fmt.Sprintf("%s, %s %d at %s", t.Weekday().String()[:3], monthsEN[t.Month()-1], t.Day(), t.Format("15:04"))
+}
+
+func bookingPushMessage(b bookingEvent, locale string) pushMessage {
+	m := pushMessage{URL: "/dashboard/schedule?date=" + b.start.Format(dateLayout), Tag: b.kind}
+	pt := normalizeLocale(locale) == "pt-BR"
+	when, with := whenEN(b.start), "with"
+	if pt {
+		when, with = whenPT(b.start), "com"
 	}
-	m.Title = "New booking from your link"
-	m.Body = fmt.Sprintf("%s · %s\n%s, %s %d at %s with %s", b.client, b.service,
-		b.start.Weekday().String()[:3], monthsEN[b.start.Month()-1], b.start.Day(), b.start.Format("15:04"), b.staff)
+	switch {
+	case b.kind == eventCancel && pt:
+		m.Title = "Cliente cancelou"
+	case b.kind == eventCancel:
+		m.Title = "Client cancelled"
+	case b.kind == eventReschedule && pt:
+		m.Title = "Cliente remarcou"
+		when = whenPT(b.oldStart) + " → " + when
+	case b.kind == eventReschedule:
+		m.Title = "Client rescheduled"
+		when = whenEN(b.oldStart) + " → " + when
+	case pt:
+		m.Title = "Novo agendamento pelo link"
+	default:
+		m.Title = "New booking from your link"
+	}
+	m.Body = fmt.Sprintf("%s · %s\n%s %s %s", b.client, b.service, when, with, b.staff)
 	return m
 }

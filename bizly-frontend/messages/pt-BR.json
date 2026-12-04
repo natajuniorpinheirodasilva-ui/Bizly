@@ -43,7 +43,9 @@
   "footer": {
     "rights": "© {year} Bizly. Todos os direitos reservados.",
     "terms": "Termos de uso",
-    "privacy": "Privacidade"
+    "privacy": "Privacidade",
+    "support": "Suporte",
+    "supportMessage": "Oi! Preciso de ajuda com o Bizly."
   },
   "auth": {
     "fieldsRequired": "Preencha todos os campos.",
@@ -78,8 +80,26 @@
     },
     "reset": {
       "title": "Esqueceu a senha?",
-      "unavailable": "Ainda não dá para redefinir a senha por e-mail. Esse recurso chega em breve.",
-      "back": "Voltar para o login"
+      "back": "Voltar para o login",
+      "viaSupport": "Fale com o suporte pelo WhatsApp: mandamos um link para você criar uma nova senha.",
+      "talkToSupport": "Falar com o suporte",
+      "supportMessage": "Oi! Esqueci minha senha do Bizly. Meu e-mail é: "
+    },
+    "newPassword": {
+      "loading": "Carregando…",
+      "title": "Nova senha, {name}",
+      "subtitle": "Escolha a senha que você vai usar para entrar.",
+      "password": "Nova senha",
+      "confirm": "Repita a senha",
+      "hint": "Pelo menos 8 caracteres.",
+      "submit": "Salvar e entrar",
+      "saving": "Salvando…",
+      "tooShort": "A senha precisa ter pelo menos 8 caracteres.",
+      "mismatch": "As senhas não são iguais.",
+      "done": "Senha trocada. Entre com a nova senha.",
+      "invalidTitle": "Link inválido ou vencido",
+      "invalidBody": "Este link já foi usado ou passou de 24 horas. Peça outro ao suporte.",
+      "askAgain": "Pedir um novo link"
     }
   },
   "dashboard": {
@@ -167,6 +187,17 @@
       "installTitle": "Instale o Bizly e saiba na hora quando um cliente marcar",
       "installText": "Fica na tela de início como um app, e o celular avisa a cada agendamento novo pelo link.",
       "install": "Instalar"
+    },
+    "reminders": {
+      "title": "Lembretes de amanhã",
+      "progress": "{done} de {total} enviados",
+      "allSent": "{count, plural, one {# lembrete enviado} other {Todos os # enviados}}",
+      "hint": "Toque em Enviar: o WhatsApp abre com a mensagem pronta e o link para o cliente remarcar ou cancelar.",
+      "noPhone": "Sem telefone",
+      "sent": "Enviado",
+      "resend": "Enviar de novo",
+      "send": "Enviar",
+      "message": "Oi, {name}! Passando para lembrar do seu horário amanhã ({day}) às {time} na {company}: {service}{hasStaff, select, yes { com {staff}} other {}}.\n\nSe precisar remarcar ou cancelar: {link}"
     }
   },
   "settings": {
@@ -480,7 +511,16 @@
       "inactive": "Inativos",
       "all": "Todos"
     },
-    "duplicatePhone": "{name} já usa esse telefone. Salvar mesmo assim? (Use só se for outra pessoa, como um filho.)"
+    "duplicatePhone": "{name} já usa esse telefone. Salvar mesmo assim? (Use só se for outra pessoa, como um filho.)",
+    "history": {
+      "title": "Histórico",
+      "empty": "Nenhum atendimento ainda.",
+      "visits": "Atendimentos",
+      "spent": "Gastou",
+      "last": "Última vez",
+      "noShows": "{count, plural, one {Faltou # vez} other {Faltou # vezes}}",
+      "more": "{count, plural, one {e mais # atendimento} other {e mais # atendimentos}}"
+    }
   },
   "errors": {
     "internal_error": "Algo deu errado do nosso lado. Tente novamente.",
@@ -637,7 +677,8 @@
       "step_up_required": "Digite o código de 6 dígitos.",
       "bad_code": "Código inválido ou já usado.",
       "invalid": "Plano, status ou data inválidos.",
-      "reason_required": "Escreva um motivo (3 a 500 caracteres)."
+      "reason_required": "Escreva um motivo (3 a 500 caracteres).",
+      "user_not_found": "Nenhuma conta com esse e-mail."
     },
     "not_found": "Não encontrado.",
     "feedback": {
@@ -648,6 +689,13 @@
     "push": {
       "off": "Os avisos não estão disponíveis.",
       "invalid": "Não foi possível ativar os avisos neste navegador."
+    },
+    "manage": {
+      "not_found": "Este link não existe ou não vale mais.",
+      "closed": "Este horário não pode mais ser alterado."
+    },
+    "password_reset": {
+      "invalid": "Link inválido, já usado ou vencido."
     }
   },
   "schedule": {
@@ -724,7 +772,8 @@
     "details": {
       "dialogLabel": "Agendamento de {name}",
       "changeStatus": "Mudar status",
-      "withStaff": "Com {name}"
+      "withStaff": "Com {name}",
+      "online": "Marcado pelo link"
     },
     "form": {
       "newTitle": "Novo agendamento",
@@ -1189,12 +1238,24 @@
       "whatsappMessage": "Olá! Acabei de marcar {service} para {day}, às {time}.",
       "again": "Marcar outro horário",
       "calendarDetails": "Com {staff}. Agendado pelo link de agendamento online.",
-      "addIcs": "Adicionar ao iPhone / Outlook"
+      "addIcs": "Adicionar ao iPhone / Outlook",
+      "movedTitle": "Horário remarcado",
+      "movedBody": "O horário de {day} às {time} foi cancelado e este ficou no lugar.",
+      "manageTitle": "Precisa mudar?",
+      "manageText": "Guarde este link: por ele você remarca ou cancela até a hora do atendimento.",
+      "copy": "Copiar link",
+      "copied": "Link copiado",
+      "calendarManage": "Para remarcar ou cancelar: "
     },
     "notFoundTitle": "Página de agendamento não encontrada",
     "notFoundBody": "Este link não existe ou o agendamento online está desligado. Fale direto com o estabelecimento.",
     "poweredBy": "Agendamento online por <brand>Bizly</brand>",
-    "movedLink": "Este link é antigo e para de funcionar em {days, plural, one {# dia} other {# dias}}. Salve este endereço ou peça ao estabelecimento o link atual."
+    "movedLink": "Este link é antigo e para de funcionar em {days, plural, one {# dia} other {# dias}}. Salve este endereço ou peça ao estabelecimento o link atual.",
+    "moving": {
+      "banner": "Você está remarcando o horário de {day} às {time}. Escolha o novo horário.",
+      "confirm": "{name}, o horário de {day} às {time} será cancelado e trocado por este.",
+      "submit": "Confirmar novo horário"
+    }
   },
   "bookingQuota": {
     "warning": "Você já usou {used} dos {quota} agendamentos online incluídos neste mês.",
@@ -1701,7 +1762,8 @@
     "actions": {
       "2fa_ok": "Entrou no admin",
       "2fa_failed": "Código errado no admin",
-      "subscription_update": "Assinatura alterada"
+      "subscription_update": "Assinatura alterada",
+      "password_reset_link": "Link de senha gerado"
     },
     "plans": {
       "SOLO": "Solo",
@@ -1725,7 +1787,21 @@
     "saved": "Assinatura alterada.",
     "saveFailed": "Não foi possível salvar.",
     "feedbackTitle": "Sugestões e problemas ({count})",
-    "feedbackEmpty": "Nenhuma mensagem ainda."
+    "feedbackEmpty": "Nenhuma mensagem ainda.",
+    "passwordLink": {
+      "title": "Trocar senha de usuário",
+      "hint": "Gera um link de uso único que vale 24 horas. Mande por WhatsApp para a pessoa: ela escolhe a nova senha e é desconectada dos outros aparelhos.",
+      "email": "E-mail da conta",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Ex.: pediu no WhatsApp",
+      "create": "Gerar link",
+      "failed": "Não deu para gerar o link.",
+      "ready": "Link para {name}, vale até {until}:",
+      "message": "Oi, {name}! Aqui está o link para criar uma nova senha no Bizly (vale 24 horas e só funciona uma vez): {link}",
+      "copy": "Copiar mensagem",
+      "copied": "Mensagem copiada",
+      "whatsapp": "Abrir no WhatsApp"
+    }
   },
   "notFound": {
     "eyebrow": "Erro 404",
@@ -1748,7 +1824,9 @@
     "placeholder": "Ex.: queria ver a agenda da semana no celular…",
     "send": "Enviar",
     "sending": "Enviando…",
-    "sent": "Recebemos, obrigado! Isso ajuda muito."
+    "sent": "Recebemos, obrigado! Isso ajuda muito.",
+    "urgent": "Urgente? <link>Fale com a gente no WhatsApp</link>.",
+    "supportMessage": "Oi! Preciso de ajuda com o Bizly."
   },
   "notifications": {
     "button": "Notificações",
@@ -1761,7 +1839,10 @@
     "pushEnable": "Ativar",
     "pushInstallHint": "No iPhone, instale o Bizly na tela de início para receber no celular.",
     "howTo": "Como fazer",
-    "now": "agora"
+    "now": "agora",
+    "cancel": "<b>{client}</b> cancelou {service}",
+    "reschedule": "<b>{client}</b> remarcou {service}",
+    "moved": "{oldDay} {oldTime} → {day} {time} com {staff}"
   },
   "device": {
     "pushTitle": "Avisos de novos agendamentos",
@@ -1792,5 +1873,30 @@
       "enable": "Ativar avisos",
       "later": "Agora não"
     }
+  },
+  "manage": {
+    "poweredBy": "Agendamento online por <brand>Bizly</brand>",
+    "notFoundTitle": "Link inválido",
+    "notFoundBody": "Este link não existe ou não vale mais. Fale com o estabelecimento.",
+    "title": "Olá, {name}!",
+    "cancelledTitle": "Horário cancelado",
+    "cancelledBody": "Este horário foi cancelado. Se quiser, marque outro com {company}.",
+    "pastTitle": "Este horário já passou",
+    "pastBody": "Não dá mais para remarcar ou cancelar por aqui. Fale com o estabelecimento se precisar.",
+    "until": "até {time}",
+    "service": "Serviço",
+    "staff": "Profissional",
+    "price": "Valor",
+    "where": "Onde",
+    "reschedule": "Remarcar",
+    "cancel": "Cancelar horário",
+    "cancelConfirm": "Cancelar o horário de {day} às {time}?",
+    "cancelYes": "Sim, cancelar",
+    "cancelNo": "Voltar",
+    "cancelling": "Cancelando…",
+    "cancelFailed": "Não deu para cancelar. Tente de novo.",
+    "bookAgain": "Marcar outro horário",
+    "whatsapp": "Falar com o estabelecimento no WhatsApp",
+    "whatsappMessage": "Olá! Sobre o meu horário de {service} em {day}, às {time}:"
   }
 }

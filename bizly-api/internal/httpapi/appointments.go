@@ -109,6 +109,9 @@ type appointmentRow struct {
 	PriceCents  int64     `db:"price_cents"`
 	Status      string    `db:"status"`
 	Notes       *string   `db:"notes"`
+	Source      string    `db:"source"`
+	// a WhatsApp reminder was sent (the panel's list of tomorrow's reminders)
+	ReminderSentAt *time.Time `db:"reminder_sent_at"`
 }
 
 // Field names follow what the schedule screen already reads (camelCase).
@@ -130,6 +133,9 @@ type appointmentResponse struct {
 	Price       float64 `json:"price"`
 	Status      string  `json:"status"`
 	Notes       *string `json:"notes"`
+	// ONLINE = booked by the client through the link; STAFF = by the team in the panel
+	Source         string     `json:"source"`
+	ReminderSentAt *time.Time `json:"reminderSentAt"`
 }
 
 func (r appointmentRow) response(loc *time.Location) appointmentResponse {
@@ -152,6 +158,9 @@ func (r appointmentRow) response(loc *time.Location) appointmentResponse {
 		Price:       centsToAmount(r.PriceCents),
 		Status:      r.Status,
 		Notes:       r.Notes,
+		Source:      r.Source,
+
+		ReminderSentAt: r.ReminderSentAt,
 	}
 }
 
@@ -161,7 +170,7 @@ const appointmentSelect = `
 	       c.email AS client_email, c.phone AS client_phone, c.notes AS client_notes,
 	       a.service_id, s.name AS service_name,
 	       a.staff_user_id AS staff_id, u.name AS staff_name,
-	       a.starts_at, a.ends_at, a.price_cents, a.status, a.notes
+	       a.starts_at, a.ends_at, a.price_cents, a.status, a.notes, a.source, a.reminder_sent_at
 	FROM appointments a
 	JOIN services s ON s.id = a.service_id
 	LEFT JOIN customers c ON c.id = a.customer_id

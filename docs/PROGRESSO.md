@@ -4,6 +4,16 @@ O que mudou desde a tag `before-claude` (30/11/2026), mais recente primeiro. Cad
 verificado. Detalhes de implementação ficam no `git log` / `git show`; decisões pendentes, em [REVISAR.md](REVISAR.md);
 o estado atual, em [CONTEXTO.md](CONTEXTO.md).
 
+## 03/12/2026 — Lembretes, cliente remarca/cancela pelo link, senha pelo suporte, histórico
+
+Cada agendamento tem um link do cliente (`/a/...`) para remarcar ou cancelar até a hora; o dono recebe aviso no sino.
+No "Seu dia", "Lembretes de amanhã": um toque abre o WhatsApp com a mensagem e esse link. Sem e-mail, o admin gera em
+`/admin` um link de senha de uso único (24 h) para mandar por WhatsApp; botão de suporte no rodapé e na página de senha.
+Histórico ao editar o cliente e selo "Marcado pelo link" na agenda. Remarcar não gasta a cota do link.
+**Verificado:** go vet, testes, tsc, eslint, build; ponta a ponta numa instância isolada: lembretes (profissional vê só
+os dele), link adulterado ou de outra empresa dá 404, remarcar/cancelar (tela e API), cota, link de senha (derruba
+sessões, uso único) e as telas no celular.
+
 ## 03/12/2026 — Botão "Novo lançamento" saía do quadro em celular estreito
 
 No Financeiro, filtros e botão ficavam presos na mesma linha; agora o botão desce quando não cabe.

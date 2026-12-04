@@ -7,6 +7,7 @@ import { MessageSquarePlus, X } from "lucide-react"
 import { toast } from "sonner"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
+import { supportWhatsApp } from "@/lib/support"
 
 const MAX = 2000
 
@@ -20,6 +21,7 @@ export default function FeedbackButton() {
     const [open, setOpen] = useState(false)
     const [message, setMessage] = useState("")
     const [sending, setSending] = useState(false)
+    const support = supportWhatsApp(t("supportMessage"))
 
     async function send(e: React.FormEvent) {
         e.preventDefault()
@@ -62,6 +64,11 @@ export default function FeedbackButton() {
                         <textarea autoFocus rows={5} maxLength={MAX} value={message} onChange={e => setMessage(e.target.value)}
                             placeholder={t("placeholder")} aria-label={t("title")}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-foreground-subtle focus:border-primary focus:outline-none" />
+                        {support && (
+                            <p className="text-sm text-foreground-muted">
+                                {t.rich("urgent", { link: chunks => <a href={support} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{chunks}</a> })}
+                            </p>
+                        )}
                         <div className="flex items-center justify-between gap-3">
                             <span className="text-xs text-foreground-subtle">{message.length}/{MAX}</span>
                             <button type="submit" disabled={sending || !message.trim()}

@@ -36,7 +36,7 @@ func TestValidPushEndpoint(t *testing.T) {
 }
 
 func TestBookingPushMessage(t *testing.T) {
-	b := newBookingPush{client: "Ana", service: "Corte", staff: "Lucas",
+	b := bookingEvent{kind: eventBooking, client: "Ana", service: "Corte", staff: "Lucas",
 		start: time.Date(2026, 12, 3, 10, 30, 0, 0, time.UTC)} // a Thursday
 	pt := bookingPushMessage(b, "pt-BR")
 	if pt.Body != "Ana · Corte\nqui, 03/12 às 10:30 com Lucas" || pt.URL != "/dashboard/schedule?date=2026-12-03" {

@@ -8,6 +8,7 @@ import { SheetHandle, useSheetDrag } from "@/components/ui/useSheetDrag"
 import { apiFetch } from "@/lib/api"
 import { useApiError } from "@/lib/apiError"
 import ExportDialog from "@/components/ExportDialog"
+import ClientHistory from "./_components/ClientHistory"
 import { useSession } from "@/components/Session"
 import { useLocale, useTranslations } from "next-intl"
 import { toast } from "sonner"
@@ -471,6 +472,13 @@ export default function ClientsPage() {
                                     />
                                     <p className="mt-1.5 text-xs text-foreground-muted">{t("fields.notesHint")}</p>
                                 </div>
+
+                                {editing && (
+                                    <div>
+                                        <p className="mb-2 text-sm font-medium text-foreground">{t("history.title")}</p>
+                                        <ClientHistory clientId={editing.id} />
+                                    </div>
+                                )}
 
                                 {editing && (
                                     <div>

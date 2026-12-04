@@ -13,12 +13,15 @@ Atualizado em 03/12/2026. Resume as decisões tomadas até aqui, o estado do có
 **Beta com barbeiros (desde 03/12):** o dono vai mandar para alguns barbeiros testarem; ninguém paga agora. Teste de
 60 dias (cota de 300 agendamentos pelo link no teste), botão "Sugestão ou problema" (lido no admin) e primeiros passos
 no painel. Agendamento pelo link avisa no sino do painel e por push no celular; o painel instala como app (PWA).
-Para o push valer no ar, o dono precisa pôr `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` no Render (`deploy/free/README.md`).
+Cada agendamento tem o link do cliente (`/a/{token}`) para remarcar/cancelar, mandado nos "Lembretes de amanhã"
+(toque abre o WhatsApp, sem API da Meta). Senha esquecida: o admin gera um link em `/admin` e manda por WhatsApp.
+Para valer no ar, o dono precisa pôr `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` no Render e `NEXT_PUBLIC_SUPPORT_WHATSAPP`
+na Vercel (`deploy/free/README.md`).
 Resumo para quem chega agora: [README.md](../README.md).
 
 **Próximo:** ouvir o beta. Depois: pagamento (gateway ainda não escolhido; montar trocável, começando pelo Asaas em
 modo de teste, sem conta por enquanto; ao ligar, o teste volta a 14 dias), colocar numa VPS (`deploy/oracle/` serve para qualquer Ubuntu) e visual do painel no
-estilo da landing. Recuperação de senha adiada até ter SMTP; lembrete no WhatsApp (API da Meta) adiado a pedido do usuário.
+estilo da landing. Senha por e-mail só com SMTP; lembrete automático (API da Meta) adiado a pedido do usuário.
 
 Feito em 02–03/12: no ar grátis para demonstração com `deploy/free/` (Neon + Render + Vercel), área de admin com
 2FA, página 404 própria (o /admin parece uma URL qualquer), link de agendamento só liga com horário, serviço e
@@ -162,8 +165,11 @@ O backend Python foi removido. Para consultar uma regra antiga:
   objeto novo apaga as chaves que já existiam (aconteceu com `errors.staff.not_found`). Conferir chaves perdidas
   contra o `HEAD` antes de terminar. O mesmo vale para arquivo "novo": se o `git status` mostrar `M` num arquivo que
   você achou que estava criando (ex.: `slug_test.go`), ele já existia e foi sobrescrito.
-- Teste de carga/seed pela API batendo no limite por IP: a API confia no `X-Forwarded-For` vindo de 127.0.0.1, então
-  mande um IP diferente por "cliente" nesse cabeçalho.
+- Teste de ponta a ponta batendo nos limites (login 10 por e-mail, agendamento 5 por IP...): subir a API de teste
+  com `NO_RATE_LIMITS=true` (recusado em produção). Para testar os próprios limites, mande um IP diferente por
+  "cliente" no `X-Forwarded-For` (a API confia nele vindo de 127.0.0.1).
+- Remarcação (`appointments.rescheduled_from`) não conta na cota: toda contagem de `source = 'ONLINE'` precisa do
+  `rescheduled_from IS NULL`.
 - Profissional: horários próprios e folgas viram "ocupado" em `staffUnavailability` (o `computeSlots` não muda).
   Permissões da equipe (`permissions.go`): `requireClientExport` e `checkOwnSchedule`, sempre na API.
 - Ligar o **Auto Save** do VS Code: várias vezes a mudança não estava salva.
@@ -183,7 +189,9 @@ O backend Python foi removido. Para consultar uma regra antiga:
 
 - Segunda API: `HTTP_ADDR=127.0.0.1:8091 EMBEDDED_PG_PORT=5444 EMBEDDED_PG_DIR=tmp/<pasta>` (copiar `.data/cache`
   antes, para não baixar o Postgres de novo). Arquivos de teste em `bizly-api/tmp/`, apagar no fim.
-- Front: `API_URL=http://127.0.0.1:8091 npx next build` (o destino do `/api` é fixado no build) e `next start -p 3001`.
+- Front: `API_URL=http://127.0.0.1:8091 npx next build` (o destino do `/api` é fixado no build) e
+  `API_URL=http://127.0.0.1:8091 npx next start -p 3001` (o `proxy.ts` lê o `API_URL` na hora: sem ele, o `/admin`
+  pergunta à API da 8080 e dá 404). O admin é `/admin`, não `/admin-area`.
 - Prints: Playwright do Python com `channel="msedge"` (não baixa navegador). No Edge headless puro, larguras abaixo de
   500 px saem cortadas; no Playwright 390 px funciona.
 - No fim, derrubar 3001/8091/5444 e apagar `tmp/`. Nunca derrubar 8080/5433 sem perguntar. Matar a API com

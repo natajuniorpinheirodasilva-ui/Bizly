@@ -49,6 +49,7 @@ var (
 	errAdminBadCode          = apiError{"admin.bad_code", "Invalid or already used code"}
 	errAdminInvalid          = apiError{"admin.invalid", "Invalid plan, status or date"}
 	errAdminReason           = apiError{"admin.reason_required", "Write a reason (3 to 500 characters)"}
+	errAdminUserNotFound     = apiError{"admin.user_not_found", "No account with this e-mail"}
 	errClientNotesTooLong    = apiError{"client.notes_too_long", "Notes can have at most 1000 characters"}
 	// 409 with params.name: another client has this phone; resend with confirmDuplicatePhone to save anyway
 	errClientPhoneExists = apiError{"client.phone_exists", "Another client already has this phone"}
@@ -79,6 +80,9 @@ var (
 	errFeedbackTooMany              = apiError{"feedback.too_many", "Too many messages today; try again tomorrow"}
 	errPushOff                      = apiError{"push.off", "Notifications are not available"}
 	errPushInvalid                  = apiError{"push.invalid", "This browser's notification subscription is not valid"}
+	errManageNotFound               = apiError{"manage.not_found", "Appointment not found; ask the business for a new link"}
+	errManageClosed                 = apiError{"manage.closed", "This appointment can no longer be changed online"}
+	errPasswordResetInvalid         = apiError{"password_reset.invalid", "This link is invalid, expired or was already used; ask for a new one"}
 	errAppointmentInvalidRange      = apiError{"appointment.invalid_range", "Invalid period. Use start and end as YYYY-MM-DD, with end after start"}
 	errAppointmentRangeTooLong      = apiError{"appointment.range_too_long", "The period can't be longer than 93 days"}
 	errStaffNotFound                = apiError{"staff.not_found", "Professional not found in this business"}

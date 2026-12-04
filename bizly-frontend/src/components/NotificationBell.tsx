@@ -9,8 +9,9 @@ import { apiFetch } from "@/lib/api"
 import { registerServiceWorker } from "@/lib/push"
 import { usePush } from "@/components/ThisDevice"
 
-type BookingData = { client: string; service: string; staff: string; date: string; time: string }
-type Notice = { id: string; kind: "booking"; data: BookingData; read: boolean; createdAt: string }
+type BookingData = { client: string; service: string; staff: string; date: string; time: string; oldDate?: string; oldTime?: string }
+// booking: a client booked through the link; cancel / reschedule: they used their own appointment link
+type Notice = { id: string; kind: "booking" | "cancel" | "reschedule"; data: BookingData; read: boolean; createdAt: string }
 
 const POLL_MS = 60_000
 
@@ -137,10 +138,12 @@ export default function NotificationBell() {
                                         <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${fresh.has(n.id) ? "bg-primary" : "bg-transparent"}`} aria-hidden />
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-sm text-foreground">
-                                                {t.rich("booking", { client: n.data.client, service: n.data.service, b: c => <strong className="font-semibold">{c}</strong> })}
+                                                {t.rich(n.kind, { client: n.data.client, service: n.data.service, b: c => <strong className="font-semibold">{c}</strong> })}
                                             </span>
-                                            <span className="mt-0.5 block text-sm text-foreground-muted">
-                                                {t("when", { day: shortDay(n.data.date, locale), time: n.data.time, staff: n.data.staff })}
+                                            <span className={`mt-0.5 block text-sm ${n.kind === "cancel" ? "text-foreground-subtle line-through" : "text-foreground-muted"}`}>
+                                                {n.kind === "reschedule" && n.data.oldDate && n.data.oldTime
+                                                    ? t("moved", { oldDay: shortDay(n.data.oldDate, locale), oldTime: n.data.oldTime, day: shortDay(n.data.date, locale), time: n.data.time, staff: n.data.staff })
+                                                    : t("when", { day: shortDay(n.data.date, locale), time: n.data.time, staff: n.data.staff })}
                                             </span>
                                             <span className="mt-1 block text-xs text-foreground-subtle">{ago(n.createdAt, locale, t("now"))}</span>
                                         </span>

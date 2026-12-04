@@ -53,6 +53,10 @@ type Config struct {
 	VAPIDPublicKey  string
 	VAPIDPrivateKey string
 	VAPIDSubject    string
+
+	// NoRateLimits (NO_RATE_LIMITS=true) turns the per-IP/per-account limits off for local end-to-end
+	// tests. Refused outside development with the embedded Postgres.
+	NoRateLimits bool
 }
 
 func Load() (Config, error) {
@@ -92,6 +96,11 @@ func Load() (Config, error) {
 		}
 		cfg.OwnerDatabaseURL = postgresURL(cfg.OwnerUser, cfg.OwnerPassword, cfg.EmbeddedPGPort, cfg.DBName)
 		cfg.AppDatabaseURL = postgresURL(cfg.AppUser, cfg.AppPassword, cfg.EmbeddedPGPort, cfg.DBName)
+	}
+
+	cfg.NoRateLimits = os.Getenv("NO_RATE_LIMITS") == "true"
+	if cfg.NoRateLimits && (cfg.Env == "production" || !cfg.EmbeddedPG) {
+		return Config{}, errors.New("NO_RATE_LIMITS is only for local tests (embedded Postgres, not production)")
 	}
 
 	if !cfg.EmbeddedPG && cfg.AppDatabaseURL == "" && cfg.OwnerDatabaseURL != "" && cfg.AppPassword != "" {

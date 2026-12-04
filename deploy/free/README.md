@@ -60,6 +60,8 @@ Se o Render deu um endereço diferente de `https://bizly-api.onrender.com`, troq
 3. Crie as **Environment Variables**:
    - `API_URL` = `https://bizly-api.onrender.com`, usado pela landing para ler os preços;
    - `ORIGIN_SECRET` = o `PROXY_SECRET` copiado do Render.
+   - `NEXT_PUBLIC_SUPPORT_WHATSAPP` = seu WhatsApp de suporte, só dígitos com 55 (ex.: `5511999998888`). Aparece no
+     rodapé, nas sugestões e em "Esqueci a senha". Sem ele o botão some. Mudou o número: faça um novo deploy.
 4. Clique em **Deploy**. O site fica em `https://<projeto>.vercel.app`.
 
 **Como funciona:** o navegador só fala com a Vercel. As chamadas `/api/*` são repassadas para o Render pelo

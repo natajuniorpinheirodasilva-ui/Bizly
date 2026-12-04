@@ -43,7 +43,9 @@
   "footer": {
     "rights": "© {year} Bizly. All rights reserved.",
     "terms": "Terms of use",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "support": "Support",
+    "supportMessage": "Hi! I need help with Bizly."
   },
   "auth": {
     "fieldsRequired": "Please fill in all fields.",
@@ -78,8 +80,26 @@
     },
     "reset": {
       "title": "Forgot your password?",
-      "unavailable": "Resetting your password by email isn't available yet. It's coming soon.",
-      "back": "Back to login"
+      "back": "Back to login",
+      "viaSupport": "Message support on WhatsApp: we'll send you a link to set a new password.",
+      "talkToSupport": "Contact support",
+      "supportMessage": "Hi! I forgot my Bizly password. My e-mail is: "
+    },
+    "newPassword": {
+      "loading": "Loading…",
+      "title": "New password, {name}",
+      "subtitle": "Choose the password you'll sign in with.",
+      "password": "New password",
+      "confirm": "Repeat the password",
+      "hint": "At least 8 characters.",
+      "submit": "Save and sign in",
+      "saving": "Saving…",
+      "tooShort": "The password needs at least 8 characters.",
+      "mismatch": "The passwords don't match.",
+      "done": "Password changed. Sign in with the new one.",
+      "invalidTitle": "Invalid or expired link",
+      "invalidBody": "This link was already used or is older than 24 hours. Ask support for a new one.",
+      "askAgain": "Ask for a new link"
     }
   },
   "dashboard": {
@@ -167,6 +187,17 @@
       "installTitle": "Install Bizly and know right away when a client books",
       "installText": "It sits on your home screen like an app, and your phone alerts you to every new booking from your link.",
       "install": "Install"
+    },
+    "reminders": {
+      "title": "Tomorrow's reminders",
+      "progress": "{done} of {total} sent",
+      "allSent": "{count, plural, one {# reminder sent} other {All # sent}}",
+      "hint": "Tap Send: WhatsApp opens with the message ready and a link for the client to reschedule or cancel.",
+      "noPhone": "No phone",
+      "sent": "Sent",
+      "resend": "Send again",
+      "send": "Send",
+      "message": "Hi {name}! A reminder of your appointment tomorrow ({day}) at {time} at {company}: {service}{hasStaff, select, yes { with {staff}} other {}}.\n\nNeed to reschedule or cancel? {link}"
     }
   },
   "settings": {
@@ -480,7 +511,16 @@
       "inactive": "Inactive",
       "all": "All"
     },
-    "duplicatePhone": "{name} already uses this phone. Save anyway? (Only if it's someone else, like a child.)"
+    "duplicatePhone": "{name} already uses this phone. Save anyway? (Only if it's someone else, like a child.)",
+    "history": {
+      "title": "History",
+      "empty": "No appointments yet.",
+      "visits": "Visits",
+      "spent": "Spent",
+      "last": "Last visit",
+      "noShows": "{count, plural, one {Missed # time} other {Missed # times}}",
+      "more": "{count, plural, one {and # more appointment} other {and # more appointments}}"
+    }
   },
   "errors": {
     "internal_error": "Something went wrong on our side. Please try again.",
@@ -637,7 +677,8 @@
       "step_up_required": "Enter the 6-digit code.",
       "bad_code": "Invalid or already used code.",
       "invalid": "Invalid plan, status or date.",
-      "reason_required": "Write a reason (3 to 500 characters)."
+      "reason_required": "Write a reason (3 to 500 characters).",
+      "user_not_found": "No account with that e-mail."
     },
     "not_found": "Not found.",
     "feedback": {
@@ -648,6 +689,13 @@
     "push": {
       "off": "Alerts aren't available.",
       "invalid": "Couldn't turn on alerts in this browser."
+    },
+    "manage": {
+      "not_found": "This link doesn't exist or is no longer valid.",
+      "closed": "This appointment can no longer be changed."
+    },
+    "password_reset": {
+      "invalid": "Invalid, used or expired link."
     }
   },
   "schedule": {
@@ -724,7 +772,8 @@
     "details": {
       "dialogLabel": "Appointment with {name}",
       "changeStatus": "Change status",
-      "withStaff": "With {name}"
+      "withStaff": "With {name}",
+      "online": "Booked through the link"
     },
     "form": {
       "newTitle": "New appointment",
@@ -1189,12 +1238,24 @@
       "whatsappMessage": "Hi! I just booked {service} for {day} at {time}.",
       "again": "Book another time",
       "calendarDetails": "With {staff}. Booked through the online booking link.",
-      "addIcs": "Add to iPhone / Outlook"
+      "addIcs": "Add to iPhone / Outlook",
+      "movedTitle": "Appointment moved",
+      "movedBody": "Your {day} at {time} appointment was cancelled and replaced by this one.",
+      "manageTitle": "Need to change it?",
+      "manageText": "Keep this link: you can reschedule or cancel with it until the appointment starts.",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "calendarManage": "To reschedule or cancel: "
     },
     "notFoundTitle": "Booking page not found",
     "notFoundBody": "This link doesn't exist or online booking is turned off. Contact the business directly.",
     "poweredBy": "Online booking by <brand>Bizly</brand>",
-    "movedLink": "This link is old and stops working in {days, plural, one {# day} other {# days}}. Save this address or ask the business for its current link."
+    "movedLink": "This link is old and stops working in {days, plural, one {# day} other {# days}}. Save this address or ask the business for its current link.",
+    "moving": {
+      "banner": "You're rescheduling your {day} at {time} appointment. Pick the new time.",
+      "confirm": "{name}, your {day} at {time} appointment will be cancelled and replaced by this one.",
+      "submit": "Confirm new time"
+    }
   },
   "bookingQuota": {
     "warning": "You've used {used} of the {quota} online bookings included this month.",
@@ -1701,7 +1762,8 @@
     "actions": {
       "2fa_ok": "Opened admin",
       "2fa_failed": "Wrong admin code",
-      "subscription_update": "Subscription changed"
+      "subscription_update": "Subscription changed",
+      "password_reset_link": "Password link created"
     },
     "plans": {
       "SOLO": "Solo",
@@ -1725,7 +1787,21 @@
     "saved": "Subscription changed.",
     "saveFailed": "Couldn't save.",
     "feedbackTitle": "Suggestions and problems ({count})",
-    "feedbackEmpty": "No messages yet."
+    "feedbackEmpty": "No messages yet.",
+    "passwordLink": {
+      "title": "Reset a user's password",
+      "hint": "Creates a one-time link valid for 24 hours. Send it by WhatsApp: they pick a new password and are signed out of other devices.",
+      "email": "Account e-mail",
+      "reason": "Reason",
+      "reasonPlaceholder": "E.g. asked on WhatsApp",
+      "create": "Create link",
+      "failed": "Couldn't create the link.",
+      "ready": "Link for {name}, valid until {until}:",
+      "message": "Hi {name}! Here's the link to set a new Bizly password (valid for 24 hours, works once): {link}",
+      "copy": "Copy message",
+      "copied": "Message copied",
+      "whatsapp": "Open in WhatsApp"
+    }
   },
   "notFound": {
     "eyebrow": "Error 404",
@@ -1748,7 +1824,9 @@
     "placeholder": "E.g. I'd like to see the week's schedule on my phone…",
     "send": "Send",
     "sending": "Sending…",
-    "sent": "Got it, thank you! This helps a lot."
+    "sent": "Got it, thank you! This helps a lot.",
+    "urgent": "Urgent? <link>Talk to us on WhatsApp</link>.",
+    "supportMessage": "Hi! I need help with Bizly."
   },
   "notifications": {
     "button": "Notifications",
@@ -1761,7 +1839,10 @@
     "pushEnable": "Turn on",
     "pushInstallHint": "On iPhone, add Bizly to the Home Screen to get them on your phone.",
     "howTo": "How to",
-    "now": "just now"
+    "now": "just now",
+    "cancel": "<b>{client}</b> cancelled {service}",
+    "reschedule": "<b>{client}</b> rescheduled {service}",
+    "moved": "{oldDay} {oldTime} → {day} {time} with {staff}"
   },
   "device": {
     "pushTitle": "New booking alerts",
@@ -1792,5 +1873,30 @@
       "enable": "Turn on alerts",
       "later": "Not now"
     }
+  },
+  "manage": {
+    "poweredBy": "Online booking by <brand>Bizly</brand>",
+    "notFoundTitle": "Invalid link",
+    "notFoundBody": "This link doesn't exist or is no longer valid. Contact the business.",
+    "title": "Hi, {name}!",
+    "cancelledTitle": "Appointment cancelled",
+    "cancelledBody": "This appointment was cancelled. You can book another one with {company}.",
+    "pastTitle": "This appointment has passed",
+    "pastBody": "It can no longer be changed here. Contact the business if you need to.",
+    "until": "until {time}",
+    "service": "Service",
+    "staff": "Professional",
+    "price": "Price",
+    "where": "Where",
+    "reschedule": "Reschedule",
+    "cancel": "Cancel appointment",
+    "cancelConfirm": "Cancel your {day} at {time} appointment?",
+    "cancelYes": "Yes, cancel",
+    "cancelNo": "Go back",
+    "cancelling": "Cancelling…",
+    "cancelFailed": "Couldn't cancel. Try again.",
+    "bookAgain": "Book another time",
+    "whatsapp": "Message the business on WhatsApp",
+    "whatsappMessage": "Hi! About my {service} appointment on {day} at {time}:"
   }
 }

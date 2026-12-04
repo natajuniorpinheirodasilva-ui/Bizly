@@ -18,6 +18,8 @@ export type Appointment = {
     price: number
     status: AppointmentStatus
     notes: string | null
+    source?: "STAFF" | "ONLINE" // ONLINE = the client booked through the link
+    reminderSentAt?: string | null
 }
 
 export type Client = { id: string; name: string; email: string | null; phone: string | null }

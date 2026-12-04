@@ -34,6 +34,7 @@ type rateLimiter struct {
 	limit  int
 	window time.Duration
 	now    func() time.Time
+	off    bool // NO_RATE_LIMITS, local tests only
 }
 
 func newRateLimiter(limit int, window time.Duration) *rateLimiter {
@@ -41,6 +42,9 @@ func newRateLimiter(limit int, window time.Duration) *rateLimiter {
 }
 
 func (l *rateLimiter) allow(key string) bool {
+	if l.off {
+		return true
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -637,6 +641,8 @@ type publicBookingInput struct {
 	Email     string `json:"email"`
 	Notes     string `json:"notes"`
 	Website   string `json:"website"` // honeypot: hidden on the page, only bots fill it
+	// the client's link of the appointment being moved (/a/{token}); the new one keeps its client
+	Reschedule string `json:"reschedule"`
 }
 
 var nonDigits = regexp.MustCompile(`\D`)
@@ -651,6 +657,12 @@ func (in *publicBookingInput) normalize() {
 
 func (in publicBookingInput) validate() error {
 	digits := len(nonDigits.ReplaceAllString(in.Phone, ""))
+	if in.Reschedule != "" { // name and contact come from the appointment being moved
+		if utf8.RuneCountInString(in.Notes) > 500 {
+			return errAppointmentNotesTooLong
+		}
+		return nil
+	}
 	switch {
 	case in.Name == "":
 		return errBookingNameRequired
@@ -677,6 +689,8 @@ type bookingConfirmation struct {
 	EndTime  string  `json:"endTime"`
 	Price    float64 `json:"price"`
 	Currency string  `json:"currency"`
+	// the client's link to cancel or move it (/a/{token})
+	ManageToken string `json:"manageToken"`
 }
 
 // handlePublicBook: POST /public/booking/{slug}/appointments. Re-checks the time against the current
@@ -704,10 +718,17 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	var conf bookingConfirmation
-	var push newBookingPush
+	var push bookingEvent
 	err := database.WithTenant(ctx, s.db, c.id, func(tx pgx.Tx) error {
-		// the quota is checked in the same transaction as the insert
-		if err := s.checkBookingQuota(ctx, tx, c.id); err != nil {
+		var moved *managed
+		if in.Reschedule != "" {
+			m, err := s.rescheduleFrom(ctx, tx, in.Reschedule, c.id)
+			if err != nil {
+				return err
+			}
+			moved = &m
+		} else if err := s.checkBookingQuota(ctx, tx, c.id); err != nil {
+			// the quota is checked in the same transaction as the insert; moving one isn't a new booking
 			return err
 		}
 		a, err := loadDayAvailability(ctx, tx, c, in.ServiceID, in.StaffID, in.Date)
@@ -731,23 +752,27 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 		}
 		end := start.Add(a.duration)
 
-		customerID, err := findBookingCustomer(ctx, tx, in.Email, in.Phone, in.Name)
-		if errors.Is(err, pgx.ErrNoRows) {
-			err = tx.QueryRow(ctx, "INSERT INTO customers (company_id, name, email, phone) VALUES ($1, $2, $3, $4) RETURNING id",
-				c.id, in.Name, nullIfEmpty(in.Email), nullIfEmpty(in.Phone)).Scan(&customerID)
-		} else if err == nil {
-			// a client marked inactive who books again is back
-			_, err = tx.Exec(ctx, "UPDATE customers SET status = 'ACTIVE' WHERE id = $1 AND status = 'INACTIVE'", customerID)
-		}
-		if err != nil {
+		var customerID *string
+		name, notes := in.Name, nullIfEmpty(in.Notes)
+		if moved != nil {
+			customerID, name = moved.row.CustomerID, moved.row.ClientName
+			if notes == nil {
+				notes = moved.row.Notes
+			}
+		} else if customerID, err = bookingCustomer(ctx, tx, c.id, in); err != nil {
 			return err
 		}
 
-		_, err = tx.Exec(ctx, `
+		var appointmentID string
+		var movedFrom *string // a reschedule: not counted in the quota
+		if moved != nil {
+			movedFrom = &moved.row.ID
+		}
+		err = tx.QueryRow(ctx, `
 			INSERT INTO appointments (company_id, customer_id, client_name, service_id, staff_user_id,
-			                          starts_at, ends_at, status, price_cents, notes, source)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, 'SCHEDULED', $8, $9, 'ONLINE')`,
-			c.id, customerID, in.Name, a.service.id, staffID, start, end, a.service.priceCents, nullIfEmpty(in.Notes))
+			                          starts_at, ends_at, status, price_cents, notes, source, rescheduled_from)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, 'SCHEDULED', $8, $9, 'ONLINE', $10) RETURNING id`,
+			c.id, customerID, name, a.service.id, staffID, start, end, a.service.priceCents, notes, movedFrom).Scan(&appointmentID)
 		if err != nil {
 			return err
 		}
@@ -755,9 +780,13 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 			Company: c.name, Service: a.service.name, Staff: a.staffNames[staffID],
 			Date: in.Date, Time: in.Time, EndTime: end.In(c.loc).Format(timeLayout),
 			Price: centsToAmount(a.service.priceCents), Currency: c.currency,
+			ManageToken: s.manageToken(c.id, appointmentID),
 		}
-		push = newBookingPush{companyID: c.id, staffID: staffID, client: in.Name, service: a.service.name,
+		push = bookingEvent{kind: eventBooking, companyID: c.id, staffID: staffID, client: name, service: a.service.name,
 			staff: a.staffNames[staffID], start: start}
+		if moved != nil {
+			push.kind, push.oldStart = eventReschedule, moved.row.StartsAt.In(moved.loc)
+		}
 		return addBookingNotifications(ctx, tx, push)
 	})
 	if writeHTTPError(w, err) {
@@ -777,8 +806,23 @@ func (s *Server) handlePublicBook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, errInternal)
 		return
 	}
-	s.notifyNewBooking(push)
+	s.notifyBookingEvent(push)
 	writeJSON(w, http.StatusCreated, conf)
+}
+
+// bookingCustomer finds the client by contact and first name, or creates them; one who was inactive is back.
+func bookingCustomer(ctx context.Context, tx pgx.Tx, companyID string, in publicBookingInput) (*string, error) {
+	customerID, err := findBookingCustomer(ctx, tx, in.Email, in.Phone, in.Name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = tx.QueryRow(ctx, "INSERT INTO customers (company_id, name, email, phone) VALUES ($1, $2, $3, $4) RETURNING id",
+			companyID, in.Name, nullIfEmpty(in.Email), nullIfEmpty(in.Phone)).Scan(&customerID)
+	} else if err == nil {
+		_, err = tx.Exec(ctx, "UPDATE customers SET status = 'ACTIVE' WHERE id = $1 AND status = 'INACTIVE'", customerID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &customerID, nil
 }
 
 // findBookingCustomer: who is booking. Same email = that client. Same phone only counts with the same first

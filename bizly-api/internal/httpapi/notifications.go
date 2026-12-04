@@ -17,27 +17,33 @@ const (
 	notificationsKeep   = "90 days"
 )
 
-// bookingNotice is what the bell shows for an online booking (date and time in the company's zone).
+// bookingNotice is what the bell shows (date and time in the company's zone; old* only on a reschedule).
 type bookingNotice struct {
 	Client  string `json:"client"`
 	Service string `json:"service"`
 	Staff   string `json:"staff"`
 	Date    string `json:"date"`
 	Time    string `json:"time"`
+	OldDate string `json:"oldDate,omitempty"`
+	OldTime string `json:"oldTime,omitempty"`
 }
 
-// addBookingNotifications runs in the booking's transaction, so a failed booking leaves no notice.
-func addBookingNotifications(ctx context.Context, tx pgx.Tx, b newBookingPush) error {
-	data, err := json.Marshal(bookingNotice{Client: b.client, Service: b.service, Staff: b.staff,
-		Date: b.start.Format(dateLayout), Time: b.start.Format(timeLayout)})
+// addBookingNotifications runs in the change's transaction, so a failed change leaves no notice.
+func addBookingNotifications(ctx context.Context, tx pgx.Tx, b bookingEvent) error {
+	n := bookingNotice{Client: b.client, Service: b.service, Staff: b.staff,
+		Date: b.start.Format(dateLayout), Time: b.start.Format(timeLayout)}
+	if b.kind == eventReschedule {
+		n.OldDate, n.OldTime = b.oldStart.Format(dateLayout), b.oldStart.Format(timeLayout)
+	}
+	data, err := json.Marshal(n)
 	if err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO notifications (company_id, user_id, kind, data)
-		SELECT $1, m.user_id, 'booking', $3 FROM memberships m
+		SELECT $1, m.user_id, $4, $3 FROM memberships m
 		WHERE m.company_id = $1 AND (m.user_id = $2 OR m.role IN ('OWNER', 'ADMIN'))`,
-		b.companyID, b.staffID, data); err != nil {
+		b.companyID, b.staffID, data, b.kind); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, "DELETE FROM notifications WHERE company_id = $1 AND created_at < now() - interval '"+notificationsKeep+"'",
